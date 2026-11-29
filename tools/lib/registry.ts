@@ -1147,6 +1147,19 @@ export const tools: ToolDef[] = [
     updatedAt: '2026-11-04',
   },
   {
+    // 仕様: docs/features/jisa-keisan.md（年末年始の海外旅行 12/20〜1/7 の前に public が目標）
+    slug: 'jisa',
+    // 地球の絵。Globe 系はほかで使っていない
+    icon: 'GlobeHemisphereEast',
+    name: '時差計算（世界の時刻・サマータイム自動）',
+    description:
+      '日本時間と世界の都市（最大8つ）の時刻・時差を並べます。サマータイムは日付から自動で反映し、次の切り替え日も表示。相手の勤務時間と重なる会議の候補時間、フライトの現地の到着時刻も。入力は送信しません。',
+    category: '生活・健康',
+    stage: 'wip',
+    updatedAt: '2026-11-29',
+    related: ['unix-jikan', 'cron-shiki', 'renkyu-keisan', 'nissu-keisan'],
+  },
+  {
     // 仕様: docs/features/unix-jikan-excel-serial.md
     slug: 'unix-jikan',
     icon: 'Timer',
