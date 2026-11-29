@@ -1200,6 +1200,20 @@ export const tools: ToolDef[] = [
     related: ['cron-shiki', 'hash-keisan', 'unix-jikan'],
   },
   {
+    // 仕様: docs/features/chmod-permission.md
+    slug: 'chmod',
+    // 鍵つきの錠。パーミッション（誰が読める・書ける）の絵。ほかで使っていない
+    icon: 'LockKey',
+    name: 'chmod パーミッション計算（755・644 の意味）',
+    description:
+      '755・644 などの数字と rwxr-xr-x の記号・チェックボックスを相互に変換。ls -l の表示（-rwsr-xr-x）を貼れば数字に、u+x,go-w を適用した結果も。setuid・setgid・スティッキービット、umask からの既定値、777 や秘密鍵の権限の警告まで。入力は送信しません。',
+    category: '計算・変換',
+    // 開発者向けの道具（Base64・JSON 整形・正規表現・ハッシュ値・cron 式・カラーコード・サブネット）を public にする波に同じ時期に並べる
+    stage: 'wip',
+    updatedAt: '2026-11-29',
+    related: ['subnet', 'cron-shiki', 'hash-keisan', 'password'],
+  },
+  {
     // 仕様: docs/features/jikan-keisan.md
     slug: 'jikan-keisan',
     icon: 'ClockUser',
