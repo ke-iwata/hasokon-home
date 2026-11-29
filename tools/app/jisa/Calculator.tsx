@@ -30,6 +30,7 @@ import {
   formatUtcOffset,
   isDst,
   localDateDiff,
+  meetingAxisDate,
   meetingSlots,
   nextTransition,
   offsetMinutes,
@@ -274,8 +275,13 @@ export default function Calculator() {
   const suggestions = useMemo(() => searchCities(query, citySlugs, 8), [query, citySlugs]);
 
   // 会議の参加者：基準の都市＋比べる都市（重複なし）
-  const meetingCities = [base, ...cities.filter((c) => c.slug !== base.slug)];
-  const hoursOf = (slug: string) => hours[slug] ?? { start: 9 * 60, end: 18 * 60 };
+  // 検索欄の入力のたびに会議の帯（96 刻み×都市数）を計算し直さないよう、参加者は memo する
+  const citiesKey = citySlugs.join(',');
+  const meetingCities = useMemo(
+    () => [base, ...citiesKey.split(',').map((s) => CITY_BY_SLUG.get(s)).filter((c): c is City => !!c && c.slug !== base.slug)],
+    [base, citiesKey],
+  );
+  const hoursOf = useCallback((slug: string) => hours[slug] ?? { start: 9 * 60, end: 18 * 60 }, [hours]);
 
   return (
     <div className="card">
@@ -697,13 +703,14 @@ function MeetingBand({
   const [boxRef, width] = useWidth<HTMLDivElement>();
   const result = useMemo(() => {
     if (at === null) return null;
-    const j = wallClockAt(at, JAPAN_TZ);
+    // 日本の土日なら次の月曜を軸にする（週末を含めるときを除く）
+    const axis = meetingAxisDate(at, includeWeekends);
     return {
-      day: j,
+      day: axis,
       ...meetingSlots({
-        year: j.year,
-        month: j.month,
-        day: j.day,
+        year: axis.year,
+        month: axis.month,
+        day: axis.day,
         participants: cities.map((c) => ({ timeZone: c.tz, startMin: hoursOf(c.slug).start, endMin: hoursOf(c.slug).end })),
         includeWeekends,
       }),
@@ -727,7 +734,12 @@ function MeetingBand({
       ) : (
         <>
           <p style={{ margin: '4px 0 8px' }}>
-            日本時間 <strong>{formatDateJa(result.day)}</strong> の 24 時間
+            日本時間 <strong>{formatDateJa({ ...result.day, hour: 0, minute: 0, second: 0 })}</strong> の 24 時間
+            {result.day.shifted && (
+              <span className="hint" style={{ display: 'block' }}>
+                基準の日が日本の土日なので、次の月曜で出しています。土日で見るときは「週末も含める」を選んでください。
+              </span>
+            )}
           </p>
           {cities.map((c, idx) => {
             const row = result.grid[idx];
@@ -855,15 +867,22 @@ function FlightResult({
   const resolution = resolveInput(depDate, depTime, dep.tz);
   const h = Number(flightH || 0);
   const m = Number(flightM || 0);
-  const badDuration = !Number.isFinite(h) || !Number.isFinite(m) || h < 0 || m < 0 || m > 59 || h > 30 || (h === 0 && m === 0);
+  // 7.5 のような小数を黙って丸めない（7時間30分のつもりなら「分」の欄に入れてもらう）
+  const notInteger = !Number.isInteger(h) || !Number.isInteger(m);
+  const badDuration =
+    notInteger || !Number.isFinite(h) || !Number.isFinite(m) || h < 0 || m < 0 || m > 59 || h > 30 || (h === 0 && m === 0);
   const depEpoch =
     resolution.kind === 'ok' ? resolution.epoch : resolution.kind === 'ambiguous' ? (fold === 'dst' ? resolution.dst : resolution.standard) : null;
   return (
     <>
       <FoldNotice resolution={resolution} fold={fold} onFold={onFold} name="jisa-dep-fold" />
-      {badDuration && <div className="note">飛行時間を入れてください（30時間まで、分は 0〜59）。</div>}
+      {notInteger ? (
+        <div className="note">飛行時間は整数で入れてください。7時間30分なら「7」時間と「30」分です（小数は丸めずに止めています）。</div>
+      ) : (
+        badDuration && <div className="note">飛行時間を入れてください（30時間まで、分は 0〜59）。</div>
+      )}
       {depEpoch !== null && !badDuration && (
-        <FlightArrival dep={dep} arr={arr} depEpoch={depEpoch} minutes={Math.round(h) * 60 + Math.round(m)} />
+        <FlightArrival dep={dep} arr={arr} depEpoch={depEpoch} minutes={h * 60 + m} />
       )}
     </>
   );

@@ -16,6 +16,7 @@ import {
   hasDstInYear,
   isDst,
   localDateDiff,
+  meetingAxisDate,
   meetingSlots,
   nextTransition,
   offsetMinutes,
@@ -564,5 +565,62 @@ describe('ページ（app/jisa/page.tsx）', () => {
 describe('MINUTE_MS', () => {
   it('60000', () => {
     expect(MINUTE_MS).toBe(60_000);
+  });
+});
+
+describe('レビュー #571 必須1：現地 0 時の切り替えでも日付がずれない（describeTransition）', () => {
+  const SANTIAGO = 'America/Santiago';
+
+  it('サンティアゴ 2027-04：4/4（日）0:00（夏時間）に 4/3 23:00 へ戻す → 「2027-04-04（日）午前0時に標準時へ」', () => {
+    const t = nextTransition(utc('2027-03-01T00:00:00Z'), SANTIAGO)!;
+    expect(new Date(t.at).toISOString()).toBe('2027-04-04T03:00:00.000Z');
+    expect(t.toDst).toBe(false);
+    expect(describeTransition(t, SANTIAGO)).toBe('2027-04-04（日）午前0時に標準時へ');
+  });
+
+  it('サンティアゴ 2027-09：9/5（日）0:00 に 1:00 へ進める → 「2027-09-05（日）午前0時に夏時間へ」', () => {
+    const t = nextTransition(utc('2027-08-01T00:00:00Z'), SANTIAGO)!;
+    expect(new Date(t.at).toISOString()).toBe('2027-09-05T04:00:00.000Z');
+    expect(t.toDst).toBe(true);
+    expect(describeTransition(t, SANTIAGO)).toBe('2027-09-05（日）午前0時に夏時間へ');
+  });
+
+  it('シドニーの 4 月（午前3時に戻す）・10 月（午前2時に進める）も切り替え前の時計で読む', () => {
+    const [end, start] = transitionsInYear(2027, SYDNEY);
+    expect(describeTransition(end, SYDNEY)).toBe('2027-04-04（日）午前3時に標準時へ');
+    expect(describeTransition(start, SYDNEY)).toBe('2027-10-03（日）午前2時に夏時間へ');
+  });
+});
+
+describe('レビュー #571 必須2：日本の土日を軸にしない（meetingAxisDate）', () => {
+  it('日本の日曜（2027-01-17）は次の月曜 1/18 を軸にする', () => {
+    const a = meetingAxisDate(utc('2027-01-17T03:00:00Z'), false);
+    expect([a.year, a.month, a.day, a.weekday, a.shifted]).toEqual([2027, 1, 18, 1, true]);
+  });
+
+  it('日本の土曜（2027-01-16）も次の月曜 1/18、月末をまたいでも繰り上がる', () => {
+    const a = meetingAxisDate(utc('2027-01-16T03:00:00Z'), false);
+    expect([a.month, a.day, a.shifted]).toEqual([1, 18, true]);
+    const b = meetingAxisDate(utc('2027-07-31T03:00:00Z'), false); // 土曜
+    expect([b.month, b.day, b.weekday]).toEqual([8, 2, 1]);
+  });
+
+  it('平日はそのまま。週末を含めるときは土日でも動かさない', () => {
+    const a = meetingAxisDate(utc('2027-01-13T03:00:00Z'), false);
+    expect([a.day, a.shifted]).toEqual([13, false]);
+    const b = meetingAxisDate(utc('2027-01-17T03:00:00Z'), true);
+    expect([b.day, b.weekday, b.shifted]).toEqual([17, 0, false]);
+  });
+
+  it('日本の日曜をそのまま軸にすると候補が出ない（だから月曜へ動かす）。月曜の軸なら東京とシンガポールが重なる', () => {
+    const participants = [
+      { timeZone: JAPAN_TZ, startMin: 540, endMin: 1080 },
+      { timeZone: 'Asia/Singapore', startMin: 540, endMin: 1080 },
+    ];
+    const sunday = meetingSlots({ year: 2027, month: 1, day: 17, participants, includeWeekends: false });
+    expect(sunday.ranges).toEqual([]);
+    const axis = meetingAxisDate(utc('2027-01-17T03:00:00Z'), false);
+    const monday = meetingSlots({ ...axis, participants, includeWeekends: false });
+    expect(monday.ranges.map((x) => [x.startMin, x.endMin])).toEqual([[600, 1080]]);
   });
 });

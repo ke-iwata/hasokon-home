@@ -327,13 +327,21 @@ export function formatJaClock(w: Pick<WallClock, 'hour' | 'minute'>): string {
  * 切り替えを文で：「2027-03-14（日）午前2時に夏時間へ」。
  * 時刻は切り替え**前**の時計で読む（「午前2時に時計を進める」の慣習どおり）
  */
-export function describeTransition(t: Transition, timeZone: string): string {
-  const w = wallClockAt(t.at, timeZone);
-  // 切り替え前の時計：新しいオフセットの時刻からずれの分だけ戻す
-  const m = (((w.hour * 60 + w.minute + t.before - t.after) % 1440) + 1440) % 1440;
-  const clock = { hour: Math.floor(m / 60), minute: m % 60 };
-  // 日付は切り替えの瞬間の現地の日付
-  return `${formatDateJa(w)}${formatJaClock(clock)}に${t.toDst ? '夏時間へ' : '標準時へ'}`;
+export function describeTransition(t: Transition, _timeZone?: string): string {
+  // 切り替え前の壁時計は「切り替えの瞬間＋切り替え前のオフセット」を UTC として読めば、
+  // 日付と時刻の両方が手に入る。切り替え後の時計で日付を読むと、現地 0 時の切り替え
+  // （サンティアゴの 4 月：4/4 0:00 に 4/3 23:00 へ戻す）で日付が 1 日ずれる
+  const p = new Date(t.at + t.before * MINUTE_MS);
+  const w: WallClock = {
+    year: p.getUTCFullYear(),
+    month: p.getUTCMonth() + 1,
+    day: p.getUTCDate(),
+    hour: p.getUTCHours(),
+    minute: p.getUTCMinutes(),
+    second: 0,
+    weekday: p.getUTCDay(),
+  };
+  return `${formatDateJa(w)}${formatJaClock(w)}に${t.toDst ? '夏時間へ' : '標準時へ'}`;
 }
 
 /** フライトの到着の瞬間（出発のエポック＋飛行時間） */
@@ -370,6 +378,26 @@ export interface SlotState {
   weekday: number;
   /** 現地の 0 時からの分 */
   localMin: number;
+}
+
+/**
+ * 会議の帯の軸にする日本の日付。基準の瞬間の日本の日付が土日で、週末を含めないときは**次の月曜**にする
+ * （日本の日曜を軸にすると東京の行がまるごと休日になり、候補が出ないため）
+ */
+export function meetingAxisDate(
+  epochMs: number,
+  includeWeekends: boolean,
+): { year: number; month: number; day: number; weekday: number; shifted: boolean } {
+  const j = wallClockAt(epochMs, JAPAN_TZ);
+  const shift = includeWeekends ? 0 : j.weekday === 6 ? 2 : j.weekday === 0 ? 1 : 0;
+  const d = new Date(Date.UTC(j.year, j.month - 1, j.day + shift));
+  return {
+    year: d.getUTCFullYear(),
+    month: d.getUTCMonth() + 1,
+    day: d.getUTCDate(),
+    weekday: d.getUTCDay(),
+    shifted: shift > 0,
+  };
 }
 
 export interface MeetingInput {
