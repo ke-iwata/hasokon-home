@@ -385,4 +385,32 @@ describe('ページ', () => {
     expect(effect).toContain('isCpu');
     expect(effect).toContain('shortAnim');
   });
+
+  it('番の表示は2行で固定し、「あと◯マス」を名前と別の行に置く（2行目が半分で切れた回帰。#570 のレビュー）', () => {
+    expect(gameSrc).toContain('<span className="sg-line sg-sub">ゴールまで あと');
+    const rule = css.slice(css.indexOf('.sg-status {'), css.indexOf('}', css.indexOf('.sg-status {')));
+    expect(rule).not.toContain('max-height');
+    expect(rule).toMatch(/height:\s*56px/);
+    // 名前だけを … で切る（「あと◯マス」は切らない）
+    expect(css).toMatch(/\.sg-name \{[^}]*text-overflow:\s*ellipsis/);
+  });
+
+  it('狭い画面では、名前の行を2段に分ける（360px で色・形の選択が枠からはみ出した回帰）', () => {
+    const narrow = css.slice(css.indexOf('/* 狭い画面（すごろく）'));
+    expect(narrow).toMatch(/\.sg-seat \{[^}]*flex-wrap:\s*wrap/);
+  });
+
+  it('同じ色・同じ形は2人で選べない（選ぶと持っていた人と入れ替わる）', () => {
+    expect(gameSrc).toContain('swapPick(prev, i, e.target.value as Color)');
+    expect(gameSrc).toContain('swapPick(prev, i, e.target.value as Shape)');
+  });
+
+  it('展開図：切る線は実線（外形1本）、折る線は点線', () => {
+    expect(gameSrc).toContain('className="sg-cut" d={NET_OUTLINE}');
+    expect(gameSrc).toContain('className="sg-fold" d={NET_FOLDS}');
+    const cut = css.slice(css.indexOf("[data-print='sg-sheet'] .sg-cut {"));
+    expect(cut.slice(0, cut.indexOf('}'))).not.toContain('dasharray');
+    const fold = css.slice(css.indexOf("[data-print='sg-sheet'] .sg-fold {"));
+    expect(fold.slice(0, fold.indexOf('}'))).toContain('dasharray');
+  });
 });

@@ -11239,6 +11239,227 @@ button.hf-card {
   }
 }
 
+/* ---- ことばのなかま分け（nakama-wake）----
+   仕様: docs/features/game-nakama-wake.md
+   盤は常に4行（解けたなかまの帯＋残りのカードの行）。解いても盤の高さは変わらない（画面の約束 1）。
+   ★の色は Okabe–Ito から決めた並び（lib/nakama-wake.ts の STAR_COLOR と同じ値。テストが突き合わせる）。
+   4色とも黒の文字でコントラスト比 4.5:1 以上。明暗どちらのテーマでも同じ色を使う */
+.nw-game {
+  --nw-1: #56b4e9;
+  --nw-2: #009e73;
+  --nw-3: #e69f00;
+  --nw-4: #cc79a7;
+  --nw-on: #000000;
+  --nw-row: 58px;
+  --nw-gap: 6px;
+}
+
+.nw-modes {
+  margin: 0 0 6px;
+  gap: 6px;
+  justify-content: center;
+}
+
+.nw-modes .seg button,
+.nw-day {
+  min-height: 44px;
+}
+
+.nw-day {
+  padding: 4px 8px;
+  border: 1px solid var(--border);
+  border-radius: 10px;
+  background: var(--surface);
+  color: var(--text);
+  font-size: 0.9rem;
+}
+
+.nw-board {
+  display: flex;
+  flex-direction: column;
+  gap: var(--nw-gap);
+  height: calc(var(--nw-row) * 4 + var(--nw-gap) * 3);
+  max-width: 560px;
+  margin: 6px auto;
+}
+
+.nw-cards {
+  display: grid;
+  grid-template-columns: repeat(4, minmax(0, 1fr));
+  grid-auto-rows: var(--nw-row);
+  gap: var(--nw-gap);
+}
+
+.nw-card {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  min-width: 0;
+  min-height: 44px;
+  padding: 0 3px;
+  border: 2px solid var(--border);
+  border-radius: var(--radius-sm);
+  background: var(--surface-2);
+  color: var(--text);
+  font-weight: 700;
+  line-height: 1.1;
+  letter-spacing: -0.02em;
+  white-space: nowrap;
+  overflow: hidden;
+  cursor: pointer;
+}
+
+/* 長い語は縮める。カードの中の幅 ÷ 字数（12px を割らない・18px まで）。
+   12px を割る長さの語はテスト（tests/nakama-wake.test.ts の語の長さ）で入れない */
+.nw-card {
+  container-type: inline-size;
+}
+
+.nw-label {
+  font-size: clamp(12px, calc(100cqw / var(--nw-chars, 4)), 18px);
+}
+
+.nw-card:focus-visible {
+  outline: 3px solid var(--accent);
+  outline-offset: 1px;
+}
+
+.nw-card-on {
+  border-color: var(--text);
+  background: var(--text);
+  color: var(--surface);
+}
+
+.nw-card ruby rt {
+  font-size: 10px;
+  font-weight: 400;
+}
+
+.nw-band {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  flex: 0 0 var(--nw-row);
+  height: var(--nw-row);
+  padding: 0 8px;
+  border-radius: var(--radius-sm);
+  color: var(--nw-on);
+  line-height: 1.3;
+  overflow: hidden;
+}
+
+.nw-s1 { background: var(--nw-1); }
+.nw-s2 { background: var(--nw-2); }
+.nw-s3 { background: var(--nw-3); }
+.nw-s4 { background: var(--nw-4); }
+
+/* 4回まちがえて開いたなかまは、解いたなかまと見分けられるよう破線で囲む */
+.nw-band-opened {
+  outline: 2px dashed var(--nw-on);
+  outline-offset: -4px;
+}
+
+.nw-band-name {
+  font-weight: 700;
+  font-size: 0.95rem;
+}
+
+.nw-band-star {
+  font-size: 0.8rem;
+}
+
+.nw-band-words,
+.nw-band-name {
+  max-width: 100%;
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+
+.nw-band-words {
+  font-size: 0.82rem;
+}
+
+/* 状態の行・残りの行・結果は高さを固定（中身が変わっても下がずれない） */
+.nw-status {
+  height: 1.5rem;
+  line-height: 1.5rem;
+  overflow: hidden;
+  white-space: nowrap;
+  text-overflow: ellipsis;
+  text-align: center;
+  font-size: 0.9rem;
+  font-weight: 700;
+}
+
+.nw-life {
+  height: 1.4rem;
+  line-height: 1.4rem;
+  text-align: center;
+  font-size: 0.85rem;
+  color: var(--muted);
+}
+
+.nw-actions {
+  justify-content: center;
+  gap: 6px;
+  margin: 6px 0;
+}
+
+.nw-actions .btn {
+  min-height: 44px;
+}
+
+.nw-result {
+  height: 2.8rem;
+  line-height: 1.4rem;
+  overflow: hidden;
+  text-align: center;
+  font-size: 0.85rem;
+}
+
+.nw-result p {
+  margin: 0;
+}
+
+.nw-result-empty {
+  color: var(--muted);
+}
+
+@media (max-width: 600px) {
+  /* 390px 幅で1枚およそ 85px（カードの文字は lib の fontSizeFor が 12px まで縮める） */
+  /* 横の余白を盤に回す（390px 幅で 1枚 86px・文字の幅 84px。7文字×12px が入る） */
+  .card.nw-game {
+    --nw-row: 52px;
+    --nw-gap: 4px;
+    padding: 10px 0;
+  }
+
+  .nw-card {
+    padding: 0;
+    border-width: 1px;
+  }
+
+  .nw-modes .seg button {
+    padding: 6px 8px;
+    font-size: 0.8rem;
+    white-space: nowrap;
+  }
+
+  .nw-actions {
+    flex-wrap: nowrap;
+    gap: 4px;
+  }
+
+  .nw-actions .btn {
+    flex: 1 1 auto;
+    padding: 6px 4px;
+    font-size: 0.8rem;
+    white-space: nowrap;
+  }
+}
+
 /* ---- すごろく（docs/features/game-sugoroku.md） ----
    盤は縦長（列 × 段）なので、共通の「盤を画面の高さに合わせる」（正方形の前提）の並びには入れず、
    同じ考え方を縦横比つきで書く：高さ（100dvh − --chrome）に縦横比（--sg-ratio = 列 ÷ 段。Game.tsx が渡す）を掛けた幅まで。
@@ -11358,14 +11579,35 @@ button.hf-card {
   margin: 4px 0;
 }
 
-/* 名前が長くても2行まで（行の高さは .sg-bar で固定） */
+/* 番の表示は「名前さんの番」「ゴールまで あと◯マス」の2行で固定する（行の高さは .sg-bar の 56px に収まる）。
+   各行は折り返さず、名前（8文字まで）が入りきらないときだけ名前を … で切る（「あと◯マス」は切らない） */
 .sg-status {
+  display: flex;
+  flex-direction: column;
+  justify-content: center;
   flex: 1 1 auto;
   min-width: 0;
-  max-height: 2.6em;
+  height: 56px;
   margin: 0;
-  line-height: 1.3;
+  line-height: 1.35;
+}
+
+.sg-line {
+  display: flex;
+  align-items: center;
+  min-width: 0;
+  white-space: nowrap;
+}
+
+.sg-name {
+  min-width: 0;
   overflow: hidden;
+  text-overflow: ellipsis;
+}
+
+.sg-sub {
+  font-size: 0.85rem;
+  color: var(--muted);
 }
 
 .sg-turn-piece {
@@ -11373,7 +11615,7 @@ button.hf-card {
   margin-right: 4px;
 }
 
-.sg-turn strong {
+.sg-name-now {
   padding: 0 4px;
   border: 2px solid var(--accent);
   border-radius: var(--radius-sm);
@@ -11687,11 +11929,17 @@ button.hf-card {
     opacity: 1;
   }
 
-  [data-print='sg-sheet'] .sg-cut,
-  [data-print='sg-sheet'] .sg-tab {
+  /* 切る線は実線、折る線は点線（子どもが切る／折るを見分けられるように） */
+  [data-print='sg-sheet'] .sg-cut {
     fill: none;
     stroke: #000;
-    stroke-width: 0.015;
+    stroke-width: 0.02;
+  }
+
+  [data-print='sg-sheet'] .sg-fold {
+    fill: none;
+    stroke: #000;
+    stroke-width: 0.012;
     stroke-dasharray: 0.06 0.04;
   }
 
@@ -11724,9 +11972,36 @@ button.hf-card {
     white-space: nowrap;
   }
 
+  /* 狭い画面ではボタンを「（サイコロの絵）ふる」に縮め、番の表示（名前は8文字まで）に幅を回す */
   .sg-roll {
-    padding: 0 10px;
-    font-size: 0.95rem;
+    padding: 0 12px;
+    font-size: 1rem;
+  }
+
+  .sg-roll-long {
+    display: none;
+  }
+
+  .sg-name-now {
+    padding: 0 2px;
+  }
+
+  .sg-turn-piece {
+    margin-right: 2px;
+  }
+
+  /* 名前の行は、コマの絵＋名前の1段目と、色・形の2段目に分ける（360px で枠からはみ出していた） */
+  .sg-seat {
+    flex-wrap: wrap;
+  }
+
+  .sg-seat input {
+    flex: 1 1 calc(100% - 40px);
+  }
+
+  .sg-seat select {
+    flex: 1 1 0;
+    min-width: 0;
   }
 
   .sg-dice {

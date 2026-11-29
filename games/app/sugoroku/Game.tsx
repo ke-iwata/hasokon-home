@@ -97,6 +97,18 @@ const EFFECT_LINES: Record<EffectKind, [string, string]> = {
 
 const defaultName = (i: number) => `${i + 1}ばん`;
 
+/**
+ * i 人目の色（形）を v にする。ほかの人がもう使っていたら、その人と入れ替える
+ * （同じ色・同じ形のコマが2つできて見分けがつかなくなるのを防ぐ）
+ */
+function swapPick<T>(prev: T[], i: number, v: T): T[] {
+  const next = [...prev];
+  const j = prev.indexOf(v);
+  if (j >= 0 && j !== i) next[j] = prev[i];
+  next[i] = v;
+  return next;
+}
+
 function readNames(): string[] {
   try {
     const raw = localStorage.getItem(NAMES_KEY);
@@ -278,10 +290,23 @@ const PIPS: Record<number, [number, number][]> = {
   ],
 };
 
-function DieFace({ face, x = 0, y = 0, s = 1 }: { face: number; x?: number; y?: number; s?: number }) {
+function DieFace({
+  face,
+  x = 0,
+  y = 0,
+  s = 1,
+  bare = false,
+}: {
+  face: number;
+  x?: number;
+  y?: number;
+  s?: number;
+  /** 目だけ描く（展開図。面の枠は切る線・折る線で描く） */
+  bare?: boolean;
+}) {
   return (
     <g transform={`translate(${x} ${y}) scale(${s})`}>
-      <rect className="sg-die-body" x={0.03} y={0.03} width={0.94} height={0.94} rx={0.16} />
+      {!bare && <rect className="sg-die-body" x={0.03} y={0.03} width={0.94} height={0.94} rx={0.16} />}
       {PIPS[face].map(([px, py], i) => (
         <circle key={i} className="sg-die-pip" cx={px} cy={py} r={face === 1 ? 0.12 : 0.085} />
       ))}
@@ -338,7 +363,7 @@ function BoardSvg({
               rx={0.14}
             />
             {i === 0 || i === board.size ? (
-              <text className="sg-cell-big" x={x + 0.5} y={y + 0.52}>
+              <text className="sg-cell-big" x={x + 0.5} y={y + 0.22}>
                 {i === 0 ? 'ふりだし' : 'ゴール'}
               </text>
             ) : sq.effect ? (
@@ -367,7 +392,10 @@ function BoardSvg({
         shown &&
         seats.map((seat, p) => {
           const c = cells[Math.min(board.size, Math.max(0, shown[p]))];
-          const [dx, dy] = PIECE_OFFSET[p];
+          const [dx, dy0] = PIECE_OFFSET[p];
+          // ふりだし・ゴールは上に字があるので、コマを下へ寄せる（字に重ねない）
+          const pos = Math.min(board.size, Math.max(0, shown[p]));
+          const dy = pos === 0 || pos === board.size ? dy0 * 0.6 + 0.18 : dy0;
           return (
             <g key={p} className={`sg-piece sg-c-${seat.color}${p === current ? ' sg-piece-now' : ''}`}>
               <PieceShape shape={seat.shape} x={c.col + 0.5 + dx} y={c.row + 0.5 + dy} r={0.14} />
@@ -377,6 +405,22 @@ function BoardSvg({
     </svg>
   );
 }
+
+/**
+ * サイコロの展開図（1面 = 1 の単位）。面はたての列 (1,0)(1,1)(1,2)(1,3) と、(1,1) の左右 (0,1)(2,1)。
+ * のりしろは、組み立てたときに貼り合わせる辺7組に1枚ずつ
+ */
+const NET_OUTLINE = [
+  'M1 0 H2 V1',
+  'L2.15 0.75 H2.85 L3 1 V2 L2.85 2.25 H2.15 L2 2',
+  'V3 L2.25 3.15 V3.85 L2 4 L1.85 4.25 H1.15 L1 4 L0.75 3.85 V3.15 L1 3',
+  'V2 L0.85 2.25 H0.15 L0 2 V1 L0.15 0.75 H0.85 L1 1 Z',
+].join(' ');
+
+const NET_FOLDS = [
+  'M1 1 H2 M1 1 V2 M2 1 V2 M1 2 H2 M1 3 H2',
+  'M0 1 H1 M0 2 H1 M2 1 H3 M2 2 H3 M1 3 V4 M2 3 V4 M1 4 H2',
+].join(' ');
 
 // ---------------------------------------------------------------- 画面
 
@@ -633,15 +677,25 @@ export default function Game() {
 
   let status: ReactNode;
   if (phase === 'over' && game) {
-    status = <span className="sg-goal-msg">ゴール！ 1いは {seats[game.ranking[0]].name}さん</span>;
+    status = (
+      <>
+        <span className="sg-line sg-goal-msg">ゴール！</span>
+        <span className="sg-line">
+          1いは<strong className="sg-name">{seats[game.ranking[0]].name}</strong>さん
+        </span>
+      </>
+    );
   } else if (phase === 'play' && game) {
     status = (
-      <span className="sg-turn">
-        <svg className={`sg-turn-piece sg-c-${seats[current].color}`} viewBox="-0.5 -0.5 1 1" aria-hidden="true">
-          <PieceShape shape={seats[current].shape} x={0} y={0} r={0.32} />
-        </svg>
-        <strong>{seats[current].name}</strong>さんの番（あと{remaining(game, current)}マス）
-      </span>
+      <>
+        <span className="sg-line">
+          <svg className={`sg-turn-piece sg-c-${seats[current].color}`} viewBox="-0.5 -0.5 1 1" aria-hidden="true">
+            <PieceShape shape={seats[current].shape} x={0} y={0} r={0.32} />
+          </svg>
+          <strong className="sg-name sg-name-now">{seats[current].name}</strong>さんの番
+        </span>
+        <span className="sg-line sg-sub">ゴールまで あと{remaining(game, current)}マス</span>
+      </>
     );
   } else {
     status = <span className="sg-note">人数と長さを選んで「はじめる」</span>;
@@ -725,7 +779,7 @@ export default function Game() {
                   <select
                     aria-label={`${i + 1}人目のコマの色`}
                     value={colors[i]}
-                    onChange={(e) => setColors((prev) => prev.map((c, k) => (k === i ? (e.target.value as Color) : c)))}
+                    onChange={(e) => setColors((prev) => swapPick(prev, i, e.target.value as Color))}
                   >
                     {COLORS.map((c) => (
                       <option key={c} value={c}>
@@ -736,7 +790,7 @@ export default function Game() {
                   <select
                     aria-label={`${i + 1}人目のコマの形`}
                     value={shapes[i]}
-                    onChange={(e) => setShapes((prev) => prev.map((s, k) => (k === i ? (e.target.value as Shape) : s)))}
+                    onChange={(e) => setShapes((prev) => swapPick(prev, i, e.target.value as Shape))}
                   >
                     {SHAPES.map((s) => (
                       <option key={s} value={s}>
@@ -811,7 +865,7 @@ export default function Game() {
             </button>
           ) : phase === 'over' ? (
             <button type="button" className="btn btn-primary sg-roll" onClick={() => board && start(board)}>
-              もう1回あそぶ
+              もう1回<span className="sg-roll-long">あそぶ</span>
             </button>
           ) : (
             <button
@@ -826,7 +880,13 @@ export default function Game() {
                   <DieFace key={i} face={f} x={i * 1.15} />
                 ))}
               </svg>
-              {isCpu ? 'CPUの番' : 'サイコロをふる'}
+              {isCpu ? (
+                'CPUの番'
+              ) : (
+                <span>
+                  <span className="sg-roll-long">サイコロを</span>ふる
+                </span>
+              )}
             </button>
           )}
         </div>
@@ -923,20 +983,12 @@ export default function Game() {
               </g>
             ))}
           </svg>
-          <p className="sg-sheet-title">サイコロの展開図　まわりの線で切って、山おり・のりしろをはって組み立てよう</p>
+          <p className="sg-sheet-title">サイコロの展開図　外の実線で切り、点線で山おりにして、のりしろをはろう</p>
           <svg className="sg-print-net" viewBox="-0.4 -0.4 3.8 4.8" role="img" aria-label="サイコロの展開図">
-            {/* のりしろ（台形） */}
-            {[
-              'M0 1 L0.15 0.75 L0.85 0.75 L1 1',
-              'M0 2 L0.15 2.25 L0.85 2.25 L1 2',
-              'M2 1 L2.15 0.75 L2.85 0.75 L3 1',
-              'M2 2 L2.15 2.25 L2.85 2.25 L3 2',
-              'M1 3 L0.75 3.15 L0.75 3.85 L1 4',
-              'M2 3 L2.25 3.15 L2.25 3.85 L2 4',
-              'M1 4 L1.15 4.25 L1.85 4.25 L2 4',
-            ].map((d) => (
-              <path key={d} className="sg-tab" d={d} />
-            ))}
+            {/* 切る線（実線）：6面とのりしろ7枚の外形を1本で */}
+            <path className="sg-cut" d={NET_OUTLINE} />
+            {/* 折る線（点線）：面と面の境・のりしろの付け根 */}
+            <path className="sg-fold" d={NET_FOLDS} />
             {/* たての列が 1・2・6・5、2 の左右が 3 と 4（向かいあう目の和が 7） */}
             {(
               [
@@ -948,7 +1000,7 @@ export default function Game() {
                 [1, 3, 5],
               ] as const
             ).map(([x, y, f]) => (
-              <DieFace key={f} face={f} x={x} y={y} />
+              <DieFace key={f} face={f} x={x} y={y} bare />
             ))}
           </svg>
           <p className="sg-sheet-foot">{PRINT_URL}</p>
