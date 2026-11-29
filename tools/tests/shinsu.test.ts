@@ -129,6 +129,22 @@ describe('自動判定', () => {
     expect(int('1010', 2).value).toBe(10n);
   });
 
+  it('基数に 16 進を選ぶと、1E08 のような「数字E数字」も 16 進の数字として読む（#569 のレビュー）', () => {
+    expect(int('1E08', 16).value).toBe(7688n);
+    expect(int('2e5', 16).value).toBe(0x2e5n);
+    expect(int('4328E3342224570', 16).value).toBe(0x4328e3342224570n);
+    // 小数点を含むものは 16 進では受けない（小数は 10 進で、の案内）
+    expect(parseInput('1.5', 16).kind).toBe('error');
+  });
+
+  it('自動で「数字E数字」を指数として読んだときは、16 進の可能性を添える', () => {
+    const r = int('1E08');
+    expect(r.value).toBe(100000000n);
+    expect(r.warnings.join()).toContain('0x');
+    // 符号つきの指数・小数点つきは指数表記とはっきりしているので添えない
+    expect(int('1e+5').warnings).toEqual([]);
+  });
+
   it('全角で打っても読める', () => {
     expect(int('０ｘＦＦ').value).toBe(255n);
   });

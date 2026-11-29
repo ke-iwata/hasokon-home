@@ -148,6 +148,19 @@ function CopyButton({ value, id, label, copied, onCopy }: { value: string; id: s
   );
 }
 
+/**
+ * 項目名と値を縦に積んだ1行。64 ビットの 10 進は 20 桁になるので、
+ * 横に並べると 360px で値の列が細くなり数字が数桁ずつ折り返される（#569 のレビュー）
+ */
+function KV({ label, value, strong = false }: { label: string; value: string; strong?: boolean }) {
+  return (
+    <div style={{ borderTop: '1px solid var(--border)', padding: '4px 0' }}>
+      <div className="hint" style={{ margin: 0, fontWeight: 600 }}>{label}</div>
+      <div style={{ ...mono, fontWeight: strong ? 700 : 400 }}>{value}</div>
+    </div>
+  );
+}
+
 /** 12 行を超える表は先頭 8 行と末尾 2 行だけ出し、間を折りたたむ */
 function FoldedRows<T>({ rows, render, cols }: { rows: T[]; render: (r: T, i: number) => React.ReactNode; cols: number }) {
   const [open, setOpen] = useState(false);
@@ -426,12 +439,10 @@ export default function Calculator() {
             <div style={{ marginTop: 8, fontSize: 'var(--fs-sm)' }}>
               <div className="hint" style={{ margin: 0 }}>{view.width} ビットのビット列{widthChoice === 'auto' ? '（自動：入るいちばん小さい幅）' : ''}</div>
               <div style={{ fontSize: 'var(--fs-md)', fontWeight: 700 }}><Bits bits={view.v.bits} /></div>
-              <table style={{ borderCollapse: 'collapse', marginTop: 6 }}>
-                <tbody>
-                  <tr><th style={th}>符号なしで読むと</th><td style={{ ...td, fontWeight: 700 }}>{toBase(view.v.unsigned, 10)}</td></tr>
-                  <tr><th style={th}>符号つき（2の補数）で読むと</th><td style={{ ...td, fontWeight: 700 }}>{toBase(view.v.signed, 10).replace('-', '−')}</td></tr>
-                </tbody>
-              </table>
+              <div style={{ marginTop: 6 }}>
+                <KV label="符号なしで読むと" value={toBase(view.v.unsigned, 10)} strong />
+                <KV label="符号つき（2の補数）で読むと" value={toBase(view.v.signed, 10).replace('-', '−')} strong />
+              </div>
               {view.neg && (
                 <div style={{ marginTop: 8 }}>
                   <div className="hint" style={{ margin: 0, fontWeight: 600 }}>途中式（反転して 1 を足す）</div>
@@ -445,12 +456,10 @@ export default function Calculator() {
               {view.width >= 16 && (() => {
                 const o = byteOrder(view.v.bits);
                 return (
-                  <table style={{ borderCollapse: 'collapse', marginTop: 8 }}>
-                    <tbody>
-                      <tr><th style={th}>ビッグエンディアン</th><td style={td}>{o.big.join(' ')}</td></tr>
-                      <tr><th style={th}>リトルエンディアン</th><td style={td}>{o.little.join(' ')}</td></tr>
-                    </tbody>
-                  </table>
+                  <div style={{ marginTop: 8 }}>
+                    <KV label="ビッグエンディアン" value={o.big.join(' ')} />
+                    <KV label="リトルエンディアン" value={o.little.join(' ')} />
+                  </div>
                 );
               })()}
               {integer.value < 0n && (
@@ -544,14 +553,12 @@ export default function Calculator() {
                   {r.overflow.side === 'left' ? '左に' : '右に'}はみ出たビット：<Bits bits={r.overflow.bits} dim />
                 </p>
               )}
-              <table style={{ borderCollapse: 'collapse' }}>
-                <tbody>
-                  <tr><th style={th}>結果（2 進）</th><td style={{ ...td, fontWeight: 700 }}>{toBase(r.unsigned, 2, { group: 4, pad: true })}</td></tr>
-                  <tr><th style={th}>10 進（符号なし）</th><td style={{ ...td, fontWeight: 700 }}>{toBase(r.unsigned, 10)}</td></tr>
-                  <tr><th style={th}>10 進（符号つき）</th><td style={td}>{toBase(r.signed, 10).replace('-', '−')}</td></tr>
-                  <tr><th style={th}>16 進</th><td style={{ ...td, fontWeight: 700 }}>0x{toBase(r.unsigned, 16, { minDigits: r.width / 4 })}</td></tr>
-                </tbody>
-              </table>
+              <div>
+                <KV label="結果（2 進）" value={toBase(r.unsigned, 2, { group: 4, pad: true })} strong />
+                <KV label="10 進（符号なし）" value={toBase(r.unsigned, 10)} strong />
+                <KV label="10 進（符号つき）" value={toBase(r.signed, 10).replace('-', '−')} />
+                <KV label="16 進" value={`0x${toBase(r.unsigned, 16, { minDigits: r.width / 4 })}`} strong />
+              </div>
               {r.notes.map((n) => <p key={n} className="hint" style={{ marginTop: 6 }}>{n}</p>)}
             </div>
           );

@@ -212,13 +212,19 @@ export function parseInput(text: string, base: BaseChoice = 'auto'): ParsedInput
     ...extra,
   });
 
-  // 小数（10 進のみ）
-  if (/[.]/.test(s) || /^\d*\.?\d+e[+-]?\d+$/i.test(s)) {
+  // 小数（10 進のみ）。指数表記（1e5）は自動か 10 進のときだけ。
+  // 16 進などを選んだときの `1E08` は 16 進の数字として読む（16 進ダンプ・アドレスをそのまま貼れるように）
+  const exponential = /^\d*\.?\d+e[+-]?\d+$/i.test(s);
+  if (/[.]/.test(s) || (exponential && (base === 'auto' || base === 10))) {
     if (base !== 'auto' && base !== 10) {
       return { kind: 'error', message: '小数は 10 進数で入れてください（基数を「自動」か「10 進」に）' };
     }
     const dec = parseDecimal(raw);
     if (!dec) return { kind: 'error', message: '小数として読めませんでした（例：0.1・-12.375）' };
+    // 自動で `1E08` のような「数字E数字」を指数として読んだときは、16 進の可能性を添える（1Fb と同じ扱い）
+    if (base === 'auto' && /^\d+e\d+$/i.test(s)) {
+      warnings.push(`指数表記（${s.replace(/e/i, '×10^')}）として 10 進数で読みました。16 進のつもりなら 0x を付けると確実です（例：0x${s}）`);
+    }
     if (dec.denominator === 1n) {
       // 12.0 のような整数は整数として扱う
       return integer(abs(dec.numerator), 10);
