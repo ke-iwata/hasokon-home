@@ -405,7 +405,7 @@ export default function Calculator() {
                     {toOctal(r.mode)}
                   </button>
                 </td>
-                <td style={{ ...mono, padding: '4px 6px', borderTop: '1px solid var(--border)' }}>{r.kind === 'dir' ? 'd' : '-'}{toSymbolic(r.mode)}</td>
+                <td style={{ ...mono, whiteSpace: 'nowrap', padding: '4px 6px', borderTop: '1px solid var(--border)' }}>{r.kind === 'dir' ? 'd' : '-'}{toSymbolic(r.mode)}</td>
                 <td style={{ padding: '4px 6px', borderTop: '1px solid var(--border)' }}>{r.use}</td>
               </tr>
             ))}
