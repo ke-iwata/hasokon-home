@@ -405,6 +405,22 @@ export const games: GameDef[] = [
     updatedAt: '2026-11-10',
   },
   {
+    // すごろく（docs/features/game-sugoroku.md）。江戸時代から遊ばれてきた一般名の遊び（絵双六）で、
+    // 盤・マスの文言・絵はすべて自前（市販の盤は模写しない）。バックギャモンの代案「すごろく（盤双六）」・
+    // `ban-sugoroku` とは別の名前のまま（slug は `sugoroku`）。
+    // **J-PlatPat の確認（第9類・第28類・第41類で「すごろく」「双六」）は運営者のタスク**で、済むまで `wip`。
+    // **2026-12-20 までに `public`**（`public` にする PR で home のカード・GamePreview・GameIcon の BOARD も描く）
+    slug: 'sugoroku',
+    icon: 'Sugoroku',
+    name: 'すごろく',
+    description:
+      'サイコロをふってゴールへ。1台の画面を回して2〜4人、1人なら CPU と。長さは3段階、お正月とどうぶつの盤。A4に印刷して紙でも遊べます。',
+    keywords: ['みじかい', 'ふつう', 'ながい', 'こえてもOK', 'ぴったり', 'いじわるマス', '今日の盤', '印刷', 'サイコロの展開図'],
+    genre: 'board',
+    stage: 'wip',
+    updatedAt: '2026-11-29',
+  },
+  {
     // 「大富豪（大貧民）」は日本の伝統的なトランプ遊びの一般名称で、ルールも名称も
     // パブリックドメイン。商標の問題は無い
     // （docs/features/game-daifugo.md の「権利面が完全にクリーン」）
