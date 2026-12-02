@@ -1213,6 +1213,21 @@ export const tools: ToolDef[] = [
     related: ['cron-shiki', 'hash-keisan', 'unix-jikan'],
   },
   {
+    // 仕様: docs/features/shinsu-henkan.md
+    slug: 'shinsu-henkan',
+    // ビットを扱う道具の絵。Binary は Base64 が使っている
+    icon: 'Cpu',
+    name: '進数変換（2進数・16進数・2の補数・ビット演算）',
+    description:
+      '2・8・10・16進数を同時に変換。8/16/32/64ビットの2の補数（符号つき）の読み方、AND・OR・XOR・シフトを桁をそろえた筆算で、0.1が割り切れない理由とIEEE 754の内訳まで。手で解く途中式つきで、基本情報技術者試験・共通テスト「情報Ⅰ」の勉強にも。入力は送信しません。',
+    category: '計算・変換',
+    // 2027-01-08 までに public（共通テスト 2027-01-16・17 の前）。
+    // public にする PR で home/index.html・home/404.html のカードと ToolArt.tsx・ToolPreview.tsx の絵を足す
+    stage: 'wip',
+    updatedAt: '2026-11-29',
+    related: ['subnet', 'color-code', 'base64', 'hash-keisan', 'unix-jikan'],
+  },
+  {
     // 仕様: docs/features/chmod-permission.md
     slug: 'chmod',
     // 鍵つきの錠。パーミッション（誰が読める・書ける）の絵。ほかで使っていない
