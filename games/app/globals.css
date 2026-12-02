@@ -11460,6 +11460,571 @@ button.hf-card {
   }
 }
 
+/* ---- すごろく（docs/features/game-sugoroku.md） ----
+   盤は縦長（列 × 段）なので、共通の「盤を画面の高さに合わせる」（正方形の前提）の並びには入れず、
+   同じ考え方を縦横比つきで書く：高さ（100dvh − --chrome）に縦横比（--sg-ratio = 列 ÷ 段。Game.tsx が渡す）を掛けた幅まで。
+   `--chrome` / `--board-max` は入れ物（.sg-game）に置き、Game.tsx から maxWidth をインラインで渡さない。
+   「コマに寄る」は SVG の viewBox を切り替えるだけ（盤の枠の大きさは変わらない。スクロールのアニメも付けない） */
+/* `--chrome` は遊んでいるときの盤より上（パンくず〜番の人とサイコロの行・読み上げの行）＋下の余白。
+   1366×768 で実測した盤の上端が 330px（2026-11-29） */
+.sg-game {
+  --chrome: 340px;
+  --board-max: 560px;
+}
+
+.sg-modes {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px;
+  justify-content: center;
+  margin-bottom: 8px;
+}
+
+/* 押す先は44pxを割らない（画面の約束4） */
+.sg-game .seg button,
+.sg-actions .btn {
+  min-height: 44px;
+}
+
+.sg-game .seg button:disabled {
+  cursor: default;
+  opacity: 0.6;
+}
+
+.sg-game .btn:disabled {
+  color: var(--muted);
+  cursor: default;
+}
+
+.sg-game .btn-primary:disabled {
+  color: var(--on-accent);
+  opacity: 0.6;
+}
+
+.sg-setup {
+  display: grid;
+  gap: 8px;
+  margin: 4px 0 8px;
+}
+
+.sg-setup-row {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 8px;
+  margin: 6px 0;
+}
+
+.sg-setup-label {
+  min-width: 4.5em;
+  font-weight: 700;
+  font-size: 0.9rem;
+}
+
+.sg-seats {
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(min(250px, 100%), 1fr));
+  gap: 6px;
+}
+
+.sg-seat {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+}
+
+.sg-seat input,
+.sg-seat select {
+  min-height: 44px;
+  padding: 0 8px;
+  border: 1px solid var(--border);
+  border-radius: var(--radius-sm);
+  background: var(--surface);
+  color: var(--text);
+  font-size: 1rem;
+}
+
+.sg-seat input {
+  flex: 1 1 auto;
+  width: 6em;
+  min-width: 0;
+}
+
+.sg-seat select {
+  flex: none;
+  padding: 0 4px;
+}
+
+.sg-rules summary {
+  min-height: 44px;
+  line-height: 44px;
+  cursor: pointer;
+  font-weight: 600;
+}
+
+.sg-check {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  min-height: 44px;
+}
+
+/* 番の人とサイコロのボタンの行。高さは固定（名前の長さで盤を動かさない） */
+.sg-bar {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
+  height: 56px;
+  margin: 4px 0;
+}
+
+/* 番の表示は「名前さんの番」「ゴールまで あと◯マス」の2行で固定する（行の高さは .sg-bar の 56px に収まる）。
+   各行は折り返さず、名前（8文字まで）が入りきらないときだけ名前を … で切る（「あと◯マス」は切らない） */
+.sg-status {
+  display: flex;
+  flex-direction: column;
+  justify-content: center;
+  flex: 1 1 auto;
+  min-width: 0;
+  height: 56px;
+  margin: 0;
+  line-height: 1.35;
+}
+
+.sg-line {
+  display: flex;
+  align-items: center;
+  min-width: 0;
+  white-space: nowrap;
+}
+
+.sg-name {
+  min-width: 0;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+
+.sg-sub {
+  font-size: 0.85rem;
+  color: var(--muted);
+}
+
+.sg-turn-piece {
+  vertical-align: middle;
+  margin-right: 4px;
+}
+
+.sg-name-now {
+  padding: 0 4px;
+  border: 2px solid var(--accent);
+  border-radius: var(--radius-sm);
+}
+
+.sg-turn-piece {
+  width: 28px;
+  height: 28px;
+  flex: none;
+}
+
+.sg-goal-msg {
+  color: var(--ok);
+  font-weight: 700;
+  font-size: 1.15rem;
+}
+
+.sg-note {
+  color: var(--muted);
+  font-size: 0.85rem;
+}
+
+.sg-roll {
+  display: inline-flex;
+  align-items: center;
+  gap: 8px;
+  flex: none;
+  min-height: 52px;
+  padding: 0 16px;
+  font-size: 1.05rem;
+}
+
+.sg-dice {
+  height: 32px;
+  width: auto;
+}
+
+.sg-die-body {
+  fill: #fff;
+  stroke: #1c1917;
+  stroke-width: 0.06;
+}
+
+.sg-die-pip {
+  fill: #1c1917;
+}
+
+/* 出目と効果の読み上げの行。2行ぶんを固定で確保する（出ても消えても盤を動かさない） */
+.sg-say {
+  height: 2.8em;
+  line-height: 1.4;
+  overflow: hidden;
+  margin: 2px 0 6px;
+  font-size: 0.9rem;
+  text-align: center;
+}
+
+.sg-bubble {
+  display: inline-block;
+  margin-right: 6px;
+  padding: 0 8px;
+  border-radius: var(--radius-pill);
+  background: var(--warn-bg);
+  border: 1px solid var(--warn-border);
+  color: var(--text);
+}
+
+.sg-board {
+  width: 100%;
+  max-width: min(var(--board-max, 100%), max(200px, calc((100dvh - var(--chrome, 400px)) * var(--sg-ratio, 1))));
+  margin-inline: auto;
+}
+
+.sg-svg {
+  display: block;
+  width: 100%;
+  height: auto;
+  user-select: none;
+  -webkit-user-select: none;
+}
+
+.sg-road {
+  fill: none;
+  stroke: var(--border);
+  stroke-width: 0.3;
+  stroke-linejoin: round;
+  stroke-linecap: round;
+}
+
+.sg-cell {
+  fill: var(--surface);
+  stroke: var(--muted);
+  stroke-width: 0.03;
+}
+
+.sg-cell-start,
+.sg-cell-goal {
+  fill: var(--accent-soft);
+  stroke: var(--accent);
+  stroke-width: 0.05;
+}
+
+.sg-e-forward2,
+.sg-e-forward3 {
+  fill: var(--accent-soft);
+}
+
+.sg-e-again,
+.sg-e-rest {
+  fill: var(--warn-bg);
+}
+
+.sg-e-back2,
+.sg-e-start {
+  fill: var(--warn-bg);
+  stroke: var(--danger);
+}
+
+.sg-cell-big,
+.sg-cell-text,
+.sg-cell-no {
+  fill: var(--text);
+  text-anchor: middle;
+  dominant-baseline: central;
+  pointer-events: none;
+}
+
+.sg-cell-big {
+  font-size: 0.2px;
+  font-weight: 700;
+}
+
+.sg-cell-text {
+  font-size: 0.2px;
+  font-weight: 700;
+}
+
+.sg-cell-no {
+  font-size: 0.14px;
+  fill: var(--muted);
+}
+
+.sg-pic {
+  fill: none;
+  stroke: var(--text);
+  stroke-width: 0.035;
+  stroke-linejoin: round;
+  stroke-linecap: round;
+  opacity: 0.75;
+}
+
+/* コマの色。形（まる・さんかく・しかく・ほし）でも見分けられるので、色は明暗どちらのテーマでも同じ */
+.sg-piece,
+.sg-turn-piece {
+  stroke: #1c1917;
+  stroke-width: 0.03;
+  stroke-linejoin: round;
+}
+
+.sg-turn-piece {
+  stroke-width: 0.06;
+}
+
+.sg-piece-now {
+  stroke: var(--text);
+  stroke-width: 0.06;
+}
+
+.sg-c-red {
+  fill: #dc2626;
+}
+
+.sg-c-blue {
+  fill: #2563eb;
+}
+
+.sg-c-green {
+  fill: #16a34a;
+}
+
+.sg-c-orange {
+  fill: #f59e0b;
+}
+
+.sg-ranking {
+  margin: 8px auto;
+  max-width: 320px;
+}
+
+.sg-actions {
+  justify-content: center;
+  margin: 8px 0 4px;
+}
+
+.sg-options {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 4px 16px;
+  justify-content: center;
+}
+
+.sg-sources {
+  font-size: 0.85rem;
+  color: var(--muted);
+}
+
+/* 印刷用の紙は画面には出さない */
+.sg-sheet {
+  display: none;
+}
+
+/* 印刷（A4縦）。書き方は迷路の @media print にそろえ、セレクタはすごろく専用（sg-sheet）にする。
+   迷路のルール（mz-sheet）は触らない・使い回さない。`@page` は書かない（games の全ページの印刷に効いてしまう）。
+   2枚目（コマとサイコロの展開図）は break-before: page で必ず別の紙に回す */
+@media print {
+  body:has([data-print='sg-sheet'])
+    *:not(:has([data-print='sg-sheet'])):not([data-print='sg-sheet'], [data-print='sg-sheet'] *) {
+    display: none !important;
+  }
+
+  body:has([data-print='sg-sheet']) {
+    background: #fff;
+  }
+
+  body:has([data-print='sg-sheet']) main,
+  body:has([data-print='sg-sheet']) .card {
+    margin: 0;
+    padding: 0;
+    border: none;
+    border-radius: 0;
+    box-shadow: none;
+    background: none;
+    max-width: none;
+  }
+
+  [data-print='sg-sheet'] {
+    display: block;
+    color: #000;
+  }
+
+  [data-print='sg-sheet'] .sg-page {
+    break-inside: avoid;
+  }
+
+  [data-print='sg-sheet'] .sg-page-parts {
+    break-before: page;
+  }
+
+  .sg-sheet-title {
+    margin: 0 0 4mm;
+    font-size: 12pt;
+    font-weight: 700;
+    text-align: center;
+  }
+
+  .sg-print-board {
+    display: block;
+    width: auto;
+    max-width: 180mm;
+    height: 235mm;
+    margin: 0 auto;
+  }
+
+  .sg-print-pieces {
+    display: block;
+    width: 170mm;
+    margin: 0 auto 8mm;
+  }
+
+  .sg-print-net {
+    display: block;
+    width: auto;
+    height: 150mm;
+    margin: 0 auto;
+  }
+
+  .sg-sheet-foot {
+    margin: 4mm 0 0;
+    font-size: 9pt;
+    text-align: right;
+    color: #444;
+  }
+
+  /* 白地に黒い線（インクを使わない）。マスの色は落とし、絵は線画のまま */
+  [data-print='sg-sheet'] .sg-cell,
+  [data-print='sg-sheet'] .sg-die-body {
+    fill: #fff;
+    stroke: #000;
+    stroke-width: 0.04;
+  }
+
+  [data-print='sg-sheet'] .sg-cell-start,
+  [data-print='sg-sheet'] .sg-cell-goal,
+  [data-print='sg-sheet'] .sg-cell-effect {
+    stroke-width: 0.07;
+  }
+
+  [data-print='sg-sheet'] .sg-road {
+    stroke: #bbb;
+  }
+
+  [data-print='sg-sheet'] .sg-cell-big,
+  [data-print='sg-sheet'] .sg-cell-text,
+  [data-print='sg-sheet'] .sg-cell-no,
+  [data-print='sg-sheet'] .sg-die-pip {
+    fill: #000;
+  }
+
+  [data-print='sg-sheet'] .sg-pic {
+    stroke: #000;
+    opacity: 1;
+  }
+
+  /* 切る線は実線、折る線は点線（子どもが切る／折るを見分けられるように） */
+  [data-print='sg-sheet'] .sg-cut {
+    fill: none;
+    stroke: #000;
+    stroke-width: 0.02;
+  }
+
+  [data-print='sg-sheet'] .sg-fold {
+    fill: none;
+    stroke: #000;
+    stroke-width: 0.012;
+    stroke-dasharray: 0.06 0.04;
+  }
+
+  [data-print='sg-sheet'] .sg-print-piece {
+    fill: none;
+    stroke: #000;
+    stroke-width: 0.03;
+  }
+
+  [data-print='sg-sheet'] .sg-write {
+    stroke: #000;
+    stroke-width: 0.01;
+  }
+}
+
+/* 狭い画面（すごろく）。`.sg-*` に効く規則のうちいちばん後ろに置く */
+@media (max-width: 600px) {
+  /* 360×740・390×664 で実測した盤の上端が 360px（2026-11-29） */
+  .sg-game {
+    --chrome: 372px;
+  }
+
+  .sg-modes {
+    gap: 4px;
+  }
+
+  .sg-modes .seg button {
+    padding: 6px 7px;
+    font-size: 0.78rem;
+    white-space: nowrap;
+  }
+
+  /* 狭い画面ではボタンを「（サイコロの絵）ふる」に縮め、番の表示（名前は8文字まで）に幅を回す */
+  .sg-roll {
+    padding: 0 12px;
+    font-size: 1rem;
+  }
+
+  .sg-roll-long {
+    display: none;
+  }
+
+  .sg-name-now {
+    padding: 0 2px;
+  }
+
+  .sg-turn-piece {
+    margin-right: 2px;
+  }
+
+  /* 名前の行は、コマの絵＋名前の1段目と、色・形の2段目に分ける（360px で枠からはみ出していた） */
+  .sg-seat {
+    flex-wrap: wrap;
+  }
+
+  .sg-seat input {
+    flex: 1 1 calc(100% - 40px);
+  }
+
+  .sg-seat select {
+    flex: 1 1 0;
+    min-width: 0;
+  }
+
+  .sg-dice {
+    height: 26px;
+  }
+
+  .sg-status {
+    font-size: 0.85rem;
+  }
+
+  .sg-actions {
+    flex-wrap: nowrap;
+    gap: 4px;
+  }
+
+  .sg-actions .btn {
+    flex: 1 1 auto;
+    padding: 6px 4px;
+    font-size: 0.78rem;
+    white-space: nowrap;
+  }
+}
+
 /* ---- ゲーム一覧（/games/）のジャンル見出し・目次・列 ----
    仕様: docs/features/games-ichiran-genre.md の B。
    **このブロックだけで閉じる**（スマホ2列が悪かったときに戻せるように）。

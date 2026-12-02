@@ -12,6 +12,7 @@ import {
   DotsSixIcon,
   DiceFiveIcon,
   DiceTwoIcon,
+  FlagCheckeredIcon,
   GraphIcon,
   GridFourIcon,
   GridNineIcon,
@@ -1256,6 +1257,8 @@ const ICONS: Record<string, ComponentType<IconProps>> = {
   Backgammon: DiceTwoIcon,
   // 福笑い。市販の福笑いの絵柄はまねず、笑った顔で表す（盤面の絵は `public` にするPRで描く）
   Fukuwarai: SmileyIcon,
+  // すごろく。ゴールの旗で表す（盤面の絵は `public` にするPRで描く）
+  Sugoroku: FlagCheckeredIcon,
 };
 
 export default function GameIcon({ name, size = 26 }: { name: string; size?: number }) {
