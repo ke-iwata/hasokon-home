@@ -1147,6 +1147,19 @@ export const tools: ToolDef[] = [
     updatedAt: '2026-11-04',
   },
   {
+    // 仕様: docs/features/jisa-keisan.md（年末年始の海外旅行 12/20〜1/7 の前に public が目標）
+    slug: 'jisa',
+    // 地球の絵。Globe 系はほかで使っていない
+    icon: 'GlobeHemisphereEast',
+    name: '時差計算（世界の時刻・サマータイム自動）',
+    description:
+      '日本時間と世界の都市（最大8つ）の時刻・時差を並べます。サマータイムは日付から自動で反映し、次の切り替え日も表示。相手の勤務時間と重なる会議の候補時間、フライトの現地の到着時刻も。入力は送信しません。',
+    category: '生活・健康',
+    stage: 'wip',
+    updatedAt: '2026-11-29',
+    related: ['unix-jikan', 'cron-shiki', 'renkyu-keisan', 'nissu-keisan'],
+  },
+  {
     // 仕様: docs/features/unix-jikan-excel-serial.md
     slug: 'unix-jikan',
     icon: 'Timer',
@@ -1213,6 +1226,20 @@ export const tools: ToolDef[] = [
     stage: 'wip',
     updatedAt: '2026-11-29',
     related: ['subnet', 'color-code', 'base64', 'hash-keisan', 'unix-jikan'],
+  },
+  {
+    // 仕様: docs/features/chmod-permission.md
+    slug: 'chmod',
+    // 鍵つきの錠。パーミッション（誰が読める・書ける）の絵。ほかで使っていない
+    icon: 'LockKey',
+    name: 'chmod パーミッション計算（755・644 の意味）',
+    description:
+      '755・644 などの数字と rwxr-xr-x の記号・チェックボックスを相互に変換。ls -l の表示（-rwsr-xr-x）を貼れば数字に、u+x,go-w を適用した結果も。setuid・setgid・スティッキービット、umask からの既定値、777 や秘密鍵の権限の警告まで。入力は送信しません。',
+    category: '計算・変換',
+    // 開発者向けの道具（Base64・JSON 整形・正規表現・ハッシュ値・cron 式・カラーコード・サブネット）を public にする波に同じ時期に並べる
+    stage: 'wip',
+    updatedAt: '2026-11-29',
+    related: ['subnet', 'cron-shiki', 'hash-keisan', 'password'],
   },
   {
     // 仕様: docs/features/jikan-keisan.md

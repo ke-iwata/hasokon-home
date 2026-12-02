@@ -925,6 +925,19 @@ export const games: GameDef[] = [
     stage: 'wip',
     updatedAt: '2026-11-23',
   },
+  {
+    // 仕様: docs/features/game-nakama-wake.md。**問題を 90 日分（3段 × 90 = 270 問）そろえたら public**。
+    // それまでは wip（日替わりが数日で尽きると、毎日来る客が離れる）
+    slug: 'nakama-wake',
+    icon: 'NakamaGrid',
+    name: 'ことばのなかま分け',
+    description:
+      '16個のことばを、4つずつ4つのなかまに分ける日替わりのことばパズル。まちがいは4回まで。こども・ふつう・おとなの3段と、過去の問題で遊べるれんしゅう。',
+    keywords: ['ことばパズル', '日替わり', 'なかま分け', 'こども', 'ふつう', 'おとな', 'れんしゅう', 'ひっかけ'],
+    genre: 'puzzle',
+    stage: 'wip',
+    updatedAt: '2026-11-29',
+  },
 ];
 
 /**
