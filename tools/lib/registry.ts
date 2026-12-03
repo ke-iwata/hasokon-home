@@ -923,6 +923,20 @@ export const tools: ToolDef[] = [
     updatedAt: '2026-11-06',
   },
   {
+    // 仕様: docs/features/ryori-keiryo-kansan.md
+    // 公開条件：テスト環境で仕様書の「確かめること」を通したら public（2026-12-15 まで。
+    // クリスマスのお菓子・おせちの前）。public にする PR でホームのカードと ToolPreview・ToolArt の絵を足す
+    slug: 'ryori-keiryo',
+    icon: 'CookingPot',
+    name: '料理の計量 換算（大さじ・小さじ・カップ ⇔ グラム）',
+    description:
+      '食材を選ぶと大さじ・小さじ・カップ・合・mL・gを相互に換算。「大さじ1と小さじ1と1/2」の量れる形、人数の変更、海外レシピのUSカップ（約237mL）・oz・lb・バター1本・°Fにも対応。重さは国の重量目安表に合わせています。入力は送信しません。',
+    category: '生活・健康',
+    stage: 'preview',
+    updatedAt: '2026-12-03',
+    related: ['tanka-hikaku', 'warikan', 'interval-timer', 'tsubo-heibei'],
+  },
+  {
     slug: 'interval-timer',
     icon: 'Timer',
     name: 'インターバルタイマー',
