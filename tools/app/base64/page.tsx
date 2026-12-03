@@ -4,6 +4,7 @@ import { robotsFor, SITE_URL } from '@/lib/registry';
 import AdUnit from '@/app/AdUnit';
 import { breadcrumbFor, breadcrumbList, webApplication } from '@/lib/jsonld';
 import Breadcrumb from '@/app/Breadcrumb';
+import PublicToolLink, { ToolLink } from '@/app/PublicToolLink';
 import RelatedTools from '@/app/RelatedTools';
 import ToolMeta from '@/app/ToolMeta';
 import { bytesToBase64, encodeText } from '@/lib/base64';
@@ -157,6 +158,14 @@ export default function Page() {
               f.a
             )}
           </p>
+          {/* JWT のページが public になった日から出る（jwt-decode.md「役割分担」。FAQ 4 から JWT のページへ） */}
+          {f.q.startsWith('JWT') && (
+            <PublicToolLink slug="jwt">
+              <p>
+                署名の検証・警告は <ToolLink slug="jwt">JWT デコード・検証</ToolLink> へ。
+              </p>
+            </PublicToolLink>
+          )}
         </div>
       ))}
 

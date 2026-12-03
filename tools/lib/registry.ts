@@ -1299,6 +1299,18 @@ export const tools: ToolDef[] = [
     updatedAt: '2026-11-12',
   },
   {
+    // 仕様: docs/features/jwt-decode.md
+    slug: 'jwt',
+    icon: 'SealCheck',
+    name: 'JWT デコード・検証',
+    description:
+      'JWTを貼るとヘッダー・ペイロード・署名に分けてJSONを整形し、exp・iat・nbfを日本時間と「あと何分」で。HS256の共有鍵やRS256・ES256の公開鍵（PEM・JWK）で署名も検証し、alg: noneやアルゴリズムの取り違えを警告します。トークンも鍵も送信しません。',
+    category: '計算・変換',
+    stage: 'wip',
+    updatedAt: '2026-12-03',
+    related: ['base64', 'json-seikei', 'unix-jikan', 'hash-keisan'],
+  },
+  {
     // 仕様: docs/features/seiki-hyogen-checker.md
     slug: 'seiki-hyogen',
     icon: 'BracketsCurly',

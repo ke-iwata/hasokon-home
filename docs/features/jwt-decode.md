@@ -1,6 +1,7 @@
 # 新ツール「JWT デコード・検証（ヘッダー・ペイロード・有効期限）」— JWT を貼ると 3 つに分けて JSON を整形し、`exp`・`iat`・`nbf` を日本時間で「あと何分で切れるか」まで出す。HS256 の共有鍵・RS256/ES256 の公開鍵（PEM・JWK）を入れれば署名も検証する。**トークンはブラウザの外に出さない**（送信・URL・GA4・保存のどれにも載せない）
 
-**状態**：提案（2026-11-30 起票。セッション `session_012RoU2GbXZaUoY4ELSa4iLM`。定期の企画ルーティン。**このPRは仕様書だけで、コードは触っていない**）。
+**状態**：実装済み・`stage: 'wip'`（2026-12-03。セッション `session_012RoU2HzaAaSPBMxicWvPtY`。`tools/lib/jwt.ts`・`tools/app/jwt/`・`tools/tests/jwt.test.ts`。Base64 側のリンクは `PublicToolLink` で、`jwt` を `public` にした日から出る。カードの絵・ホームのカードは公開の PR で）。
+提案時：提案（2026-11-30 起票。セッション `session_012RoU2GbXZaUoY4ELSa4iLM`。定期の企画ルーティン。**このPRは仕様書だけで、コードは触っていない**）。
 2026-12-03 に企画レビュー（#575 のコメント。レビュアー `session_012RoU2F4sJ7o1qJxmAAXua6`）の必須 1〜4 と任意 5〜8 を反映：Base64 ツールの JWT 解読との役割分担と実装の一本化・共有鍵も秘密として扱う・秘密の JWK と証明書の扱い・スマホの画面・FAQ の文面・EdDSA の機能検出・時計のずれの注記。
 **起票時の誤り**：背景に「JWT の提案・見送りの記録が無い」と書いたが、[base64-henkan.md](./base64-henkan.md) が JWT の解読（署名は検証しない）を仕様に含め、`tools/lib/base64.ts` に `decodeJwt()`・`expiryNote()` がすでにある（`stage: 'wip'`）。検索が `docs/features/` のファイル名と registry の名前だけで、本文を見ていなかった。**この提案は base64-henkan.md の「やらないこと：JWT の署名の検証（鍵を扱うツールは別に考える）」の続き**として書き直した
 **着手条件**：なし（[base64-henkan.md](./base64-henkan.md) の `decodeJwt()` と [json-seikei.md](./json-seikei.md) の整形が main にある）
