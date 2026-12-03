@@ -28,6 +28,7 @@ import {
 } from '@/lib/base64';
 import { DECODE_CHARSETS } from '@/lib/charset-guess';
 import { trackToolUse } from '@/lib/analytics';
+import PublicToolLink, { ToolLink } from '@/app/PublicToolLink';
 
 /**
  * Base64 エンコード・デコードの画面。ロジックは lib/base64.ts。
@@ -527,6 +528,12 @@ export default function Converter() {
             {result.hasSignature ? '3つ目の部分は署名です（このツールは検証しません）。' : '署名の部分がありません（alg: none の可能性）。'}
             時刻は <Link href="/unix-jikan/">UNIX時間 変換</Link>、中身は <Link href="/json-seikei/">JSON 整形</Link> でも見られます。
           </p>
+          {/* JWT のページが public になった日から出る（wip のページへのリンクを置かない。jwt-decode.md「役割分担」） */}
+          <PublicToolLink slug="jwt">
+            <p className="hint">
+              署名の検証・警告は <ToolLink slug="jwt">JWT デコード・検証</ToolLink> へ。
+            </p>
+          </PublicToolLink>
         </>
       )}
 

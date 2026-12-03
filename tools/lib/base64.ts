@@ -19,7 +19,7 @@ import {
 } from './charset-guess';
 import { INVISIBLE_CHARS } from './invisible-chars';
 import { MAX_AUTO_CHARS } from './url-decode';
-import { JST_OFFSET_MS, formatJa, wallClockAt } from './unix-jikan';
+import { decodeJwt, type JwtResult } from './jwt';
 
 export { CHARSET_LABELS, MAX_AUTO_CHARS };
 export type { Charset, CharsetGuess };
@@ -512,111 +512,11 @@ function charsetLabel(name: string): string {
 }
 
 // ---------------------------------------------------------------------------
-// JWT（RFC 7519）
+// JWT（RFC 7519）— 実装は lib/jwt.ts に一本化（docs/features/jwt-decode.md「実装を 1 つにする」）
 // ---------------------------------------------------------------------------
 
-/** 結果の上に必ず出す（デコードの約束 5） */
-export const JWT_SIGNATURE_NOTE = '署名は検証していません。中身が読めても、本物のトークンとは限りません';
-
-/** 日本時間に直して並べる時刻のクレーム */
-export const JWT_TIME_CLAIMS = ['exp', 'iat', 'nbf'] as const;
-
-const JWT_TIME_LABELS: Record<(typeof JWT_TIME_CLAIMS)[number], string> = {
-  exp: '有効期限（exp）',
-  iat: '発行（iat）',
-  nbf: '使い始め（nbf）',
-};
-
-export interface JwtTime {
-  claim: (typeof JWT_TIME_CLAIMS)[number];
-  label: string;
-  seconds: number;
-  /** '2026年11月12日（木） 09:00:00'（日本時間） */
-  jst: string;
-  /** exp だけ。「期限切れ」／「あと◯時間◯分」。nowMs が無ければ null */
-  remaining: string | null;
-}
-
-export interface JwtResult {
-  kind: 'jwt';
-  headerJson: string | null;
-  payloadJson: string | null;
-  /** header・payload が JSON として読めなかったときの説明 */
-  problems: string[];
-  times: JwtTime[];
-  alg: string | null;
-  hasSignature: boolean;
-}
-
-/** exp の残り。期限を過ぎていれば「期限切れ」 */
-export function expiryNote(expSeconds: number, nowMs: number): string {
-  const diff = expSeconds * 1000 - nowMs;
-  if (diff <= 0) return '期限切れ';
-  const minutes = Math.floor(diff / 60_000);
-  const days = Math.floor(minutes / 1440);
-  const hours = Math.floor((minutes % 1440) / 60);
-  const mins = minutes % 60;
-  if (days > 0) return `あと${days.toLocaleString('ja-JP')}日${hours}時間`;
-  if (hours > 0) return `あと${hours}時間${mins}分`;
-  if (mins > 0) return `あと${mins}分`;
-  return 'あと1分未満';
-}
-
-function partToJson(part: string, name: string, problems: string[]): Record<string, unknown> | null {
-  const r = base64ToBytes(part);
-  if (!r.ok) {
-    problems.push(`${name}の base64url が壊れています（${r.message}）`);
-    return null;
-  }
-  let text: string;
-  try {
-    text = new TextDecoder('utf-8', { fatal: true }).decode(r.bytes);
-  } catch {
-    problems.push(`${name}が UTF-8 の文字になりません`);
-    return null;
-  }
-  try {
-    const v = JSON.parse(text);
-    if (v && typeof v === 'object' && !Array.isArray(v)) return v as Record<string, unknown>;
-    problems.push(`${name}が JSON のオブジェクトではありません`);
-  } catch {
-    problems.push(`${name}が JSON として読めません`);
-  }
-  return null;
-}
-
-/** header と payload を base64url でデコードし、JSON として整形する。署名は検証しない */
-export function decodeJwt(input: string, nowMs: number | null = null): JwtResult {
-  const [h = '', p = '', s = ''] = compact(input).split('.');
-  const problems: string[] = [];
-  const header = partToJson(h, 'ヘッダー', problems);
-  const payload = partToJson(p, 'ペイロード', problems);
-  const times: JwtTime[] = [];
-  if (payload) {
-    for (const claim of JWT_TIME_CLAIMS) {
-      const v = payload[claim];
-      if (typeof v !== 'number' || !Number.isFinite(v)) continue;
-      const ms = v * 1000;
-      if (Math.abs(ms) > 8.64e15) continue;
-      times.push({
-        claim,
-        label: JWT_TIME_LABELS[claim],
-        seconds: v,
-        jst: formatJa(wallClockAt(ms, JST_OFFSET_MS)),
-        remaining: claim === 'exp' && nowMs !== null ? expiryNote(v, nowMs) : null,
-      });
-    }
-  }
-  return {
-    kind: 'jwt',
-    headerJson: header ? JSON.stringify(header, null, 2) : null,
-    payloadJson: payload ? JSON.stringify(payload, null, 2) : null,
-    problems,
-    times,
-    alg: header && typeof header.alg === 'string' ? header.alg : null,
-    hasSignature: s.length > 0,
-  };
-}
+export { JWT_SIGNATURE_NOTE, JWT_TIME_CLAIMS, decodeJwt, expiryNote } from './jwt';
+export type { JwtResult, JwtTime } from './jwt';
 
 // ---------------------------------------------------------------------------
 // data: URI
