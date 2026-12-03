@@ -4,6 +4,7 @@ import { useEffect, useMemo, useRef, useState } from 'react';
 import { trackToolUse } from '@/lib/analytics';
 import {
   CLOCK_SKEW_NOTE,
+  JWT_SIGNATURE_NOTE,
   SAMPLE_SECRET,
   SAMPLE_TOKEN,
   SHARED_KEY_CAUTION,
@@ -257,7 +258,8 @@ export default function Calculator() {
             <input
               id="jwt-secret"
               type={showSecret ? 'text' : 'password'}
-              autoComplete="off"
+              // password 欄では "off" が無視されやすく、パスワードマネージャーが保存を提案するので new-password
+              autoComplete="new-password"
               spellCheck={false}
               autoCapitalize="off"
               value={secret}
@@ -367,8 +369,12 @@ export default function Calculator() {
               {verify.status === 'invalid' && '（トークンが書き換えられたか、鍵が違います）'}
             </div>
           )}
-          {!verify && (
-            <p className="hint">署名はまだ検証していません。中身が読めても、本物のトークンとは限りません。</p>
+          {/* 検証の結果が出ていないあいだは必ず出す（未検証・鍵なし・秘密鍵や証明書で止めたときも。Base64 のころからの約束） */}
+          {(!verify || verify.status === 'no-key' || keyBlocked) && (
+            <p className="hint">
+              <strong>{JWT_SIGNATURE_NOTE}</strong>。
+              {keyBlocked && verify && <>（{verify.message}）</>}
+            </p>
           )}
 
           {jws.warnings.map((w) => (

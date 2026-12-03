@@ -358,17 +358,26 @@ export const WARN_CONFUSION =
 const EMAIL_RE = /[^\s@"]+@[^\s@"]+\.[A-Za-z]{2,}/;
 /** 日本の電話番号（0 または +81 で始まる 10〜11 桁。区切りの - と空白は許す） */
 const PHONE_RE = /^(?:\+81[-\s]?|0)\d{1,4}[-\s]?\d{1,4}[-\s]?\d{3,4}$/;
+/**
+ * 電話番号として見るキー名（OpenID Connect の phone_number など）。
+ * 値の形だけで見ると、0 始まり 11 桁の ID（`sub: "01234567890"`）まで誤検知するため
+ */
+const PHONE_KEY_RE = /phone|tel|mobile|fax|電話/i;
 
-function looksPersonal(v: unknown, depth = 0): boolean {
+function looksPhone(v: string): boolean {
+  const t = v.trim();
+  const digits = t.replace(/[-\s+]/g, '');
+  return PHONE_RE.test(t) && digits.length >= 10 && digits.length <= 12;
+}
+
+function looksPersonal(v: unknown, key = '', depth = 0): boolean {
   if (depth > 8) return false;
   if (typeof v === 'string') {
-    const t = v.trim();
-    if (EMAIL_RE.test(t)) return true;
-    const digits = t.replace(/[-\s+]/g, '');
-    return PHONE_RE.test(t) && digits.length >= 10 && digits.length <= 12;
+    if (EMAIL_RE.test(v.trim())) return true;
+    return PHONE_KEY_RE.test(key) && looksPhone(v);
   }
-  if (Array.isArray(v)) return v.some((x) => looksPersonal(x, depth + 1));
-  if (v && typeof v === 'object') return Object.values(v).some((x) => looksPersonal(x, depth + 1));
+  if (Array.isArray(v)) return v.some((x) => looksPersonal(x, key, depth + 1));
+  if (v && typeof v === 'object') return Object.entries(v).some(([k, x]) => looksPersonal(x, k, depth + 1));
   return false;
 }
 

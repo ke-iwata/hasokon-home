@@ -350,6 +350,11 @@ describe('警告', () => {
     expect(tel.warnings).toContain(WARN_PII);
     const plain = jws(`${enc({ alg: 'HS256' })}.${enc({ exp: 1, sub: '1234567890', iat: 1516239022 })}.c2ln`);
     expect(plain.warnings).not.toContain(WARN_PII);
+    // 0 始まり 11 桁の ID は、電話番号のキー名でなければ警告しない
+    const id = jws(`${enc({ alg: 'HS256' })}.${enc({ exp: 1, sub: '01234567890' })}.c2ln`);
+    expect(id.warnings).not.toContain(WARN_PII);
+    const oidc = jws(`${enc({ alg: 'HS256' })}.${enc({ exp: 1, phone_number: '+81 90 1234 5678' })}.c2ln`);
+    expect(oidc.warnings).toContain(WARN_PII);
   });
 
   it('標準 Base64 の + / = が混ざっていたら警告して読む', () => {
@@ -490,7 +495,8 @@ describe('トークンを外に出さない', () => {
       .filter((tag) => !/type="(checkbox|datetime-local)"/.test(tag));
     expect(fields.length).toBeGreaterThanOrEqual(3);
     for (const tag of fields) {
-      expect(tag).toContain('autoComplete="off"');
+      // 共有鍵の password 欄だけは new-password（"off" はパスワードマネージャーに無視されやすい）
+      expect(tag).toContain(tag.includes('id="jwt-secret"') ? 'autoComplete="new-password"' : 'autoComplete="off"');
       expect(tag).toContain('spellCheck={false}');
       expect(tag).toContain('autoCapitalize="off"');
     }
@@ -502,5 +508,11 @@ describe('トークンを外に出さない', () => {
     expect(secret).toMatch(/type=\{showSecret \? 'text' : 'password'\}/);
     expect(calc).toContain('表示する');
     expect(calc).toContain('鍵を消す');
+  });
+
+  it('検証の結果が出ていないとき（未検証・鍵なし・秘密鍵／証明書で止めた）は「署名は検証していません」を必ず出す', () => {
+    const calc = sources.find((s) => s.name === 'Calculator.tsx')!.src;
+    expect(calc).toContain("{(!verify || verify.status === 'no-key' || keyBlocked) && (");
+    expect(calc).toContain('{JWT_SIGNATURE_NOTE}');
   });
 });
