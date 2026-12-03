@@ -1,6 +1,7 @@
 // 「直したのに本番が古い」を数える（scripts/release-gap.mjs）。
 //
 // 仕様: docs/features/honban-release-gap-2026-11-16.md の B-4
+//       docs/features/honban-release-gap-2026-11-30.md の「確かめること」
 
 import assert from 'node:assert/strict';
 import { describe, it } from 'node:test';
@@ -11,13 +12,18 @@ import {
   DEFAULT_MAX_DAYS,
   displaySubject,
   fileEffect,
+  fixReason,
   formatReport,
+  isFixPriority,
   jstDate,
   jstDaysBetween,
   prNumberOf,
   readHistory,
+  readSpecPriority,
   refLabel,
   SHALLOW_WARNING,
+  specPathOf,
+  specPriorityOf,
   summarize,
   warningLine,
 } from '../lib/release-gap.mjs';
@@ -28,6 +34,7 @@ const ENTRIES = [
   { kind: 'tools', slug: 'aircon-denkidai', stage: 'public' },
   { kind: 'tools', slug: 'bmi', stage: 'wip' },
   { kind: 'tools', slug: 'menkyo-koshin', stage: 'wip' },
+  { kind: 'tools', slug: 'shitsugyo-hoken', stage: 'public' },
   { kind: 'games', slug: 'daifugo', stage: 'public' },
   { kind: 'games', slug: 'chess', stage: 'wip' },
   { kind: 'learn', slug: 'nisa', stage: 'public' },
@@ -138,6 +145,145 @@ describe('classifyCommit（仕様書 B-1 の 4 区分）', () => {
   });
 });
 
+describe('仕様書の優先度で「誤りの修正」を見分ける（2026-11-30 仕様書の B）', () => {
+  const S539 = {
+    subject:
+      'feat: 失業保険 計算機で65歳以上を高年齢求職者給付金として計算する — 66歳の例で939,600円ではなく372,500円（30歳未満の上限7,450円×50日／30日の一時金、認定日から受給期限までで日数を減らす） (#539)',
+    files: [
+      'tools/app/shitsugyo-hoken/Calculator.tsx',
+      'tools/lib/shitsugyo-hoken.ts',
+      'tools/tests/shitsugyo-hoken.test.ts',
+      'docs/features/kourei-kyushokusha-kyufukin.md',
+    ],
+  };
+  const S527 = {
+    subject: 'feat: 大富豪の最初の画面で「考え中…」を出さない (#527)',
+    files: ['games/app/daifugo/Game.tsx'],
+  };
+
+  it('#539：件名は当たらないが、優先度「高（公開中のツールの誤り）。」なら public-fix', () => {
+    assert.equal(classifyCommit({ ...S539, specPriority: null }, index), 'public-update');
+    assert.equal(classifyCommit({ ...S539, specPriority: '高（公開中のツールの誤り）。' }, index), 'public-fix');
+    assert.equal(fixReason(S539.subject, '高（公開中のツールの誤り）。'), '仕様書の優先度');
+  });
+
+  it('#527：優先度「中。」なら public-update', () => {
+    assert.equal(classifyCommit({ ...S527, specPriority: '中。' }, index), 'public-update');
+  });
+
+  it('優先度「高（公開中ページの正確さ・リリースが止まる）。」→ public-fix', () => {
+    assert.equal(
+      classifyCommit({ ...S527, specPriority: '高（公開中ページの正確さ・リリースが止まる）。' }, index),
+      'public-fix',
+    );
+  });
+
+  it('高でも誤り・正確さを含まない → public-update', () => {
+    assert.equal(classifyCommit({ ...S527, specPriority: '高（年末の需要）。' }, index), 'public-update');
+  });
+
+  it('仕様書が null で件名に「誤り」→ いまどおり public-fix', () => {
+    const c = { subject: 'feat: 大富豪の点数の誤り', files: S527.files, specPriority: null };
+    assert.equal(classifyCommit(c, index), 'public-fix');
+    assert.equal(fixReason(c.subject, null), '件名');
+  });
+
+  it('優先度「中。」＋件名に「誤り」→ public-fix（OR。仕様書の判定で落とさない）', () => {
+    const c = { subject: 'feat: 大富豪の点数の誤り', files: S527.files, specPriority: '中。' };
+    assert.equal(classifyCommit(c, index), 'public-fix');
+  });
+
+  it('優先度「最優先（1 は法対応・いま誤った答えを出している）。」→ public-fix', () => {
+    assert.equal(
+      classifyCommit({ ...S527, specPriority: '最優先（1 は法対応・いま誤った答えを出している）。' }, index),
+      'public-fix',
+    );
+  });
+
+  it('区分ごとに分けた「A は高、B は中、C は低。」は判定しない（件名に任せる）', () => {
+    assert.equal(classifyCommit({ ...S527, specPriority: 'A は高、B は中、C は低。' }, index), 'public-update');
+    assert.equal(isFixPriority('A は高（誤り）、B は中。'), false);
+  });
+
+  it('「いまは低（実装しない）。…高に上げる。」→ public-update（「高」の字を拾わない）', () => {
+    assert.equal(
+      classifyCommit(
+        { ...S527, specPriority: 'いまは低（実装しない）。来訪が増えたら誤りの点検とあわせて高に上げる。' },
+        index,
+      ),
+      'public-update',
+    );
+  });
+
+  it('wip だけを触ったコミットは優先度が高でも unlisted（区分の順序を変えない）', () => {
+    assert.equal(
+      classifyCommit(
+        { subject: 'feat: BMI を wip で', files: ['tools/app/bmi/page.tsx'], specPriority: '高（公開中のツールの誤り）。' },
+        index,
+      ),
+      'unlisted',
+    );
+  });
+
+  it('specPathOf：行頭の「仕様:」だけ・全角コロンは拾わない・複数行なら最初の 1 本', () => {
+    assert.equal(specPathOf('本文\n\n仕様: docs/features/kourei-kyushokusha-kyufukin.md\n'), 'docs/features/kourei-kyushokusha-kyufukin.md');
+    assert.equal(specPathOf('仕様: docs/features/jisa-keisan.md（#565）'), 'docs/features/jisa-keisan.md');
+    assert.equal(specPathOf('注記。仕様: docs/features/chmod-permission.md'), null);
+    assert.equal(specPathOf('仕様：docs/features/a.md'), null);
+    assert.equal(specPathOf('仕様: docs/features/a.md\n仕様: docs/features/b.md'), 'docs/features/a.md');
+    assert.equal(specPathOf(''), null);
+    assert.equal(specPathOf(null), null);
+  });
+
+  it('specPriorityOf：最初の **優先度： 行の太字の中', () => {
+    const md = '# x\n\n**状態**：提案\n**優先度：高（公開中のツールの誤り）。** 理由は…\n**優先度：中。**\n';
+    assert.equal(specPriorityOf(md), '高（公開中のツールの誤り）。');
+    assert.equal(specPriorityOf('# 優先度の行なし'), null);
+  });
+
+  it('readSpecPriority：コミットした時点の仕様書（sha:path）を読む。読めなければ null', () => {
+    const sha = 'c'.repeat(40);
+    const calls = [];
+    const git = (args) => {
+      calls.push(args.join(' '));
+      if (args[0] === 'show' && args[1] === '-s') return '件名\n\n仕様: docs/features/kourei-kyushokusha-kyufukin.md\n';
+      if (args[1] === `${sha}:docs/features/kourei-kyushokusha-kyufukin.md`) {
+        return '**優先度：高（公開中のツールの誤り）。** 本文\n';
+      }
+      throw new Error('fatal: path does not exist');
+    };
+    assert.equal(readSpecPriority(git, sha), '高（公開中のツールの誤り）。');
+    assert.ok(calls.includes(`show ${sha}:docs/features/kourei-kyushokusha-kyufukin.md`));
+
+    const missing = (args) => {
+      if (args[1] === '-s') return '仕様: docs/features/nai.md\n';
+      throw new Error('fatal: path does not exist');
+    };
+    assert.equal(readSpecPriority(missing, sha), null);
+  });
+
+  it('readHistory → run：#539 の形が public-fix になり、根拠つきで warning が出る', () => {
+    const sha = 'd'.repeat(40);
+    const git = (args) => {
+      const [cmd] = args;
+      if (cmd === 'rev-parse') return 'false\n';
+      if (cmd === 'describe') return 'v1.31.0\n';
+      if (cmd === 'for-each-ref') return '2026-11-18T12:00:00+09:00\n';
+      if (cmd === 'log') return `${sha}\t2026-11-22T12:00:00+09:00\t${S539.subject}\n`;
+      if (cmd === 'show' && args[1] === '-s') return `${S539.subject}\n\n仕様: docs/features/kourei-kyushokusha-kyufukin.md\n`;
+      if (cmd === 'show' && args[1] === `${sha}:docs/features/kourei-kyushokusha-kyufukin.md`) {
+        return '**優先度：高（公開中のツールの誤り）。**\n';
+      }
+      if (cmd === 'show' && args[1] === '--name-status') return S539.files.map((f) => `M\t${f}`).join('\n');
+      throw new Error(`想定外の git ${args.join(' ')}`);
+    };
+    const result = run(DEFAULTS, { git, entries: () => ENTRIES, now: '2026-11-30T09:00:00+09:00' });
+    assert.deepEqual(result.summary.groups['public-fix'].map((f) => f.ref), ['#539']);
+    assert.match(result.lines[0], /#539 2026-11-22 {2}失業保険.*（根拠: 仕様書の優先度）$/m);
+    assert.match(result.lines[1], /^::warning::公開中ページの修正 1 本（#539）/);
+  });
+});
+
 describe('fileEffect', () => {
   it('lib/ のファイル名が slug で始まれば、その slug の段階に従う', () => {
     assert.equal(fileEffect('games/lib/chess-puzzles.ts', index), 'unlisted');
@@ -244,7 +390,7 @@ describe('summarize / formatReport（仕様書 B-2）', () => {
     assert.match(text, /^本番の最終リリース: v1\.30\.0（2026-11-03、13 日前）$/m);
     assert.match(text, /^main との差: feat 5 本$/m);
     assert.match(text, /^本番に届いていない公開中ページの修正（public-fix）: 2 本 ← 最長 11 日$/m);
-    assert.match(text, /^ {2}#458 2026-11-05 {2}公開中ツールの正確さの点検（2026-11-04）の実装$/m);
+    assert.match(text, /^ {2}#458 2026-11-05 {2}公開中ツールの正確さの点検（2026-11-04）の実装（根拠: 件名）$/m);
     assert.match(text, /^公開中ページの更新（public-update）: 1 本$/m);
     assert.match(text, /^依存の更新（deps）: 1 本$/m);
     assert.match(text, /^公開前のもの（unlisted）: 1 本（本番に出しても一覧には出ない）$/m);
