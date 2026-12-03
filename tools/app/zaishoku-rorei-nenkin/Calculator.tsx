@@ -11,6 +11,8 @@ import {
   calcZaishoku,
   standardMonthlyFromSalary,
 } from '@/lib/zaishoku-rorei-nenkin';
+import { HANDOFF_PATH, writeHandoff } from '@/lib/nenkin-kurisage';
+import PublicToolLink from '@/app/PublicToolLink';
 
 const yen = (v: number) => `${Math.round(v).toLocaleString('ja-JP')}円`;
 /** 円 → 「65万円」。基準額のような区切りのいい額は万円で見せる */
@@ -337,6 +339,33 @@ export default function Calculator() {
         止まるのは<strong>老齢厚生年金（報酬比例部分）だけ</strong>です。老齢基礎年金と経過的加算額は
         在職による支給停止の対象外で、働いていても全額受け取れます。
       </p>
+
+      {/*
+        繰下げの試算へ止まる額を持っていく。受け渡しは sessionStorage（読んだ側が即削除）で、
+        URL のクエリには載せない（GA4 の page_location に金額が流れるため）。
+        仕様: docs/features/nenkin-kuriage-kurisage.md。リンク先が public になるまでは出さない
+      */}
+      <PublicToolLink slug="nenkin-kurisage">
+        <p style={{ marginTop: 8 }}>
+          <Link
+            href={HANDOFF_PATH}
+            onClick={() => {
+              try {
+                writeHandoff(window.sessionStorage, {
+                  stoppedMonthly: Math.round(r.suspendedMonthly),
+                  koseiYearly: Number(pensionYearly) || 0,
+                  basicYearly: Number(basicPension) || undefined,
+                });
+              } catch {
+                // sessionStorage が使えない環境では受け渡さずに移動する
+              }
+              trackToolUse('zaishoku-rorei-nenkin', 'handoff-kurisage');
+            }}
+          >
+            この停止額で繰下げを試算する（年金の繰上げ・繰下げ 損益分岐 計算機）
+          </Link>
+        </p>
+      </PublicToolLink>
 
       <div className="note">
         本計算は目安です。厚生年金基金の加入期間がある場合は代行部分を国が支払うべき年金額とみなして基本月額を算出するため、結果が変わります。共済組合等からも老齢厚生年金を受け取っている場合は、すべての老齢厚生年金を合わせた額で判定され、支給停止の総額がそれぞれの年金額に応じて割り振られます（本ツールは単一の年金を前提にしています）。正確な金額は年金事務所・ねんきんダイヤルにご確認ください。関連する計算は{' '}
