@@ -1,6 +1,7 @@
 // 「直したのに本番が古い」を数えるための純粋関数と、git の読み取り。
 //
 // 仕様: docs/features/honban-release-gap-2026-11-16.md の B
+//       docs/features/honban-release-gap-2026-11-30.md の B（仕様書の優先度で「誤りの修正」を見分ける）
 //
 // 最後の `v*` タグ以降に main に入った `feat:` のコミットを、
 // 本番で見えるものに効くかどうかで 4 区分（＋どれにも効かない other）に分ける。
@@ -125,6 +126,58 @@ export function isFixSubject(subject) {
 }
 
 /**
+ * コミット本文の行頭の `仕様: docs/features/<name>.md` から、最初の 1 本の仕様書のパスを取る。
+ * 無ければ null。行の途中の `仕様:`・全角コロン（`仕様：`）は拾わない。
+ * `（#565）` のように後ろに注記が続いても、`.md` までを取る。
+ *
+ * 仕様: docs/features/honban-release-gap-2026-11-30.md の B-1
+ */
+export function specPathOf(body) {
+  if (!body) return null;
+  const m = body.match(/^仕様:[ \t]*(docs\/features\/[^\s（(、。]+?\.md)/mu);
+  return m ? m[1] : null;
+}
+
+/**
+ * 仕様書の本文から、最初の `**優先度：` 行の太字の中（`**優先度：` の直後から次の `**` まで）を取る。
+ * 無ければ null。
+ */
+export function specPriorityOf(markdown) {
+  if (!markdown) return null;
+  const m = markdown.match(/\*\*優先度：([^\n]*?)\*\*/u);
+  return m ? m[1].trim() : null;
+}
+
+/**
+ * 仕様書の優先度（太字の中）が「公開中ページの誤りの修正」を示しているか。
+ *
+ * - 先頭が `高` か `最優先`
+ * - かつ、語幹 `誤`（誤り・誤った・誤答）か `正確`（正確さ・正確な）を含む
+ * - `A は高、B は中` のように区分ごとに分けた行（`は高`・`は中`・`は低` のうち 2 つ以上）は判定しない
+ *
+ * 仕様: docs/features/honban-release-gap-2026-11-30.md の B-2
+ */
+export function isFixPriority(priority) {
+  if (!priority) return false;
+  const p = priority.trim();
+  const perSection = ['は高', 'は中', 'は低'].filter((k) => p.includes(k)).length;
+  if (perSection >= 2) return false;
+  if (!(p.startsWith('高') || p.startsWith('最優先'))) return false;
+  return p.includes('誤') || p.includes('正確');
+}
+
+/**
+ * 「誤りの修正」とみなす根拠。件名と仕様書の優先度の OR（仕様書の判定は足すだけ）。
+ *
+ * @returns {'件名' | '仕様書の優先度' | null}
+ */
+export function fixReason(subject, specPriority = null) {
+  if (isFixSubject(subject)) return '件名';
+  if (isFixPriority(specPriority)) return '仕様書の優先度';
+  return null;
+}
+
+/**
  * コミット 1 本の区分を決める。
  *
  * - 公開中のものに 1 ファイルでも効けば `public-*`（`wip` と両方触っていても安全側で public）
@@ -133,13 +186,16 @@ export function isFixSubject(subject) {
  * - package.json / package-lock.json だけなら `deps`
  * - どれにも効かない（scripts/・docs/・テストだけ など）なら `other`
  *
- * @param {{subject: string, files: string[], added?: string[]}} commit
- *   `added` はそのコミットで新しく足したファイル（`git show --name-status` の `A`）
+ * `public-fix` と `public-update` の分け方は `fixReason`（件名か、仕様書の優先度か）。
+ *
+ * @param {{subject: string, files: string[], added?: string[], specPriority?: string | null}} commit
+ *   `added` はそのコミットで新しく足したファイル（`git show --name-status` の `A`）。
+ *   `specPriority` はコミットした時点の仕様書の `**優先度：` 行の太字の中（無ければ null）
  */
-export function classifyCommit({ subject, files, added = [] }, index) {
+export function classifyCommit({ subject, files, added = [], specPriority = null }, index) {
   const addedSet = new Set(added);
   const effects = new Set(files.map((f) => fileEffect(f, index, { added: addedSet.has(f) })));
-  const pub = () => (isFixSubject(subject) ? 'public-fix' : 'public-update');
+  const pub = () => (fixReason(subject, specPriority) ? 'public-fix' : 'public-update');
   if (effects.has('public')) return pub();
   if (effects.has('unlisted')) return 'unlisted';
   // 台帳だけを触った（`stage` を上げた・アイコンを描き直した など）。安全側で公開中扱い
@@ -201,6 +257,7 @@ export function summarize({ tag, commits, index, now, maxDays = DEFAULT_MAX_DAYS
       ref: refLabel(c),
       day: jstDate(c.date),
       category: classifyCommit(c, index),
+      fixReason: fixReason(c.subject, c.specPriority ?? null),
       ageDays: jstDaysBetween(c.date, now),
     }))
     // 古い順に並べる（いちばん長く止まっているものが上）
@@ -250,7 +307,11 @@ export function formatReport(summary) {
     if (cat === 'unlisted') head += '（本番に出しても一覧には出ない）';
     lines.push(head);
     if (listed.has(cat)) {
-      for (const f of items) lines.push(`  ${f.ref} ${f.day}  ${displaySubject(f.subject)}`);
+      for (const f of items) {
+        // public-fix には根拠（件名か仕様書の優先度か）を添える（2026-11-30 仕様書の B-5）
+        const why = cat === 'public-fix' && f.fixReason ? `（根拠: ${f.fixReason}）` : '';
+        lines.push(`  ${f.ref} ${f.day}  ${displaySubject(f.subject)}${why}`);
+      }
     }
   }
   return lines.join('\n');
@@ -301,7 +362,9 @@ export function readHistory(git, ref) {
   for (const c of commits) {
     c.files = [];
     c.added = [];
+    c.specPriority = null;
     if (!isFeat(c.subject)) continue;
+    c.specPriority = readSpecPriority(git, c.sha);
     const rows = git(['show', '--name-status', '--no-renames', '--format=', c.sha])
       .split('\n')
       .map((s) => s.trim())
@@ -313,4 +376,26 @@ export function readHistory(git, ref) {
     }
   }
   return { shallow: false, tag, commits };
+}
+
+/**
+ * コミット本文の `仕様:` 行から仕様書を引き、**コミットした時点の**優先度の行を読む。
+ * 本文に行が無い・仕様書が読めないときは null（件名の判定だけになる）。
+ *
+ * 仕様: docs/features/honban-release-gap-2026-11-30.md の B-1・B-4
+ */
+export function readSpecPriority(git, sha) {
+  let body;
+  try {
+    body = git(['show', '-s', '--format=%B', sha]);
+  } catch {
+    return null;
+  }
+  const path = specPathOf(body);
+  if (!path) return null;
+  try {
+    return specPriorityOf(git(['show', `${sha}:${path}`]));
+  } catch {
+    return null;
+  }
 }
