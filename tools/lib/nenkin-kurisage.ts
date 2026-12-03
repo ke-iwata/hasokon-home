@@ -506,6 +506,22 @@ export function minashiZougaku(input: PensionInput, claimAgeMonth: number): Mina
   };
 }
 
+// ---- グラフ ----
+
+/**
+ * グラフの viewBox の幅（＝表示幅の px）。文字を実寸で描くため、表示幅をそのまま使う。
+ * 測れないとき（0）は 640。極端に狭い・広いときは 200〜720 に収める
+ */
+export function chartWidth(clientWidth: number): number {
+  if (!Number.isFinite(clientWidth) || clientWidth <= 0) return 640;
+  return Math.round(Math.min(720, Math.max(200, clientWidth)));
+}
+
+/** x 軸の目盛りの間隔（歳）。狭い画面では10歳おきに間引く */
+export function xTickStep(width: number): number {
+  return width < 480 ? 10 : 5;
+}
+
 // ---- 計測 ----
 
 /** GA4 の tool_use に送る区分（金額・生年月日は送らない） */

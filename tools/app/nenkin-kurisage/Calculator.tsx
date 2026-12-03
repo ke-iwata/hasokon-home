@@ -1,9 +1,11 @@
 'use client';
 
-import { useEffect, useState } from 'react';
+import { useEffect, useRef, useState } from 'react';
 import { trackToolUse } from '@/lib/analytics';
 import {
   AGE65,
+  chartWidth,
+  xTickStep,
   BASIC_FULL_AMOUNT,
   MINASHI_FROM,
   MINASHI_UNTIL,
@@ -127,8 +129,21 @@ function CumulativeChart({
   const base = cumulativeSeries(input, { basic: AGE65, kosei: AGE65 }, fromAge, toAge, 3);
   const mine = cumulativeSeries(input, choice, fromAge, toAge, 3);
   const maxY = Math.max(1, ...base.map((p) => p.total), ...mine.map((p) => p.total));
-  const W = 640;
-  const H = 400;
+  // viewBox の幅を実際の表示幅に合わせ、文字を実寸の 12〜13px で描く。
+  // 640 固定だと 375px 幅のスマホで縮尺 0.36 になり、目盛りが約4pxになっていた（#582 レビュー）
+  const wrapRef = useRef<HTMLElement>(null);
+  const [W, setW] = useState(640);
+  useEffect(() => {
+    const el = wrapRef.current;
+    if (!el) return;
+    const update = () => setW(chartWidth(el.clientWidth));
+    update();
+    if (typeof ResizeObserver === 'undefined') return;
+    const ro = new ResizeObserver(update);
+    ro.observe(el);
+    return () => ro.disconnect();
+  }, []);
+  const H = Math.round((W * 10) / 16);
   const L = 56;
   const R = 12;
   const T = 12;
@@ -138,15 +153,17 @@ function CumulativeChart({
   const path = (pts: { ageMonth: number; total: number }[]) =>
     pts.map((p, i) => `${i ? 'L' : 'M'}${x(p.ageMonth).toFixed(1)},${yy(p.total).toFixed(1)}`).join(' ');
   const ticks: number[] = [];
-  for (let a = 60; a * 12 <= toAge; a += 5) ticks.push(a);
+  for (let a = 60; a * 12 <= toAge; a += xTickStep(W)) ticks.push(a);
   const yTicks = [0, 0.25, 0.5, 0.75, 1].map((r) => r * maxY);
   return (
-    <figure style={{ margin: '12px 0' }}>
+    <figure ref={wrapRef} style={{ margin: '12px 0' }}>
       <svg
         viewBox={`0 0 ${W} ${H}`}
         role="img"
         aria-label="累計受取額のグラフ。65歳から受け取る場合と、選んだ開始年齢の場合"
-        style={{ width: '100%', height: 'auto', aspectRatio: '16 / 10' }}
+        width={W}
+        height={H}
+        style={{ display: 'block', width: '100%', height: 'auto' }}
       >
         {yTicks.map((v) => (
           <g key={v}>
@@ -174,7 +191,13 @@ function CumulativeChart({
               strokeWidth={1}
               strokeDasharray="2 3"
             />
-            <text x={x(be.ageMonth) + 4} y={T + 14} fontSize={13} fill="var(--text)">
+            <text
+              x={x(be.ageMonth) + (x(be.ageMonth) > W - 90 ? -4 : 4)}
+              y={T + 14}
+              textAnchor={x(be.ageMonth) > W - 90 ? 'end' : 'start'}
+              fontSize={13}
+              fill="var(--text)"
+            >
               {ageLabel(be.ageMonth)}
             </text>
           </g>
@@ -495,19 +518,32 @@ export default function Calculator() {
                 {result.table.map((r) => (
                   <tr key={r.age} style={r.block !== 'ok' ? { color: 'var(--muted)' } : undefined}>
                     <td style={{ textAlign: 'left' }}>
-                      {r.age}歳
+                      <span style={{ whiteSpace: 'nowrap' }}>{r.age}歳</span>
                       {r.block !== 'ok' && (
                         <span style={{ display: 'block', fontSize: 'var(--fs-xs)' }}>{BLOCK_TEXT[r.block]}</span>
                       )}
                     </td>
                     <td>{rateLabel(r.amounts.totalRatePermille)}</td>
-                    <td>
+                    <td style={{ whiteSpace: 'nowrap' }}>
                       {yen(r.amounts.totalMonthly)}
                       <span style={{ display: 'block', fontSize: 'var(--fs-xs)', color: 'var(--muted)' }}>
                         {yen(r.amounts.totalYearly)}
                       </span>
                     </td>
-                    <td>{r.age === 65 ? '（基準）' : beText(r.breakEven)}</td>
+                    <td style={{ whiteSpace: 'nowrap' }}>
+                      {r.age === 65 ? (
+                        '（基準）'
+                      ) : r.breakEven ? (
+                        <>
+                          {ageLabel(r.breakEven.ageMonth)}
+                          <span style={{ display: 'block', fontSize: 'var(--fs-xs)', color: 'var(--muted)' }}>
+                            {monthLabel(r.breakEven.calendarMonth)}分
+                          </span>
+                        </>
+                      ) : (
+                        '—'
+                      )}
+                    </td>
                   </tr>
                 ))}
               </tbody>
@@ -559,7 +595,7 @@ export default function Calculator() {
               <label>
                 請求する年齢
                 <select value={claimAge} onChange={(e) => setClaimAge(Number(e.target.value))}>
-                  {Array.from({ length: 11 }, (_, i) => (70 + i) * 12).map((a) => (
+                  {Array.from({ length: 10 }, (_, i) => (71 + i) * 12).map((a) => (
                     <option key={a} value={a}>
                       {a / 12}歳0か月
                     </option>

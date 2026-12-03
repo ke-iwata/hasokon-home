@@ -419,3 +419,17 @@ describe('文言（結論を出さない）', () => {
     expect(bodyOf(src)).not.toMatch(/得？/);
   });
 });
+
+describe('グラフの大きさ（#582 レビュー：375px 幅で目盛りが読めること）', () => {
+  it('viewBox の幅は表示幅そのもの（文字を実寸で描く）。測れないときは 640', async () => {
+    const { chartWidth, xTickStep } = await import('@/lib/nenkin-kurisage');
+    // 375px 幅の端末のカード内（約230px）でも縮めない＝目盛り 12px が実寸のまま（11px 以上）
+    expect(chartWidth(230)).toBe(230);
+    expect((12 * 230) / chartWidth(230)).toBeGreaterThanOrEqual(11);
+    expect(chartWidth(343)).toBe(343);
+    expect(chartWidth(0)).toBe(640);
+    expect(chartWidth(1200)).toBe(720);
+    expect(xTickStep(300)).toBe(10);
+    expect(xTickStep(640)).toBe(5);
+  });
+});
