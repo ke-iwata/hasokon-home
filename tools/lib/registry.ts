@@ -1198,6 +1198,21 @@ export const tools: ToolDef[] = [
     updatedAt: '2026-11-21',
   },
   {
+    // 仕様: docs/features/nenkin-kuriage-kurisage.md
+    slug: 'nenkin-kurisage',
+    // 待つほど増える年金の絵。砂時計はほかで HourglassMedium だけなので High を使う
+    icon: 'HourglassHigh',
+    name: '年金の繰上げ・繰下げ 損益分岐 計算機',
+    description:
+      '年金を60〜75歳のどこから受け取ると、何歳何か月で65歳受給の累計を超えるかを計算。生年月日で繰上げの減額率（月0.4%／0.5%）と繰下げの上限（75歳／70歳）を自動で切り替え。基礎と厚生を別々に、加給年金・在職老齢年金で止まる分は増えないこと、70歳以後のみなし増額の一括額も。',
+    category: 'お金・社会保険',
+    // 2027-02-26 までに public（確定申告期の前）。段階2（手取りで見る）は public の後でよい。
+    // public にする PR で home/index.html・home/404.html のカードと ToolArt.tsx・ToolPreview.tsx の絵を足す
+    stage: 'wip',
+    updatedAt: '2026-12-03',
+    related: ['zaishoku-rorei-nenkin', 'nenkin-gensen', 'kyuyo-nenkin-kojo', 'juminzei-hikazei', 'ideco'],
+  },
+  {
     // 仕様: docs/features/gensen-hoshu-keisan.md
     slug: 'gensen-hoshu',
     // 請求書の絵。Receipt は源泉徴収票・インボイスほかが使っているので別にした
