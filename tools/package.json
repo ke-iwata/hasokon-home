@@ -3,8 +3,11 @@
   "version": "0.1.0",
   "private": true,
   "scripts": {
+    "predev": "node ../scripts/gen-link-data.mjs tools",
     "dev": "next dev",
+    "prebuild": "node ../scripts/gen-link-data.mjs tools",
     "build": "next build",
+    "pretest": "node ../scripts/gen-link-data.mjs tools",
     "test": "vitest run",
     "test:watch": "vitest"
   },

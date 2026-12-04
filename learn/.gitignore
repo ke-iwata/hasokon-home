@@ -7,3 +7,6 @@ next-env.d.ts
 
 # ローカルの開発ツール設定
 .claude/
+
+# 学ぶ⇔ツールの相互リンク用に scripts/gen-link-data.mjs が作る（pretest・prebuild・predev）。commit しない
+lib/generated/
