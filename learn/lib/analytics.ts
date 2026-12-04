@@ -156,3 +156,15 @@ export function trackEvent(name: string, params?: Record<string, unknown>): void
 export function trackToolUse(tool: string, action: string): void {
   trackEvent('tool_use', { tool, action });
 }
+
+/**
+ * 章の「この章に関係するツール」が押されたことを記録する
+ * （docs/features/learn-tools-sogo-link.md の「計測」）。
+ * 送るのは slug だけ。押すと同時にページを離れるので `transport_type: 'beacon'` を付ける。
+ *
+ * @param fromChapter 今いる章の slug
+ * @param toTool 押したツールの slug
+ */
+export function trackLearnToolClick(fromChapter: string, toTool: string): void {
+  trackEvent('learn_tool_click', { from: fromChapter, to: toTool, transport_type: 'beacon' });
+}

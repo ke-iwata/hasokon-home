@@ -111,7 +111,7 @@ related?: string[];
 
 - **自動推薦（共起やGA4からの学習）**：計測がまだ無く、静的エクスポートでビルド時に引けるデータも無い。`related_click` が貯まってから検討
 - **games**：`/games/` の着地は reversi・freecell・daifugo に偏っていて、遊び終わったあとの導線は別の仕様で考える
-- **learn との相互リンク**：章ごとの関連ツールは `learn/lib/curriculum.ts` の側で扱う（別仕様）
+- **learn との相互リンク**：章ごとの関連ツールは `learn/lib/curriculum.ts` の側で扱う（別仕様：[learn-tools-sogo-link.md](./learn-tools-sogo-link.md)。逆向きは `tools/lib/learn-links.ts`）
 - カテゴリの細分化（「税金」「社会保険」「子育て」…への分割）：一覧・パンくず・sitemap まで波及するので、この仕様では触らない
 
 ---

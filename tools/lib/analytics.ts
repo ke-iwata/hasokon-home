@@ -227,6 +227,18 @@ export function trackRelatedClick(
   trackEvent('related_click', { ...relatedClickParams(fromTool, toTool, linkSource) });
 }
 
+/**
+ * 「くわしく読む（学ぶ）」の章へのリンクが押されたことを記録する
+ * （docs/features/learn-tools-sogo-link.md の「計測」）。
+ * 送るのは slug だけ。押すと同時にページを離れるので `transport_type: 'beacon'` を付ける。
+ *
+ * @param fromTool 今いるツールの slug
+ * @param toChapter 押した章の slug
+ */
+export function trackToolLearnClick(fromTool: string, toChapter: string): void {
+  trackEvent('tool_learn_click', { from: fromTool, to: toChapter, transport_type: 'beacon' });
+}
+
 /** web_vitals イベントで送る指標。LCP・INP・CLS の3つ（Google の Core Web Vitals） */
 export type WebVitalName = 'LCP' | 'INP' | 'CLS';
 

@@ -104,6 +104,13 @@ export interface ChapterDef {
   /**
    * 関連する hasokon.com のツール（`/tools/{slug}/`）。
    * 学習セクションでは計算機を作らず、既存のツールへ渡す。
+   *
+   * 章の本文の下の「この章に関係するツール」に出る（`app/_chapter/ChapterTools.tsx`）。
+   * 出るのは tools 側で `public` のものだけなので、公開前のツールを書いておいてもよい。
+   * **逆向き（`tools/lib/learn-links.ts`）も同じPRで足すこと。** 片方だけだと
+   * `scripts/test/learn-tools-links.test.mjs` が落ちる。
+   * 章の内容をそのまま試せないツールは書かない（関連の薄いリンクは信頼を下げる）。
+   * 仕様: docs/features/learn-tools-sogo-link.md
    */
   tools?: readonly string[];
 }
@@ -363,6 +370,7 @@ export const chapters: ChapterDef[] = [
     volatility: 'stable',
     updatedAt: '2026-09-07',
     shikaku: ['fp2'],
+    tools: ['loan-hensai', 'tsubo-heibei'],
   },
   {
     subject: 'toshi',
@@ -374,6 +382,7 @@ export const chapters: ChapterDef[] = [
     volatility: 'stable',
     updatedAt: '2026-09-07',
     shikaku: ['fp3', 'fp2'],
+    tools: ['seimei-hokenryo-kojo', 'ideco'],
   },
   {
     subject: 'toshi',
@@ -422,6 +431,7 @@ export const chapters: ChapterDef[] = [
     volatility: 'annual',
     updatedAt: '2026-09-07',
     shikaku: ['fp3'],
+    tools: ['kakutei-shinkoku-hantei'],
   },
   {
     subject: 'toshi',
@@ -433,6 +443,7 @@ export const chapters: ChapterDef[] = [
     volatility: 'annual',
     updatedAt: '2026-09-07',
     shikaku: ['gaimuin2', 'fp3', 'fp2'],
+    tools: ['kakutei-shinkoku-hantei'],
   },
   {
     subject: 'toshi',
@@ -444,6 +455,7 @@ export const chapters: ChapterDef[] = [
     stage: 'public',
     volatility: 'annual',
     updatedAt: '2026-09-08',
+    tools: ['kakutei-shinkoku-hantei'],
   },
 
   // ---- 第4部 実践（主軸） ----
@@ -573,6 +585,7 @@ export const chapters: ChapterDef[] = [
     stage: 'public',
     volatility: 'stable',
     updatedAt: '2026-09-07',
+    tools: ['taishokukin-tedori', 'kyuyo-nenkin-kojo', 'zaishoku-rorei-nenkin'],
   },
   {
     subject: 'toshi',
