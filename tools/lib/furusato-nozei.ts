@@ -279,7 +279,7 @@ export type SpouseType = 'none' | 'general' | 'elderly';
  * 控除額と「人的控除の差」をまとめたもの。
  * 差は住民税の調整控除に使う（所得税と住民税で控除額が違う分を穴埋めする仕組み）。
  */
-interface PersonalDeduction {
+export interface PersonalDeduction {
   incomeTax: number;
   residentTax: number;
   /** 調整控除に使う人的控除の差額（実際の差ではなく地方税法が定める固定値） */
@@ -290,7 +290,7 @@ interface PersonalDeduction {
  * 配偶者控除。本人の合計所得金額900万円超で段階的に減る。
  * 【データ更新箇所】金額が変わったらここ。
  */
-function spouseDeduction(type: SpouseType, totalIncome: number): PersonalDeduction {
+export function spouseDeduction(type: SpouseType, totalIncome: number): PersonalDeduction {
   if (type === 'none' || totalIncome > 10_000_000) {
     return { incomeTax: 0, residentTax: 0, diff: 0 };
   }
@@ -313,7 +313,7 @@ function spouseDeduction(type: SpouseType, totalIncome: number): PersonalDeducti
  * 扶養控除。1人あたりの額。
  * 【データ更新箇所】金額が変わったらここ。
  */
-const DEPENDENT_DEDUCTION: Record<'general' | 'specific' | 'elderly', PersonalDeduction> = {
+export const DEPENDENT_DEDUCTION: Record<'general' | 'specific' | 'elderly', PersonalDeduction> = {
   /** 一般（16〜18歳・23〜69歳） */
   general: { incomeTax: 380_000, residentTax: 330_000, diff: 50_000 },
   /** 特定扶養親族（19〜22歳） */
