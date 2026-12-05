@@ -1351,7 +1351,20 @@ export const tools: ToolDef[] = [
     category: '計算・変換',
     stage: 'wip',
     updatedAt: '2026-12-03',
-    related: ['base64', 'json-seikei', 'unix-jikan', 'hash-keisan'],
+    related: ['base64', 'json-seikei', 'unix-jikan', 'hash-keisan', 'uuid'],
+  },
+  {
+    // 仕様: docs/features/uuid-seisei.md
+    slug: 'uuid',
+    // ID の束を「縞の並び」で。ほかで使っていない
+    icon: 'Barcode',
+    name: 'UUID 生成・解析（v4・v7・ULID）',
+    description:
+      'UUID v4・v7・ULID をまとめて生成。貼った UUID の版を判定し、v7・ULID・v1 の作成時刻を日本時間で表示。SQL の IN 句・JSON 配列でコピーでき、ブラウザの外には送信しません。',
+    category: '計算・変換',
+    stage: 'wip',
+    updatedAt: '2026-12-04',
+    related: ['unix-jikan', 'jwt', 'hash-keisan', 'base64', 'shinsu-henkan'],
   },
   {
     // 仕様: docs/features/seiki-hyogen-checker.md
