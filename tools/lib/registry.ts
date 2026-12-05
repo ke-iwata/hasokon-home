@@ -539,6 +539,19 @@ export const tools: ToolDef[] = [
     updatedAt: '2026-09-27',
   },
   {
+    // 仕様: docs/features/komuin-bonus-keisan.md。2027-05-31 までに public（間に合えば 2027-01 中）
+    slug: 'komuin-bonus',
+    // 職員証なので IdentificationBadge。ほかで使っていない
+    icon: 'IdentificationBadge',
+    name: '公務員のボーナス（期末手当・勤勉手当）計算機',
+    description:
+      '俸給月額・扶養手当・地域手当・役職段階別加算・在職期間から、公務員の期末手当と勤勉手当を別々に計算。2026年人事院勧告（年4.70月）を受けた改正給与法の月数（12月期2.375月）に対応し、地方公務員は条例の月数に差し替えられます。共済の掛金・源泉所得税を引いた手取りと、改正前との差額まで。',
+    category: 'お金・社会保険',
+    stage: 'wip',
+    updatedAt: '2026-12-05',
+    related: ['shoyo-tedori', 'tedori-keisan', 'nenmatsu-chosei', 'furusato-nozei'],
+  },
+  {
     // 仕様: docs/features/shoyo-tedori-keisan.md。冬賞与の前（遅くとも2026-11-20）に public にする
     slug: 'shoyo-tedori',
     icon: 'MoneyWavy',
