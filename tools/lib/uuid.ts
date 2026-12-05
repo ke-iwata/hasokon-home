@@ -332,21 +332,30 @@ export function generate(kind: Kind, n: number, now: number | (() => number), ra
 // ---------------------------------------------------------------------------
 
 export interface DisplayOptions {
+  /** UUID を大文字に（UUID の既定は小文字） */
   upper: boolean;
   hyphens: boolean;
   braces: boolean;
   urn: boolean;
+  /** ULID を小文字に（ULID の既定は大文字。ULID 仕様の正規の形） */
+  ulidLower?: boolean;
 }
 
-export const DEFAULT_DISPLAY: DisplayOptions = { upper: false, hyphens: true, braces: false, urn: false };
+export const DEFAULT_DISPLAY: DisplayOptions = { upper: false, hyphens: true, braces: false, urn: false, ulidLower: false };
 
-/** 正規形の値を表記の指定どおりに。ULID は大文字・小文字だけが効く */
+/**
+ * 正規形の値を表記の指定どおりに。
+ * - ULID は大文字・小文字だけが効き、**何も指定しなければ大文字**（`ulidLower` で小文字）
+ * - **`urn` を優先する**：RFC 9562 の URN は `urn:uuid:` ＋ハイフンありの 36 文字なので、
+ *   `urn` のときは `{}` を付けずハイフンも残す（`urn:uuid:{…}` という規格外の形を作らない）
+ */
 export function formatValue(value: string, o: DisplayOptions): string {
-  if (value.length === 26) return o.upper ? value.toUpperCase() : value.toLowerCase();
-  let s = o.hyphens ? value : value.replace(/-/g, '');
+  if (value.length === 26) return o.ulidLower ? value.toLowerCase() : value.toUpperCase();
+  const urn = o.urn;
+  let s = o.hyphens || urn ? value : value.replace(/-/g, '');
   if (o.upper) s = s.toUpperCase();
+  if (urn) return `urn:uuid:${s}`;
   if (o.braces) s = `{${s}}`;
-  if (o.urn) s = `urn:uuid:${s}`;
   return s;
 }
 

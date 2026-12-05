@@ -2,6 +2,7 @@ import { readFileSync } from 'node:fs';
 import { fileURLToPath } from 'node:url';
 import { describe, expect, it } from 'vitest';
 import {
+  DEFAULT_DISPLAY,
   NAMESPACES,
   TIME_LEAK_NOTE,
   UlidGenerator,
@@ -345,6 +346,35 @@ describe('表記とコピーの形', () => {
     expect(copyText(vals, 'sql-in')).toBe(`IN ('${vals[0]}', '${vals[1]}')`);
     expect(copyText(vals, 'sql-values')).toBe(`VALUES\n  ('${vals[0]}'),\n  ('${vals[1]}')`);
     expect(copyText(vals, 'pg')).toBe(`'${vals[0]}'::uuid,\n'${vals[1]}'::uuid`);
+  });
+
+  it('ULID は何も指定しなければ大文字（ULID 仕様の正規の形）。小文字は ulidLower のときだけ', () => {
+    const g = generate('ulid', 3, 1_700_000_000_000, seeded(4));
+    if (!g.ok) throw new Error();
+    for (const v of g.values) expect(v).toMatch(/^[0-9A-HJKMNP-TV-Z]{26}$/);
+    // UUID の「大文字」を外していても ULID は大文字のまま
+    const lower = { ...DEFAULT_DISPLAY, upper: false };
+    expect(copyText(g.values, 'lines', lower)).toBe(g.values.join('\n'));
+    expect(JSON.parse(copyText(g.values, 'json'))).toEqual(g.values);
+    expect(copyText(g.values, 'sql-in')).toBe(`IN (${g.values.map((v) => `'${v}'`).join(', ')})`);
+    expect(copyText(g.values, 'lines', { ...DEFAULT_DISPLAY, ulidLower: true })).toBe(g.values.join('\n').toLowerCase());
+  });
+
+  it('urn:uuid: は {} もハイフンなしも受け付けず、RFC 9562 の形（ハイフンありの 36 文字）にする', () => {
+    const v = '017f22e2-79b0-7cc3-98c4-dc0c0c07398f';
+    const urnRe = /^urn:uuid:[0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[0-9a-fA-F]{4}-[0-9a-fA-F]{4}-[0-9a-fA-F]{12}$/;
+    for (const upper of [false, true]) {
+      for (const hyphens of [false, true]) {
+        for (const braces of [false, true]) {
+          const out = formatValue(v, { upper, hyphens, braces, urn: true });
+          expect(out).toMatch(urnRe);
+          expect(out).not.toContain('{');
+        }
+      }
+    }
+    expect(formatValue(v, { upper: true, hyphens: false, braces: true, urn: true })).toBe(`urn:uuid:${v.toUpperCase()}`);
+    // 解析に戻しても同じ値
+    expect(ok(formatValue(v, { upper: false, hyphens: true, braces: true, urn: true })).uuid).toBe(v);
   });
 
   it("ULID は PostgreSQL では UUID に直し、MySQL では X'…'", () => {

@@ -12,6 +12,7 @@ import {
   NAMESPACES,
   NAMESPACE_LABELS,
   VARIANT_LABELS,
+  clampCount,
   copyText,
   createGenerators,
   formatAgo,
@@ -62,6 +63,11 @@ const buttonStyle = (active = false): React.CSSProperties => ({
 
 const rowStyle: React.CSSProperties = { display: 'flex', gap: 8, flexWrap: 'wrap', alignItems: 'center', margin: '8px 0' };
 
+/**
+ * ID の等幅の大きさ。36 文字が 375px・390px で 1 行に収まる大きさ（12.5px では 375px で 2 行になった）
+ */
+const ID_FONT_SIZE = '0.72rem';
+
 /** 320px でも横スクロールさせずに折り返す */
 const wrap: React.CSSProperties = { overflowWrap: 'anywhere', wordBreak: 'break-all' };
 
@@ -107,12 +113,32 @@ function KV({ rows }: { rows: { k: React.ReactNode; v: React.ReactNode }[] }) {
   return (
     <dl style={{ margin: 0, display: 'grid', gap: 6 }}>
       {rows.map((r, i) => (
-        <div key={i} className="panel" style={{ margin: 0 }}>
+        <div key={i} className="panel" style={{ margin: 0, padding: 12 }}>
           <dt className="hint" style={{ margin: 0 }}>{r.k}</dt>
-          <dd style={{ margin: 0, fontWeight: 600, ...wrap }}>{r.v}</dd>
+          {/* 折り返しは ID の文字列（IdLine）にだけ付ける。日付の数字を途中で折らないため */}
+          <dd style={{ margin: 0, fontWeight: 600 }}>{r.v}</dd>
         </div>
       ))}
     </dl>
+  );
+}
+
+/**
+ * ID の文字列とコピーボタン。収まらないときはボタンが値の下に回る（flex-wrap）。
+ * 等幅を少し小さくして、375〜390px で 36 文字が 1 行に収まるようにしている（320px では折り返す）
+ */
+function IdLine({ value, id, label, copied, onCopy }: {
+  value: string;
+  id: string;
+  label: string;
+  copied: string | null;
+  onCopy: (value: string, id: string) => void;
+}) {
+  return (
+    <span style={{ display: 'flex', flexWrap: 'wrap', gap: '4px 8px', alignItems: 'center', justifyContent: 'space-between' }}>
+      <span style={{ ...mono, ...wrap, fontSize: ID_FONT_SIZE, flex: '1 1 auto', minWidth: 0 }}>{value}</span>
+      <CopyButton value={value} id={id} label={label} copied={copied} onCopy={onCopy} />
+    </span>
   );
 }
 
@@ -136,7 +162,9 @@ function Generate() {
   const isUlid = kind === 'ulid';
 
   const run = () => {
-    const n = Number(countText);
+    const n = clampCount(Number(countText));
+    // 0・空欄・1,000 超は直した値で作るので、欄の表示もそろえる
+    if (!fixed) setCountText(String(n));
     const namespace = nsKey === 'custom' ? customNs : NAMESPACES[nsKey];
     const r = generate(kind, n, () => Date.now(), randomFill, { namespace, name, generators: gens.current });
     if (r.ok) {
@@ -243,16 +271,23 @@ function Generate() {
       )}
 
       <div style={rowStyle}>
-        <label style={{ display: 'inline-flex', gap: 4, alignItems: 'center', minHeight: 44 }}>
-          <input type="checkbox" checked={display.upper} onChange={setOpt('upper')} /> 大文字
-        </label>
+        {isUlid ? (
+          <label style={{ display: 'inline-flex', gap: 4, alignItems: 'center', minHeight: 44 }}>
+            <input type="checkbox" checked={!!display.ulidLower} onChange={setOpt('ulidLower')} /> 小文字
+          </label>
+        ) : (
+          <label style={{ display: 'inline-flex', gap: 4, alignItems: 'center', minHeight: 44 }}>
+            <input type="checkbox" checked={display.upper} onChange={setOpt('upper')} /> 大文字
+          </label>
+        )}
         {!isUlid && (
           <>
-            <label style={{ display: 'inline-flex', gap: 4, alignItems: 'center', minHeight: 44 }}>
-              <input type="checkbox" checked={display.hyphens} onChange={setOpt('hyphens')} /> ハイフン
+            {/* urn:uuid: はハイフンありの 36 文字が続く形（RFC 9562）なので、付けている間は外す・囲むを選べない */}
+            <label style={{ display: 'inline-flex', gap: 4, alignItems: 'center', minHeight: 44, opacity: display.urn ? 0.6 : 1 }}>
+              <input type="checkbox" checked={display.hyphens || display.urn} disabled={display.urn} onChange={setOpt('hyphens')} /> ハイフン
             </label>
-            <label style={{ display: 'inline-flex', gap: 4, alignItems: 'center', minHeight: 44 }}>
-              <input type="checkbox" checked={display.braces} onChange={setOpt('braces')} /> {'{ }'} で囲む
+            <label style={{ display: 'inline-flex', gap: 4, alignItems: 'center', minHeight: 44, opacity: display.urn ? 0.6 : 1 }}>
+              <input type="checkbox" checked={display.braces && !display.urn} disabled={display.urn} onChange={setOpt('braces')} /> {'{ }'} で囲む
             </label>
             <label style={{ display: 'inline-flex', gap: 4, alignItems: 'center', minHeight: 44 }}>
               <input type="checkbox" checked={display.urn} onChange={setOpt('urn')} /> urn:uuid: を付ける
@@ -277,15 +312,12 @@ function Generate() {
 
       {values.length > 0 && (
         <div style={{ margin: '12px 0' }}>
-          <ol style={{ ...mono, paddingLeft: '2.5em', margin: '8px 0', fontSize: 'var(--fs-sm)' }}>
+          <ol style={{ ...mono, paddingLeft: '2em', margin: '8px 0', fontSize: ID_FONT_SIZE }}>
             {values.slice(0, SHOW_LIMIT).map((v, i) => {
               const shown = formatValue(v, display);
               return (
                 <li key={`${i}-${v}`} style={{ margin: '4px 0' }}>
-                  <div style={{ display: 'flex', gap: 8, alignItems: 'center', justifyContent: 'space-between' }}>
-                    <span style={wrap}>{shown}</span>
-                    <CopyButton value={shown} id={`v-${i}`} label={`${i + 1}個目`} copied={copied} onCopy={onCopy} />
-                  </div>
+                  <IdLine value={shown} id={`v-${i}`} label={`${i + 1}個目`} copied={copied} onCopy={onCopy} />
                 </li>
               );
             })}
@@ -378,12 +410,7 @@ function ParsedCard({ p, index, duplicate, nowMs, copied, onCopy }: {
   for (const [k, v] of conv) {
     rows.push({
       k,
-      v: (
-        <span style={{ display: 'flex', gap: 8, alignItems: 'center', justifyContent: 'space-between' }}>
-          <span style={{ ...mono, ...wrap }}>{v}</span>
-          <CopyButton value={v} id={`p-${index}-${k}`} label={k} copied={copied} onCopy={onCopy} />
-        </span>
-      ),
+      v: <IdLine value={v} id={`p-${index}-${k}`} label={k} copied={copied} onCopy={onCopy} />,
     });
   }
   return (
@@ -458,7 +485,7 @@ function Parse() {
         <div className="panel" role="status" style={{ margin: '12px 0' }}>
           {result.sameOrder
             ? '文字列の順に並べると、作成時刻の順にもなっています（主キーにしても挿入順に並びます）。'
-            : '文字列の順と作成時刻の順が一致しません（v1 はこうなります。並び順を時刻に頼るなら v7 か ULID を）。'}
+            : '文字列の順と作成時刻の順が一致しません（v1 が混ざっているとこうなります。並び順を時刻に頼るなら v7 か ULID にそろえてください）。'}
         </div>
       )}
 
