@@ -113,7 +113,7 @@
 
 ### 触るファイル（実装のPRで）
 
-- `tools/lib/komuin-bonus.ts`（新規。月数・在職期間・加算の表を【データ更新箇所】コメントつきで集約）
+- `tools/lib/komuin-bonus.ts`（新規。月数の表（根拠法令・公布日つき）・在職期間・加算・地域手当の表を【データ更新箇所】コメントつきで集約）
 - `tools/app/komuin-bonus/`（page.tsx・Calculator.tsx。`metadata` に `robots: robotsFor('komuin-bonus')`）
 - `tools/lib/registry.ts`（`stage: 'wip'` で 1 行）
 - `tools/tests/komuin-bonus.test.ts`
