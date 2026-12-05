@@ -124,7 +124,9 @@
 - FAQ（JSON-LD）：いつから／いくらまで（年 60 万円・600 万円）／12 歳から引き出せるのは何に使うとき／18 歳でどうなる／大人の NISA との関係（要確認 3 が確定するまで「政省令の公表を待って更新します」）
 - 関連リンク：iDeCo、学ぶ「投資の教科書」の NISA の章（`chapterPath()` を通す）。**学ぶ側からのリンクは既存の仕組みを使う**：
   `learn/lib/curriculum.ts` の nisa 章に `tools: ['kodomo-nisa']` を足す（隣の ideco 章が `tools: ['ideco']` で使用中）。
-  **`public` にする PR で足す**（`preview` のうちに足すと公開前のページへのリンクになる）、`koko-jugyoryo`（高校の 3 年間の費用。12 歳以降の払い出しの使い道の目安として）
+  **`public` にする PR で足す**（`preview` のうちに足すと公開前のページへのリンクになる）。
+  同じ PR で `tsumitate` 章にも `tools: ['kodomo-nisa']` を足し、逆向きの `tools/lib/learn-links.ts` に `kodomo-nisa` → `nisa`・`tsumitate` を足す
+  （[learn-tools-sogo-link.md](./learn-tools-sogo-link.md) の両向き一致テストが、片方だけだと落とす。そちらが未実装なら curriculum.ts の 2 章だけでよい）、`koko-jugyoryo`（高校の 3 年間の費用。12 歳以降の払い出しの使い道の目安として）
 - アイコン：Phosphor の未使用のもの（`Baby` 系が `shussan-*` で使われていないか確認。重複しないものを実装時に選ぶ）
 
 ## やらないこと

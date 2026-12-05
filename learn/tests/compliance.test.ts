@@ -2,6 +2,7 @@ import { describe, expect, it } from 'vitest';
 import { readFileSync, readdirSync } from 'node:fs';
 import { fileURLToPath } from 'node:url';
 import { chapters, subjects, writtenChapters } from '@/lib/curriculum';
+import { toolLinksFor } from '@/lib/tool-links';
 
 /**
  * 編集方針を機械で見張るテスト。
@@ -192,6 +193,33 @@ describe('curriculum.ts の地の文（llms.txt でAIに配る）', () => {
     expect(src).not.toMatch(/[가-힯ᄀ-ᇿЀ-ӿ]/);
     for (const marker of ['TODO', 'FIXME', 'あとで書く', 'XXX']) {
       expect(src.includes(marker), `「${marker}」が残っている`).toBe(false);
+    }
+  });
+});
+
+/**
+ * 「この章に関係するツール」の箱に出る、ツールの名前と説明。
+ *
+ * 仕様: docs/features/learn-tools-sogo-link.md の A-4・C。
+ * これは tools の registry から JSON 経由で入るので、上の本文検査（page.tsx）にも
+ * curriculum.ts の検査にも掛からない。章のページに出る地の文なので同じ禁止語で見る。
+ */
+const toolBoxTexts = chapters.flatMap((c) =>
+  toolLinksFor(c.tools).map((t) => ({
+    name: `${c.slug} の箱: ${t.slug}`,
+    src: `${t.name} ${t.summary}`,
+  })),
+);
+
+describe('章の「関係するツール」の箱（tools の registry から入る文）', () => {
+  it('検査対象がある（走査そのものが壊れていないこと）', () => {
+    expect(toolBoxTexts.length).toBeGreaterThanOrEqual(7);
+  });
+
+  it.each(toolBoxTexts)('$name に禁じた言い回し・商品名が無い', ({ src }) => {
+    const prose = proseOf(src);
+    for (const phrase of [...BANNED_ASSERTIONS, ...BANNED_TIMING, ...BANNED_PRODUCTS]) {
+      expect(prose.includes(phrase), `「${phrase}」が箱の説明にある`).toBe(false);
     }
   });
 });

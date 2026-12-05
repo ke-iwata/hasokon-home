@@ -767,6 +767,20 @@ export const tools: ToolDef[] = [
     updatedAt: '2026-10-11',
   },
   {
+    // 仕様: docs/features/haito-kazei-hoshiki-hikaku.md
+    slug: 'haito-kazei',
+    // 3方式を並べて比べるので ChartBar。ほかで使っていない
+    icon: 'ChartBar',
+    name: '配当金の課税方式 比較（総合課税・申告分離・申告不要／令和8年分）',
+    description:
+      '上場株式等の配当とほかの所得から、総合課税・申告分離課税・申告不要の3つの方式ごとに所得税・住民税と、源泉徴収された20.315%から戻る額（追加で払う額）を並べます。配当控除、令和8年分の基礎控除の段差（合計所得489万円・655万円）、住民税の非課税判定・扶養への影響も警告します。',
+    category: 'お金・社会保険',
+    // 2027-01-31 までに public（令和8年分の確定申告 2027-02-16〜03-15 の前。仕様書の状態行）
+    stage: 'wip',
+    updatedAt: '2026-12-05',
+    related: ['kakutei-shinkoku-hantei', 'juminzei-hikazei', 'kogaku-ryoyohi', 'furusato-nozei', 'nenkin-gensen'],
+  },
+  {
     // 仕様: docs/features/shusseki-teishi-keisan.md
     slug: 'shusseki-teishi',
     // 熱が下がった日から数えるツールなので Thermometer。ほかで使っていない

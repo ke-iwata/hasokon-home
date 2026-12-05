@@ -1,6 +1,7 @@
 import Link from 'next/link';
 import Breadcrumb from '../Breadcrumb';
 import AdUnit from '../AdUnit';
+import ChapterTools from './ChapterTools';
 import { articleFor, breadcrumbFor, breadcrumbList } from '@/lib/jsonld';
 import {
   chapterBySlug,
@@ -23,6 +24,7 @@ import { resolveSources, SOURCE_KIND_LABEL } from '@/lib/sources';
  *   **未登録のIDはここでビルドが落ちる**（lib/sources.ts の sourceById が投げる）
  * - 免責は引数を取らない。章ごとに文言を変えられないようにするため
  * - 広告は本文の下にだけ置く（本文より上に広告を置かない。tools/docs/CONCEPT.md 5）
+ * - 章の `tools` があれば、本文と広告のあいだに「この章に関係するツール」を出す
  */
 export default function Chapter({
   slug,
@@ -62,6 +64,9 @@ export default function Chapter({
       <p className="lead">{chapter.description}</p>
 
       <div className="chapter-body">{children}</div>
+
+      {/* 関係するツールは広告より上（docs/features/learn-tools-sogo-link.md） */}
+      <ChapterTools chapter={chapter.slug} tools={chapter.tools} />
 
       <AdUnit position="below-body" />
 

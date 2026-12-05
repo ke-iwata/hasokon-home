@@ -609,6 +609,56 @@ a.chapter-title:hover {
   border-color: var(--accent-strong);
 }
 
+/* ---- この章に関係するツール（docs/features/learn-tools-sogo-link.md） ----
+   アイコンなしの「名前＋説明1文」のリスト。1行全体がリンクで、スマホでも1列のまま */
+
+.chapter-tools {
+  margin-top: 32px;
+}
+
+.chapter-tools h2 {
+  font-size: 1.05rem;
+  margin: 0 0 10px;
+}
+
+.chapter-tools ul {
+  list-style: none;
+  margin: 0;
+  padding: 0;
+  display: grid;
+  gap: 8px;
+}
+
+.chapter-tools-link {
+  display: block;
+  padding: 12px 14px;
+  border: 1px solid var(--border);
+  border-radius: var(--radius);
+  background: var(--surface-2);
+  text-decoration: none;
+  /* 押す先は44pxを割らない */
+  min-height: 44px;
+}
+
+.chapter-tools-link:hover {
+  border-color: var(--accent);
+}
+
+.chapter-tools-name {
+  display: block;
+  color: var(--accent);
+  font-weight: 700;
+  font-size: 0.95rem;
+}
+
+.chapter-tools-desc {
+  display: block;
+  margin-top: 2px;
+  color: var(--muted);
+  font-size: 0.82rem;
+  line-height: 1.6;
+}
+
 /* ---- 参考文献 ---- */
 
 .refs {
