@@ -12232,13 +12232,17 @@ button.hf-card {
   }
 
   .jg-summary {
-    display: inline;
-    overflow: hidden;
-    text-overflow: ellipsis;
+    display: inline-flex;
     min-width: 0;
     flex: 1 1 auto;
     color: var(--text);
     font-weight: 600;
+  }
+
+  .jg-summary-name {
+    overflow: hidden;
+    text-overflow: ellipsis;
+    min-width: 0;
   }
 
   .jg-change {
@@ -12293,6 +12297,17 @@ button.hf-card {
 
 }
 
+
+/* ごく狭い画面（320px）のジグソーパズル。600px の上書きのあとに置く */
+@media (max-width: 360px) {
+  .jg-filter-pre {
+    display: none;
+  }
+
+  .jg-actions .btn {
+    font-size: 0.74rem;
+  }
+}
 
 /* ---- ゲーム一覧（/games/）のジャンル見出し・目次・列 ----
    仕様: docs/features/games-ichiran-genre.md の B。

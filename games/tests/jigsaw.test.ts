@@ -4,6 +4,9 @@ import { fileURLToPath } from 'node:url';
 import {
   applyDrop,
   canResume,
+  clampPoint,
+  photoTargetWidth,
+  workBounds,
   clampCount,
   clearAction,
   cropRect,
@@ -261,6 +264,49 @@ describe('落とし先の判定', () => {
   });
 });
 
+describe('画面の大きさが変わったとき（置きっぱなしを収め直す）', () => {
+  // 1920 幅の配置：盤の左に作業台がある。狭めると作業台が無くなる
+  const grid = { cols: 8, rows: 6 };
+  const wide = { cell: 60, bx: 120, by: 20, work: { x: 0, y: 0, w: 720, h: 400 } };
+  const narrow = { cell: 40, bx: 10, by: 10, work: { x: 0, y: 0, w: 340, h: 260 } };
+
+  it('作業台の左端に置いたピースは、狭めたあとの範囲に収まる（canvas の外に出ない）', () => {
+    const before = workBounds(wide, grid);
+    const left = { x: before.minX, y: 0.5 };
+    expect(left.x).toBeLessThan(-0.2);
+    const after = workBounds(narrow, grid);
+    const c = clampPoint(left.x, left.y, after);
+    const px = narrow.bx + c.x * narrow.cell * grid.cols;
+    const py = narrow.by + c.y * narrow.cell * grid.rows;
+    expect(px).toBeGreaterThanOrEqual(narrow.work.x - 1e-9);
+    expect(px + narrow.cell).toBeLessThanOrEqual(narrow.work.x + narrow.work.w + 1e-9);
+    expect(py).toBeGreaterThanOrEqual(narrow.work.y - 1e-9);
+    expect(py + narrow.cell).toBeLessThanOrEqual(narrow.work.y + narrow.work.h + 1e-9);
+  });
+
+  it('範囲の中ならそのまま。壊れた保存の極端な値も収める', () => {
+    const b = workBounds(wide, grid);
+    expect(clampPoint(0.3, 0.4, b)).toEqual({ x: 0.3, y: 0.4 });
+    const c = clampPoint(1e9, -1e9, b);
+    expect(c).toEqual({ x: b.maxX, y: b.minY });
+  });
+
+  it('作業台の範囲はピース1枚ぶん内側（右端・下端でもピース全体が見える）', () => {
+    const b = workBounds(wide, grid);
+    expect(wide.bx + b.maxX * wide.cell * grid.cols + wide.cell).toBeCloseTo(wide.work.w);
+    expect(wide.by + b.maxY * wide.cell * grid.rows + wide.cell).toBeCloseTo(wide.work.h);
+  });
+});
+
+describe('写真を読み込む幅', () => {
+  it('長い辺を上限までに縮め、拡大はしない', () => {
+    expect(photoTargetWidth(8000, 6000, 1600)).toBe(1600);
+    expect(photoTargetWidth(6000, 8000, 1600)).toBe(1200);
+    expect(photoTargetWidth(800, 600, 1600)).toBe(800);
+    expect(photoTargetWidth(1, 100000, 1600)).toBe(1);
+  });
+});
+
 describe('進行と終わり', () => {
   it('全部を正しい位置に置くと完成し、残りが 0 になる', () => {
     let p = puzzle(24);
@@ -438,6 +484,8 @@ describe('途中の状態の保存', () => {
     expect(deserialize(JSON.stringify({ ...ok, artId: 'nai' }))).toBeNull();
     expect(deserialize(JSON.stringify({ ...ok, tray: [0, 0, 1, 2, 3, 4, 5, 6, 7, 8, 9, 10] }))).toBeNull();
     expect(deserialize(JSON.stringify({ ...ok, pieces: ok.pieces.slice(1) }))).toBeNull();
+    // 回転なしの盤なのに向きのずれたピース（完成できなくなる）
+    expect(deserialize(JSON.stringify({ ...ok, rotate: false, pieces: [[0, 1], ...ok.pieces.slice(1)] }))).toBeNull();
   });
 
   it('今日の1枚の続きは同じ日だけ。完成済みは続きにしない', () => {
@@ -532,6 +580,22 @@ describe('画面（Game.tsx）の約束', () => {
   it('page.tsx は robotsFor と 15パズルへのリンクを持つ', () => {
     expect(page).toContain("robots: robotsFor('jigsaw')");
     expect(page).toContain('/15-puzzle/');
+  });
+
+  it('公開前は、公開中の 15パズルからリンクしない（相互リンクは public にするPRで足す）', () => {
+    const fifteen = readFileSync(fileURLToPath(new URL('../app/15-puzzle/page.tsx', import.meta.url)), 'utf8');
+    const g = games.find((x) => x.slug === 'jigsaw');
+    if (g?.stage !== 'public') expect(fifteen).not.toContain('/jigsaw/');
+  });
+
+  it('写真の読み込みは createImageBitmap が失敗したら <img> の経路へ移り、縮めてからデコードする', () => {
+    expect(src).toMatch(/createImageBitmap\(file, \{[^}]*resizeWidth/s);
+    expect(src).toMatch(/catch \{\s*\/\/ 下の <img> の経路へ/);
+  });
+
+  it('置きっぱなしのピースは描画・当たり判定でいまの範囲に収める', () => {
+    expect(src).toContain('clampPoint(');
+    expect(src).not.toMatch(/loosePx\(s\.x, s\.y\)/);
   });
 
   it('registry に preview 以下で登録されている（公開は仕様書の日付で上げる）', () => {

@@ -79,6 +79,9 @@ import {
   trayPieces,
   variantOf,
   browserStorage,
+  clampPoint,
+  photoTargetWidth,
+  workBounds,
   readResume,
   writeResume,
   WIDE_MIN_PX,
@@ -193,14 +196,7 @@ function computeLayout(width: number, height: number, grid: Grid): Layout {
 
 /** 置きっぱなしにできる範囲を盤に対する比率に直す */
 function boundsOf(l: Layout, grid: Grid): Bounds {
-  const bw = l.cell * grid.cols;
-  const bh = l.cell * grid.rows;
-  return {
-    minX: (l.work.x - l.bx) / bw,
-    minY: (l.work.y - l.by) / bh,
-    maxX: (l.work.x + l.work.w - l.cell - l.bx) / bw,
-    maxY: (l.work.y + l.work.h - l.cell - l.by) / bh,
-  };
+  return workBounds(l, grid);
 }
 
 /** 山の i 番目（ページ内）の枠の中心 */
@@ -218,46 +214,54 @@ function inRect(p: { x: number; y: number }, r: { x: number; y: number; w: numbe
   return p.x >= r.x && p.x <= r.x + r.w && p.y >= r.y && p.y <= r.y + r.h;
 }
 
-/** 写真を読み込み、向き（EXIF）を反映して長い辺 PHOTO_MAX_PX までに縮めた canvas にする */
+/**
+ * 写真を読み込み、向き（EXIF）を反映して長い辺 PHOTO_MAX_PX までに縮めた canvas にする。
+ *
+ * まず `<img>` で大きさだけを知り、`createImageBitmap` に縮めた幅（`resizeWidth`）を渡して
+ * 原寸のビットマップを作らずにデコードする。`createImageBitmap` が無い・`imageOrientation` や
+ * `resizeWidth` を知らずに reject するブラウザ（古めの Safari / Firefox）では、`<img>` を描く経路へ移る
+ * （`<img>` も既定で EXIF の向きを反映する）。読み込みに使った URL は最後に必ず捨てる
+ */
 async function loadPhoto(file: File): Promise<HTMLCanvasElement> {
-  let source: CanvasImageSource;
-  let width: number;
-  let height: number;
-  let cleanup = () => {};
-  if (typeof createImageBitmap === 'function') {
-    const bitmap = await createImageBitmap(file, { imageOrientation: 'from-image' });
-    source = bitmap;
-    width = bitmap.width;
-    height = bitmap.height;
-    cleanup = () => bitmap.close();
-  } else {
-    // createImageBitmap の無いブラウザ。<img> も既定で EXIF の向きを反映する
-    const tmp = URL.createObjectURL(file);
-    const img = new Image();
-    try {
-      await new Promise<void>((resolve, reject) => {
-        img.onload = () => resolve();
-        img.onerror = () => reject(new Error('image'));
-        img.src = tmp;
-      });
-    } finally {
-      URL.revokeObjectURL(tmp);
-    }
-    source = img;
-    width = img.naturalWidth;
-    height = img.naturalHeight;
-  }
+  const url = URL.createObjectURL(file);
   try {
-    const k = Math.min(1, PHOTO_MAX_PX / Math.max(width, height));
-    const canvas = document.createElement('canvas');
-    canvas.width = Math.max(1, Math.round(width * k));
-    canvas.height = Math.max(1, Math.round(height * k));
-    const ctx = canvas.getContext('2d');
-    if (!ctx) throw new Error('canvas');
-    ctx.drawImage(source, 0, 0, canvas.width, canvas.height);
-    return canvas;
+    const img = new Image();
+    await new Promise<void>((resolve, reject) => {
+      img.onload = () => resolve();
+      img.onerror = () => reject(new Error('image'));
+      img.src = url;
+    });
+    const w0 = img.naturalWidth;
+    const h0 = img.naturalHeight;
+    const tw = photoTargetWidth(w0, h0, PHOTO_MAX_PX);
+    const draw = (source: CanvasImageSource, w: number, h: number) => {
+      const canvas = document.createElement('canvas');
+      canvas.width = Math.max(1, Math.round(w));
+      canvas.height = Math.max(1, Math.round(h));
+      const ctx = canvas.getContext('2d');
+      if (!ctx) throw new Error('canvas');
+      ctx.drawImage(source, 0, 0, canvas.width, canvas.height);
+      return canvas;
+    };
+    if (typeof createImageBitmap === 'function') {
+      try {
+        const bitmap = await createImageBitmap(file, {
+          imageOrientation: 'from-image',
+          resizeWidth: tw,
+          resizeQuality: 'high',
+        });
+        try {
+          return draw(bitmap, bitmap.width, bitmap.height);
+        } finally {
+          bitmap.close();
+        }
+      } catch {
+        // 下の <img> の経路へ
+      }
+    }
+    return draw(img, tw, (h0 * tw) / w0);
   } finally {
-    cleanup();
+    URL.revokeObjectURL(url);
   }
 }
 
@@ -418,6 +422,8 @@ export default function Game() {
       const key = localDateKey();
       setToday(key);
       resetPlay();
+      // 新しい盤にしたら前の続きは捨てる（最初の操作の前に再読み込みすると前の盤が戻っていた）
+      writeResume(browserStorage(), null);
       const portrait = window.innerWidth < WIDE_MIN_PX;
       const orientation: Orientation = portrait ? 'portrait' : 'landscape';
       if (nextSource === 'daily') {
@@ -446,6 +452,7 @@ export default function Game() {
       if (!photo) return;
       resetPlay();
       setToday(localDateKey());
+      writeResume(browserStorage(), null);
       const g = gridFor(nextCount, orientationOf(photo.width, photo.height));
       const seed = newSeed(Math.random);
       meta.current = { source: 'photo', count: nextCount };
@@ -627,6 +634,19 @@ export default function Game() {
     [layout, puzzle],
   );
 
+  /**
+   * 置きっぱなしのピースの左上（canvas の px）。**いまの置ける範囲に収めてから**描く・当てる
+   * （窓を狭めた・端末を回した・別の大きさの窓で再開したときに、canvas の外へ出て掴めなくなるのを防ぐ）
+   */
+  const looseTopLeft = useCallback(
+    (x: number, y: number) => {
+      if (!layout || !puzzle) return { x: 0, y: 0 };
+      const c = clampPoint(x, y, boundsOf(layout, puzzle));
+      return loosePx(c.x, c.y);
+    },
+    [layout, puzzle, loosePx],
+  );
+
   /** canvas の px の左上を盤に対する比率に直す */
   const toRatio = useCallback(
     (px: number, py: number) => {
@@ -775,7 +795,7 @@ export default function Game() {
         if (drag?.index === i) continue;
         const s = puzzle.pieces[i];
         if (s.at !== 'loose') continue;
-        const p = loosePx(s.x, s.y);
+        const p = looseTopLeft(s.x, s.y);
         drawPiece(i, p.x, p.y, cell, s.rot);
         if (selected === i || active === i) ring(p.x, p.y, cell, accent);
         if (hinted === i) ring(p.x, p.y, cell, '#f59e0b', 4);
@@ -811,7 +831,7 @@ export default function Game() {
         ctx.restore();
       }
     }
-  }, [layout, puzzle, picVersion, ghost, peek, phase, trayShown, tray.length, filter, selected, active, hinted, cursor, frame, spriteOf, loosePx, dragTopLeft, pageNow, pages]);
+  }, [layout, puzzle, picVersion, ghost, peek, phase, trayShown, tray.length, filter, selected, active, hinted, cursor, frame, spriteOf, loosePx, looseTopLeft, dragTopLeft, pageNow, pages]);
 
   // ---- 進行 ----
 
@@ -843,6 +863,8 @@ export default function Game() {
       const next = applyDrop(puzzle, i, drop);
       setPuzzle(next);
       setSelected(null);
+      // キーボードで選んでいたピースを固定したら、選択を外す（固定済みのピースで Enter が効かないように）
+      if (drop.kind === 'placed' && active === i) setActive(null);
       if (hinted === i) showHintFor(null);
       const left = remaining(next);
       if (drop.kind === 'placed') setLive(`固定しました。残り${left}枚`);
@@ -850,7 +872,7 @@ export default function Game() {
       else setLive('ここではありません。置いておきました');
       if (!isComplete(next)) save(next);
     },
-    [puzzle, phase, touch, hinted, showHintFor, save],
+    [puzzle, phase, touch, hinted, showHintFor, save, active],
   );
 
   // 完成の判定。時間は止めた瞬間の値で固定する
@@ -886,7 +908,7 @@ export default function Game() {
       for (const i of order) {
         const s = puzzle.pieces[i];
         if (s.at !== 'loose') continue;
-        const p = loosePx(s.x, s.y);
+        const p = looseTopLeft(s.x, s.y);
         const m = layout.cell * 0.1;
         if (pt.x >= p.x - m && pt.x <= p.x + layout.cell + m && pt.y >= p.y - m && pt.y <= p.y + layout.cell + m) {
           return { index: i, x: p.x, y: p.y, c: layout.cell };
@@ -903,7 +925,7 @@ export default function Game() {
       }
       return null;
     },
-    [puzzle, layout, loosePx, trayShown],
+    [puzzle, layout, looseTopLeft, trayShown],
   );
 
   /** 点にピースを置く（タップで置くとき・指を離したとき）。点はピースの中心 */
@@ -1067,7 +1089,9 @@ export default function Game() {
     }
     if ((e.key === 'r' || e.key === 'R') && active !== null && puzzle.rotate) {
       e.preventDefault();
-      setPuzzle(rotatePiece(puzzle, active));
+      const next = rotatePiece(puzzle, active);
+      setPuzzle(next);
+      save(next);
       setLive('右に回しました');
       return;
     }
@@ -1080,14 +1104,18 @@ export default function Game() {
   useEffect(() => {
     const onKey = (e: globalThis.KeyboardEvent) => {
       if (e.key !== 'r' && e.key !== 'R') return;
-      if (!puzzle?.rotate || selected === null || phase !== 'playing') return;
+      // タップで持ち上げたピースか、ドラッグ中のピース
+      const target = selected ?? (dragRef.current?.dragging ? dragRef.current.index : null);
+      if (!puzzle?.rotate || target === null || phase !== 'playing') return;
       const t = e.target as HTMLElement | null;
       if (t && (t.tagName === 'INPUT' || t.tagName === 'SELECT' || t.tagName === 'TEXTAREA' || t.getAttribute('role') === 'listbox')) return;
-      setPuzzle(rotatePiece(puzzle, selected));
+      const next = rotatePiece(puzzle, target);
+      setPuzzle(next);
+      save(next);
     };
     window.addEventListener('keydown', onKey);
     return () => window.removeEventListener('keydown', onKey);
-  }, [puzzle, selected, phase]);
+  }, [puzzle, selected, phase, save]);
 
   // ---- 操作 ----
 
@@ -1205,7 +1233,9 @@ export default function Game() {
 
   const rotateSelected = () => {
     if (!puzzle || selected === null) return;
-    setPuzzle(rotatePiece(puzzle, selected));
+    const next = rotatePiece(puzzle, selected);
+    setPuzzle(next);
+    save(next);
   };
 
   const nextBigger = () => {
@@ -1336,7 +1366,9 @@ export default function Game() {
 
       <div className="jg-bar">
         <span className="jg-summary">
-          {playSource === 'photo' ? '写真' : playSource === 'daily' ? '今日の1枚' : art.name}・{playCount}
+          {/* 狭い画面では名前だけを省略し、ピース数はいつも見せる */}
+          <span className="jg-summary-name">{playSource === 'photo' ? '写真' : playSource === 'daily' ? '今日の1枚' : art.name}</span>
+          <span>・{playCount}</span>
         </span>
         <span>
           残り {left}/{puzzle ? puzzle.cols * puzzle.rows : playCount}・ヒント{puzzle?.hints ?? 0}
@@ -1418,7 +1450,8 @@ export default function Game() {
           disabled={phase !== 'playing'}
           aria-label={`山の絞り込み：${FILTERS.find((f) => f.id === filter)?.label}（押すと切り替え）`}
         >
-          山：{FILTERS.find((f) => f.id === filter)?.label}
+          <span className="jg-filter-pre">山：</span>
+          {FILTERS.find((f) => f.id === filter)?.label}
         </button>
         <button type="button" className="btn jg-page" aria-label="山の前のページ" disabled={pageNow <= 0} onClick={() => setPage(Math.max(0, pageNow - 1))}>
           ‹

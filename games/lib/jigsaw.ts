@@ -76,6 +76,17 @@ export function clampCount(count: PieceCount, viewportWidth: number, artMax?: nu
   return best;
 }
 
+/**
+ * 写真を読み込むときの幅（px）。長い辺を `maxPx` までに縮める（拡大はしない）。
+ * `createImageBitmap` の `resizeWidth` に渡し、原寸のビットマップを作らない
+ * （24〜48MP の写真を原寸でデコードすると 100MB を超え、iOS でメモリが足りなくなる）。
+ * 高さは渡さない（幅だけ渡せば縦横比が保たれ、向きの読み違いがあっても絵がゆがまない）
+ */
+export function photoTargetWidth(width: number, height: number, maxPx: number): number {
+  const k = Math.min(1, maxPx / Math.max(width, height));
+  return Math.max(1, Math.round(width * k));
+}
+
 /** 写真の向き。縦長なら行と列を入れ替える（ピース数は同じ） */
 export function orientationOf(width: number, height: number): Orientation {
   return height > width ? 'portrait' : 'landscape';
@@ -331,6 +342,36 @@ export interface Bounds {
   minY: number;
   maxX: number;
   maxY: number;
+}
+
+/** 置きっぱなしの位置を、いまの置ける範囲に収める（画面の大きさが変わったあと・再開したときに使う） */
+export function clampPoint(x: number, y: number, bounds: Bounds): { x: number; y: number } {
+  return {
+    x: Math.min(bounds.maxX, Math.max(bounds.minX, x)),
+    y: Math.min(bounds.maxY, Math.max(bounds.minY, y)),
+  };
+}
+
+/** 画面の配置（canvas の px）。`workBounds` が使う分だけ */
+export interface WorkArea {
+  cell: number;
+  /** 盤の左上 */
+  bx: number;
+  by: number;
+  /** 置きっぱなしにできる範囲 */
+  work: { x: number; y: number; w: number; h: number };
+}
+
+/** 置きっぱなしにできる範囲（canvas の px）を、ピースの左上の盤に対する比率に直す */
+export function workBounds(l: WorkArea, grid: Grid): Bounds {
+  const bw = l.cell * grid.cols;
+  const bh = l.cell * grid.rows;
+  return {
+    minX: (l.work.x - l.bx) / bw,
+    minY: (l.work.y - l.by) / bh,
+    maxX: (l.work.x + l.work.w - l.cell - l.bx) / bw,
+    maxY: (l.work.y + l.work.h - l.cell - l.by) / bh,
+  };
 }
 
 export type Drop = { kind: 'placed' } | { kind: 'loose'; x: number; y: number } | { kind: 'tray' };
@@ -604,6 +645,8 @@ export function deserialize(text: string | null): SaveData | null {
     seen.add(i);
   }
   if (typeof o.seed !== 'number' || typeof o.rotate !== 'boolean') return null;
+  // 回転なしの盤に向きのずれたピースがあると、吸い付かず完成できなくなる（壊れたデータのときだけ）
+  if (!o.rotate && pieces.some((p) => p.at !== 'placed' && p.rot !== 0)) return null;
   const nextZ = typeof o.nextZ === 'number' ? o.nextZ : 1;
   const hints = typeof o.hints === 'number' && o.hints >= 0 ? Math.floor(o.hints) : 0;
   const ms = typeof o.ms === 'number' && o.ms >= 0 ? o.ms : 0;
