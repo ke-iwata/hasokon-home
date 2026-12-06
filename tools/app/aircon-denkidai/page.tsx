@@ -140,6 +140,12 @@ export default function Page() {
           灯油・ガスファンヒーターと比べるなら <ToolLink slug="danbohi-hikaku">暖房費 比較 計算機</ToolLink>。
         </p>
       </PublicToolLink>
+      {/* 家電の電気代 計算機が public になったら出る（docs/features/kaden-denkidai-keisan.md） */}
+      <PublicToolLink slug="kaden-denkidai">
+        <p>
+          こたつ・ドライヤー・冷蔵庫など、家電ごとの電気代と家全体の合計は <ToolLink slug="kaden-denkidai">家電の電気代 計算機</ToolLink>。
+        </p>
+      </PublicToolLink>
 
       <AdUnit position="below-tool" />
 

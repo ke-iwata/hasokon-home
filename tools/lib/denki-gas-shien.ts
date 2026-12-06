@@ -162,3 +162,12 @@ export function shienPeriodLabel(): string {
   const last = SHIEN_PERIODS[SHIEN_PERIODS.length - 1].usageMonth;
   return `${formatYearMonth(first)}〜${formatYearMonth(last)}使用分`;
 }
+
+/**
+ * 支援が終わったあと（shienPhase()==='ended'）に出す1行。
+ * エアコンの電気代と家電の電気代で同じ言い回しにするため、ここに1つだけ持つ
+ */
+export function shienEndedNotice(): string {
+  const last = SHIEN_PERIODS[SHIEN_PERIODS.length - 1].usageMonth;
+  return `政府の電気・ガス料金支援は${formatYearMonth(last)}使用分で終了しました。最後の使用月の値引きは、検針日によって${formatYearMonth(billingMonthFor(last))}〜${formatYearMonth(addMonths(last, 2))}の請求書まで載ることがあります。`;
+}

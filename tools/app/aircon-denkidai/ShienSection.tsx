@@ -14,6 +14,7 @@ import {
   defaultUsageMonth,
   electricityDiscountYen,
   formatYearMonth,
+  shienEndedNotice,
   shienPeriodLabel,
   shienPhase,
   usageMonthForBilling,
@@ -65,11 +66,7 @@ export default function ShienSection() {
     <section>
       <h2>電気・ガス料金支援の値引き（{shienPeriodLabel()}）</h2>
       {phase === 'ended' ? (
-        <p>
-          政府の電気・ガス料金支援は<strong>{formatYearMonth(lastUsage)}使用分で終了</strong>しました。
-          最後の使用月の値引きは、検針日によって{formatYearMonth(billingMonthFor(lastUsage))}
-          〜{formatYearMonth(billingMonthFor(billingMonthFor(lastUsage)))}の請求書まで載ることがあります。
-        </p>
+        <p>{shienEndedNotice()}</p>
       ) : (
         <p>
           経済産業省 資源エネルギー庁の「電気・ガス料金支援」で、{shienPeriodLabel()}の電気・都市ガスの料金が、使用量に応じて値引きされます。
