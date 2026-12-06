@@ -279,7 +279,7 @@ node scripts/check-sources.mjs   # 最低賃金チェッカーの出典URLの生
 ## 現在の状態と次の一手
 
 - 公開済み: https://hasokon.com/tools/ （S3 + CloudFront。hasokon-home のバケットの tools/ 配下に同期）
-- **ツール95本（`kosei-nenkin-jogen`・`kodomo-nisa`・`shukuhakuzei`・`yukyu-fuyo`・`shokyaku-shisanzei`・`jidosha-zei`・`gensen-choshuhyo`・`ryori-keiryo` が `preview`、`jutaku-loan-kojo`・`shussan-yoteibi`・`otc-ruijiyaku`・`json-seikei`・`unix-jikan`・`gasoline-dai`・`text-hikaku`・`url-decode`・`bingo`・`base64`・`hinode-hinoiri`・`seiki-hyogen`・`hash-keisan`・`cron-shiki`・`mahjong-tensu` が `wip`。ほかの72本は `public`。
+- **ツール96本（`kosei-nenkin-jogen`・`kodomo-nisa`・`shukuhakuzei`・`yukyu-fuyo`・`shokyaku-shisanzei`・`jidosha-zei`・`gensen-choshuhyo`・`ryori-keiryo` が `preview`、`jutaku-loan-kojo`・`shussan-yoteibi`・`otc-ruijiyaku`・`json-seikei`・`unix-jikan`・`gasoline-dai`・`text-hikaku`・`url-decode`・`bingo`・`base64`・`hinode-hinoiri`・`seiki-hyogen`・`hash-keisan`・`cron-shiki`・`mahjong-tensu`・`uuid` が `wip`。ほかの72本は `public`。
   `ryori-keiryo`（料理の計量 換算）はテスト環境で仕様書の「確かめること」を通したら 2026-12-15 までに `public` にする（カードの絵・`home/index.html` のカードも同じPRで）。
   `mahjong-tensu`（麻雀 点数計算）は年末年始に卓を囲む時期の前、2026-12-20 までに `public` にする（カードの絵・`home/index.html` のカードも同じPRで）。
   `gensen-choshuhyo`（源泉徴収票の見方と検算）は運営者がテスト環境で検算ケースを確かめたら、遅くとも 12-20 までに `public` にする。

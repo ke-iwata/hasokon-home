@@ -1,6 +1,6 @@
 # 新ツール「UUID 生成・解析（v4・v7・ULID）」— v4・v7・ULID をまとめて作り、貼った UUID の版（v1〜v8）と変種を見分け、v7・v1・ULID に入っている**作成時刻を日本時間で**出す。「v7 は作成時刻が読める」の注意、DB へ入れる形（ハイフンなし・`UUID_TO_BIN` 用の16進・SQL の `IN (...)`・JSON 配列）でのコピー。**生成も解析もブラウザの中だけ**（送信・URL・GA4・保存のどれにも載せない）
 
-**状態**：提案（2026-12-04 起票。セッション `session_012RoU2JEQN9dVki3DaUCAmg`。定期の企画ルーティン。**このPRは仕様書だけで、コードは触っていない**）。
+**状態**：実装済み・`stage: 'wip'`（2026-12-04 実装。`tools/lib/uuid.ts`・`tools/app/uuid/`・`tools/tests/uuid.test.ts`。`public` にするのは下の「いつ `public` にするか」のとおり）。以下は起票時の記録：提案（2026-12-04 起票。セッション `session_012RoU2JEQN9dVki3DaUCAmg`。定期の企画ルーティン。**このPRは仕様書だけで、コードは触っていない**）。
 2026-12-04 に企画レビュー（#583 のコメント。レビュアー `session_012RoU2HEZWRdK9JPsdme5td`）の必須 1〜4 と推奨 3 点を反映：MySQL `UUID_TO_BIN` の `swap_flag` は v1 だけ／ULID のあふれは +1ms／v7 のカウンタはミリ秒ごとに乱数で始め最上位ビットを 0／Base64 は base64url・パディングなし／320px の折り返し／「決めること」を決定済みに／時刻の注意は時刻を持つ版だけ
 **着手条件**：なし（[unix-jikan-excel-serial.md](./unix-jikan-excel-serial.md) の日本時間の表示、[jwt-decode.md](./jwt-decode.md) の「あと何分」の部品が main にある）
 **いつ `public` にするか**：期日のない恒常需要。開発者向けの小道具（Base64・JSON 整形・ハッシュ値・UNIX 時間・cron・サブネット・chmod・JWT）を `public` にする波に**同じ時期に並べる**
