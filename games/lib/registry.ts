@@ -818,6 +818,22 @@ export const games: GameDef[] = [
     updatedAt: '2026-11-25',
   },
   {
+    // ジグソーパズルは18世紀からある一般名の遊びで、特定の作品の再現ではない。
+    // 絵は自前の SVG（lib/jigsaw-art.ts）か遊ぶ人の写真だけ（docs/features/game-jigsaw.md）。
+    // **名称の J-PlatPat 確認（第9類・第41類）は `public` の前に運営者が済ませる**（迷路・すごろくと同じ運用）。
+    // **2027-01-04（仕事始め）までに `public`**。公開するPRで home のカード・GamePreview・GameIcon の BOARD も描く。
+    // 写真の扱いをそろえた 15パズルの隣に置く
+    slug: 'jigsaw',
+    icon: 'Jigsaw',
+    name: 'ジグソーパズル',
+    description:
+      '12〜150ピースを選んで組み立てるジグソーパズル。季節・どうぶつ・乗りもの・模様の絵と自分の写真（送信しません）、今日の1枚、ふちだけ表示、途中から再開つき。',
+    keywords: ['12', '24', '48', '96', '150', '今日の1枚', '写真', 'ふち', '回転あり', '続きから'],
+    genre: 'puzzle',
+    stage: 'preview',
+    updatedAt: '2026-12-06',
+  },
+  {
     slug: 'breakout',
     icon: 'Racquet',
     name: 'ブロック崩し',
