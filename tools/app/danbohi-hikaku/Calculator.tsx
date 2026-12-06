@@ -32,6 +32,7 @@ import {
   type KeroseneUnit,
   type Prices,
 } from '@/lib/danbohi-hikaku';
+import { heaterExampleWatt } from '@/lib/kaden-denkidai';
 import { trackToolUse } from '@/lib/analytics';
 
 const SLUG = 'danbohi-hikaku';
@@ -62,9 +63,10 @@ function exampleFor(kind: HeaterKind, id: number): RowState {
     case 'gas':
       return { ...base, gasKw: '2.5', watt: '10' };
     case 'electric':
-      return { ...base, watt: '800' };
+      // W は家電の電気代（kaden-denkidai.ts）の1か所に持つ（docs/features/kaden-denkidai-keisan.md）
+      return { ...base, watt: String(heaterExampleWatt('electric')) };
     case 'kotatsu':
-      return { ...base, watt: '300' };
+      return { ...base, watt: String(heaterExampleWatt('kotatsu')) };
   }
 }
 

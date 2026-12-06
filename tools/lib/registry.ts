@@ -1024,6 +1024,21 @@ export const tools: ToolDef[] = [
     updatedAt: '2026-11-13',
   },
   {
+    // 仕様: docs/features/kaden-denkidai-keisan.md
+    // 公開条件：プリセットの typical の値を取扱説明書で確かめ（lib/kaden-denkidai.ts の TODO）、
+    // テスト環境で「確認のチェックリスト」と 320px 幅を確かめたら wip → public（2027-01-15 まで）。
+    // public にする PR でカードの絵（ToolPreview / ToolArt）とホームのカードを足す
+    slug: 'kaden-denkidai',
+    icon: 'Plug',
+    name: '家電の電気代 計算機',
+    description:
+      '消費電力（W）×時間、または年間消費電力量（kWh/年）から、家電の1回・1日・1か月・1年の電気代を計算。こたつ・ドライヤー・冷蔵庫などのプリセットで何台でも足して、月の合計と内訳、2026年12月〜2027年2月使用分の電気代の補助を引いた額も。',
+    category: '生活・健康',
+    stage: 'wip',
+    updatedAt: '2026-12-06',
+    related: ['aircon-denkidai', 'danbohi-hikaku', 'gasoline-dai'],
+  },
+  {
     // 仕様: docs/features/gasoline-dai-keisan.md
     // 公開条件：テスト環境で運営者が割り勘・毎月の額と単価の日付を確かめたら preview → public（2026-12-02 までに）。
     // public にする PR で FUEL_PRICES を最新の週の値に更新し、カードの絵（ToolPreview / ToolArt）とホームのカードを足す
