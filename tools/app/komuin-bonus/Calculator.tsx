@@ -411,7 +411,14 @@ export default function Calculator({ buildDate }: { buildDate: string }) {
               <p className="hint" style={{ lineHeight: 1.7 }}>
                 改正前は期末 {monthsLabel(PRE_REVISION.kimatsu)}・勤勉（標準）
                 {monthsLabel(PRE_REVISION.kinbenStandard)}。
-                地方公務員で12月議会で条例が改正される場合、12月の支給は改正前の月数で、この差額が条例の改正後に支払われるのが一般的です（時期は自治体によります）。
+                {kubun === 'chiho' ? (
+                  <>
+                    <strong>国の改正前の月数との比較です。</strong>
+                    書き換えた月数が改正前の条例の値のときは、この差は後で支払われる差額にはなりません。
+                  </>
+                ) : (
+                  '地方公務員で12月議会で条例が改正される場合、12月の支給は改正前の月数で、この差額が条例の改正後に支払われるのが一般的です（時期は自治体によります）。'
+                )}
               </p>
             </details>
           )}
