@@ -21,6 +21,7 @@ import {
   NumberCircleNineIcon,
   NumpadIcon,
   PathIcon,
+  PuzzlePieceIcon,
   RacquetIcon,
   SmileyIcon,
   SpadeIcon,
@@ -1193,6 +1194,8 @@ const BOARD: Record<string, ReactNode> = {
 export const GAME_BOARD_ICONS: readonly string[] = Object.keys(BOARD);
 
 const ICONS: Record<string, ComponentType<IconProps>> = {
+  // ジグソーパズル（線画。盤面の絵は public にするPRで BOARD に描く）
+  Jigsaw: PuzzlePieceIcon,
   Path: PathIcon,
   Cards: CardsIcon,
   Crown: CrownIcon,

@@ -12025,6 +12025,275 @@ button.hf-card {
   }
 }
 
+/* ---- ジグソーパズル（docs/features/game-jigsaw.md） ----
+   盤・山は canvas 1 枚（.jg-stage の大きさを Game.tsx が測って、盤のマスの大きさを決める）。
+   `.jg-stage` の高さは「盤を画面の高さに合わせる」節と同じ考え方で、画面の高さから
+   盤以外が使う高さ（--chrome。実測値）を引いて決める */
+.jg-game {
+  /* 1536×730 で実測した、カードのうち盤（.jg-stage）以外の高さ（2026-12-06） */
+  --chrome: 280px;
+}
+
+/* 遊んでいる最中の1行（残り・時間）。スマホでは絵とピース数の要約と「変える」も並ぶ */
+.jg-bar {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
+  height: 28px;
+  margin: 8px 0;
+  font-size: 0.88rem;
+  line-height: 1.3;
+  color: var(--muted);
+  white-space: nowrap;
+  overflow: hidden;
+}
+
+.jg-summary,
+.jg-change {
+  display: none;
+}
+
+.jg-filter {
+  min-width: 96px;
+}
+
+.jg-modes {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 8px;
+}
+
+.jg-modes .seg button {
+  min-height: 44px;
+  padding: 6px 12px;
+}
+
+.jg-pick {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  height: 44px;
+  flex: 1 1 200px;
+  min-width: 0;
+}
+
+.jg-file {
+  display: inline-flex;
+  align-items: center;
+  min-height: 44px;
+  padding: 0 16px;
+  white-space: nowrap;
+}
+
+.jg-file input {
+  display: none;
+}
+
+.jg-privacy {
+  font-size: 0.75rem;
+  line-height: 1.35;
+  color: var(--muted);
+  height: 2.7em;
+  overflow: hidden;
+}
+
+.jg-art {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  min-width: 0;
+  flex: 1 1 auto;
+}
+
+.jg-label {
+  font-size: 0.85rem;
+  color: var(--muted);
+}
+
+.jg-art select {
+  min-height: 44px;
+  min-width: 0;
+  flex: 1 1 auto;
+  max-width: 100%;
+  padding: 0 8px;
+  border: 1px solid var(--border);
+  border-radius: 10px;
+  background: var(--surface);
+  color: var(--text);
+  font-size: 0.9rem;
+}
+
+.jg-counts button {
+  min-width: 44px;
+  padding: 6px 10px;
+}
+
+.jg-counts button:disabled,
+.jg-actions .btn:disabled {
+  opacity: 0.45;
+  cursor: default;
+}
+
+.jg-actions {
+  margin: 8px 0;
+  gap: 6px;
+}
+
+.jg-actions .btn {
+  min-height: 44px;
+  padding: 6px 14px;
+  font-size: 0.88rem;
+}
+
+.jg-page {
+  min-width: 44px;
+  min-height: 44px;
+  padding: 0;
+  font-size: 1.2rem;
+  line-height: 1;
+}
+
+.jg-stage {
+  position: relative;
+  height: min(760px, max(300px, calc(100dvh - var(--chrome))));
+}
+
+.jg-canvas {
+  display: block;
+  margin: 0 auto;
+  touch-action: none;
+  user-select: none;
+  -webkit-user-select: none;
+  -webkit-touch-callout: none;
+  border-radius: var(--radius-sm);
+}
+
+/* 一覧（listbox）にキーボードで入ったら、canvas に枠を出す（一覧そのものは見えない） */
+.jg-stage:focus-within .jg-canvas {
+  outline: 2px solid var(--accent);
+  outline-offset: 2px;
+}
+
+.jg-sr {
+  position: absolute;
+  width: 1px;
+  height: 1px;
+  margin: -1px;
+  padding: 0;
+  overflow: hidden;
+  clip: rect(0 0 0 0);
+  white-space: nowrap;
+  list-style: none;
+}
+
+.jg-clear {
+  display: inline-flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: center;
+  gap: 4px 10px;
+}
+
+.jg-clear .btn {
+  min-height: 44px;
+  padding: 4px 14px;
+}
+
+.jg-note {
+  font-weight: 400;
+  color: var(--muted);
+}
+
+.jg-check {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+}
+
+/* 狭い画面（ジグソーパズル）。`.jg-*` に効く規則のうちいちばん後ろに置く */
+@media (max-width: 600px) {
+  /* 390×720 で実測（遊んでいる最中。設定は .jg-bar の1行に畳む） */
+  .jg-game {
+    --chrome: 214px;
+    padding: 10px 8px;
+  }
+
+  .jg-game.is-playing .jg-modes {
+    display: none;
+  }
+
+  .jg-bar {
+    height: 44px;
+    margin: 0 0 6px;
+    gap: 6px;
+    font-size: 0.78rem;
+  }
+
+  .jg-summary {
+    display: inline;
+    overflow: hidden;
+    text-overflow: ellipsis;
+    min-width: 0;
+    flex: 1 1 auto;
+    color: var(--text);
+    font-weight: 600;
+  }
+
+  .jg-change {
+    display: inline-block;
+    min-height: 44px;
+    padding: 0 10px;
+    font-size: 0.8rem;
+  }
+
+  .jg-page {
+    display: none;
+  }
+
+  .jg-filter {
+    min-width: 0;
+  }
+
+  .jg-modes {
+    gap: 6px;
+  }
+
+  .jg-modes .seg button {
+    padding: 4px 8px;
+    font-size: 0.8rem;
+  }
+
+  .jg-pick {
+    flex-basis: 100%;
+  }
+
+  .jg-counts {
+    flex: 1 1 100%;
+  }
+
+  .jg-counts button {
+    flex: 1 1 0;
+    min-width: 0;
+  }
+
+  .jg-actions {
+    flex-wrap: nowrap;
+    gap: 4px;
+  }
+
+  .jg-actions .btn {
+    flex: 1 1 auto;
+    padding: 4px 4px;
+    font-size: 0.78rem;
+    white-space: nowrap;
+  }
+
+
+}
+
+
 /* ---- ゲーム一覧（/games/）のジャンル見出し・目次・列 ----
    仕様: docs/features/games-ichiran-genre.md の B。
    **このブロックだけで閉じる**（スマホ2列が悪かったときに戻せるように）。
