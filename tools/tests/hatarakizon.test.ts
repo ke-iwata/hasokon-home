@@ -132,15 +132,17 @@ describe('calcPremiums（社会保険料・本人負担）', () => {
   // このテストが今回の不整合そのものを再発させないための一本。
   // kosodate-shienkin.ts の料率を更新したときに hatarakizon が置き去りにされたら落ちる
   it('支援金率が kosodate-shienkin の確定値と一致している（2ツールが同じ数字を使う）', () => {
-    const confirmed = kosodate.FISCAL_YEARS.filter((y) => y.status === '確定');
-    expect(confirmed.length).toBeGreaterThan(0);
-    const latest = confirmed.reduce((a, b) => (b.fiscalYear > a.fiscalYear ? b : a));
-    expect(SHIENKIN_RATE).toBe(latest.rate / 2);
+    // 今日を含む年度の確定値（無ければ直前の確定値）を使う（docs/features/kosodate-shienkin-r9-rate.md の A）
+    const rate = kosodate.confirmedShienkinRateOn(kosodate.todayInJapan());
+    expect(rate).toBeGreaterThan(0);
+    expect(SHIENKIN_RATE).toBe(rate / 2);
+    const current = kosodate.FISCAL_YEARS.find((y) => y.rate === rate);
+    expect(current?.status).toBe('確定');
 
     // 健康保険料の月額 = 標準報酬月額 ×（健康保険料率 + 支援金率）で組み立てられている
     const std = 300_000;
     expect(calcPremiums(std * 12).health).toBe(
-      roundPremium(std * (HEALTH_RATE + latest.rate / 2)) * 12,
+      roundPremium(std * (HEALTH_RATE + rate / 2)) * 12,
     );
   });
 

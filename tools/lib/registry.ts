@@ -157,7 +157,7 @@ export const tools: ToolDef[] = [
     category: 'お金・社会保険',
     stage: 'public',
     related: ['yoikuhi-keisan', 'koko-jugyoryo', 'shussan-teate', 'ikuji-kyugyo-kyufu'],
-    updatedAt: '2026-10-15',
+    updatedAt: '2026-12-07',
   },
   {
     slug: 'furusato-nozei',
