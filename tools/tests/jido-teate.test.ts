@@ -3,6 +3,7 @@ import { fileURLToPath } from 'node:url';
 import { describe, expect, it } from 'vitest';
 import {
   AMOUNT_3_AND_OVER,
+  addMonths,
   AMOUNT_THIRD_CHILD,
   AMOUNT_UNDER_3,
   FIRST_REFORM_PAY_MONTH,
@@ -222,6 +223,45 @@ describe('支給月（8条4項: 偶数月に前月までの分）', () => {
     ]);
     expect(ps.reduce((s, p) => s + p.amount, 0)).toBe(annualTotal(kids, ym(2026, 12)));
     expect(annualTotal(kids, ym(2026, 12))).toBe(50_000 * 12);
+  });
+});
+
+describe('基準の月が奇数月のとき（#600 のレビュー）', () => {
+  const kids = [c('2008-06-10'), c('2013-09-01'), c('2018-04-20')];
+  const base = ym(2027, 1);
+  const ps = payments(kids, base);
+
+  it('先頭の回は基準の月の1か月分だけで、含めた月を持つ', () => {
+    expect(ps[0].payMonth).toEqual(ym(2027, 2));
+    expect(ps[0].months).toEqual([ym(2027, 1)]);
+    expect(ps[0].amount).toBe(50_000);
+  });
+
+  it('末尾の回は12か月の最後の月（12月）だけ', () => {
+    const last = ps.at(-1)!;
+    expect(last.payMonth).toEqual(ym(2028, 2));
+    expect(last.months).toEqual([ym(2027, 12)]);
+    expect(last.amount).toBe(40_000);
+  });
+
+  it('2か月そろった回は nextPayment() と同じ額・同じ月', () => {
+    for (const p of ps.filter((x) => x.months.length === 2)) {
+      const full = nextPayment(kids, addMonths(p.payMonth, -1));
+      expect(full.payMonth).toEqual(p.payMonth);
+      expect(p.months).toEqual(full.months);
+      expect(p.amount).toBe(full.amount);
+    }
+  });
+
+  it('次の支給（2月）は2か月分で、内訳の先頭の回より多い', () => {
+    const next = nextPayment(kids, base);
+    expect(next.payMonth).toEqual(ym(2027, 2));
+    expect(next.months).toEqual([ym(2026, 12), ym(2027, 1)]);
+    expect(next.amount).toBe(100_000);
+  });
+
+  it('内訳の合計は年間の合計と一致する', () => {
+    expect(ps.reduce((s, p) => s + p.amount, 0)).toBe(annualTotal(kids, base));
   });
 });
 

@@ -9,6 +9,7 @@ import {
   STATUS_LABELS,
   type Child,
   type Period,
+  addMonths,
   annualTotal,
   childLabels,
   clampBaseMonth,
@@ -254,7 +255,17 @@ export default function Calculator() {
           <ul style={{ margin: 0, fontSize: 'var(--fs-sm)' }}>
             {result.pays.map((p) => (
               <li key={`${p.payMonth.year}-${p.payMonth.month}`}>
-                {formatYm(p.payMonth)}の支給分：{yen(p.amount)}
+                {formatYm(p.payMonth)}の支給分
+                {p.months.length === 1 && (
+                  <span style={{ color: 'var(--muted)' }}>
+                    （{p.months[0].month}月分のみ。
+                    {p.months[0].month % 2 === 1
+                      ? `${addMonths(p.months[0], -1).month}月分は基準の月より前`
+                      : `${addMonths(p.months[0], 1).month}月分は12か月の外`}
+                    ）
+                  </span>
+                )}
+                ：{yen(p.amount)}
               </li>
             ))}
           </ul>

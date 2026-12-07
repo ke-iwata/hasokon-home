@@ -283,8 +283,11 @@ export function payMonthFor(ym: YearMonth): YearMonth {
 export interface Payment {
   /** 振り込まれる月（偶数月） */
   payMonth: YearMonth;
-  /** その回に含まれる2か月 */
-  months: [YearMonth, YearMonth];
+  /**
+   * この額に含めた月。ふつうは前2か月だが、`payments()` の先頭・末尾の回は
+   * 基準の月から12か月の外の月を含めないので1か月になることがある（画面で「◯月分のみ」と書く）
+   */
+  months: YearMonth[];
   amount: number;
 }
 
@@ -315,7 +318,11 @@ export function nextPayment(children: Child[], base: YearMonth): Payment {
   return paymentAt(children, pay);
 }
 
-/** 基準の月から count か月の分を、支給月ごとにまとめる（基準の月より前の月の分は含めない） */
+/**
+ * 基準の月から count か月の分を、支給月ごとにまとめる。
+ * 基準の月より前・count か月より後の月の分は含めない（年間の合計と一致させるため）。
+ * 基準の月が奇数月なら、先頭の回は基準の月の1か月分だけ（`months` に入れた月だけを持つ）
+ */
 export function payments(children: Child[], from: YearMonth, count = 12): Payment[] {
   const byPay = new Map<number, Payment>();
   for (let i = 0; i < count; i++) {
@@ -324,13 +331,10 @@ export function payments(children: Child[], from: YearMonth, count = 12): Paymen
     const key = ymIndex(pay);
     const amount = monthBreakdown(children, ym).total;
     const existing = byPay.get(key);
-    if (existing) existing.amount += amount;
-    else
-      byPay.set(key, {
-        payMonth: pay,
-        months: [addMonths(pay, -2), addMonths(pay, -1)],
-        amount,
-      });
+    if (existing) {
+      existing.amount += amount;
+      existing.months.push(ym);
+    } else byPay.set(key, { payMonth: pay, months: [ym], amount });
   }
   return [...byPay.values()];
 }
