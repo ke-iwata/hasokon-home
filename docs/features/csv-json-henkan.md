@@ -1,6 +1,6 @@
 # 新ツール「CSV ⇔ JSON 変換」— Excel で保存した CSV（Shift_JIS・BOM 付き UTF-8・改行入りのセル）をそのまま貼る／落とすと JSON 配列に、JSON を貼ると **Excel で文字化けしない CSV**（BOM 付き UTF-8 か Shift_JIS）に。区切り文字・見出し行・数値の扱いを自動判定し、壊れた行は行番号で指摘。ブラウザの外に送らない
 
-**状態**：提案（2026-12-08 起票。セッション `session_012RoU2HiBvaq3uvnJw1CMXE`。定期の企画ルーティン。**このPRは仕様書だけで、コードは触っていない**）。
+**状態**：実装済み・`stage: 'wip'`（2026-12-08 実装。セッション `session_012RoU2G13PtAEKZAiL7keTA`）。提案（2026-12-08 起票。セッション `session_012RoU2HiBvaq3uvnJw1CMXE`。定期の企画ルーティン。**このPRは仕様書だけで、コードは触っていない**）。
 2026-12-08 に企画レビュー（#602 のコメント。レビュアー `session_012RoU2JZ52oqztY34qcPm8N`）の 1〜6 を反映：エンジニア向けは全部 wip という事実と単独公開の条件／数式インジェクション対策と往復・プログラム向け出力の整理／「数値に変換」の規則を1行で／ドットで平らにするときの衝突と往復の範囲／スマホのファイル選択と表の横スクロール／言い回しと根拠を控えめに
 **着手条件**：なし（文字コードの判別は `tools/lib/charset-guess.ts`（URL デコード・Base64 と共有）をそのまま使う。JSON のエラー表示は `json-seikei`（[json-seikei.md](./json-seikei.md)、wip）と同じ言い回しにそろえる）
 **いつ `public` にするか**：**`json-seikei` を `public` にするのと同じリリース**。遅くとも 2027-02-26 まで（年度末の集計・データ移行で CSV を触る人が増える 3 月の前）。**`json-seikei` が 2027-02-26 までに `public` にならなければ、このツールは単独で `public` にする**（JSON の検査は自前で完結しており、`json-seikei` に依存しない。wip のまま腐らせない）
@@ -132,4 +132,15 @@
 
 ## 実装の記録
 
-（実装 PR で追記する）
+2026-12-08 実装（セッション `session_012RoU2G13PtAEKZAiL7keTA`）。`stage: 'wip'`。
+
+- **ファイル**：`tools/lib/csv-json.ts`（純関数）・`tools/app/csv-json/`（`page.tsx`・`Calculator.tsx`・`run.ts`・`csv-json.worker.ts`）・`tools/tests/csv-json.test.ts`。registry に `csv-json`（`related: json-seikei / text-hikaku / base64`）を足し、`json-seikei` の `related` にも `csv-json` を足した（`tests/related.test.ts` が3〜5本を求めるので `base64`・`text-hikaku` も）
+- **Shift_JIS の符号化表は持たない**。`TextDecoder('shift_jis')` で 2 バイトの全組み合わせを一度読んで逆引きの表を作る（初回に数十ミリ秒。バンドルは増えない＝60KB の見積もりも別チャンクも不要）。WHATWG の encoder と同じく 0xED・0xEE 行（NEC 選定 IBM 拡張）は使わず、¥→0x5C・‾→0x7E・−→0x817C を足した
+- **JSON の読み取り**は `json-seikei` の `checkJson` を使い、エラーの言い回しをそろえた。数値は木の元の書き方のまま CSV に出す（`12345678901234567890`・`1.50` を丸めない）。`checkJson` の上限（5MB）を超える入力だけ `JSON.parse` で読む（このときは数の書き方を保てない）
+- 入力が JSON として読めず、2 行以上が 1 行 1 JSON として読めれば JSON Lines として扱う。**オブジェクト1つ**は 1 行の表にした（仕様は「それ以外はエラー」だが、貼る人が多い形なので受ける）
+- 「文字列のまま残したセルの件数」は、**数に見える（先頭 0・全角数字・桁区切り・指数など）のに変換しなかったセル**だけを数える（名前などの文字列を数えても意味が無いため）
+- 列数が見出しより多い行は余りを捨て、少ない行は空で埋め、どちらも行番号つきで知らせる。空の行は飛ばす
+- 文字コードは UTF-8・Shift_JIS に加え、`charset-guess` が EUC-JP と判定したときのために EUC-JP も選べる
+- サンプルのまま変換した結果では `tool_use` を送らない（開いただけで数えないため）。action は `convert-csv2json` / `convert-json2csv`（ほかに `file`・`copy-*`・`save-*`）
+- FAQ の BOM の出典は Microsoft サポート「Opening CSV UTF-8 files correctly in Excel」（2026-12-08 に本文で「BOM 付きで保存されていれば普通に開ける」を確認）
+

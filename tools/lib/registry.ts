@@ -1216,6 +1216,20 @@ export const tools: ToolDef[] = [
     category: '計算・変換',
     stage: 'wip',
     updatedAt: '2026-11-04',
+    related: ['csv-json', 'base64', 'text-hikaku'],
+  },
+  {
+    // 仕様: docs/features/csv-json-henkan.md（json-seikei と同じリリースで public。遅くとも 2027-02-26 まで）
+    slug: 'csv-json',
+    // 表計算ファイルの絵。FileCsv はほかで使っていない
+    icon: 'FileCsv',
+    name: 'CSV ⇔ JSON 変換',
+    description:
+      'CSVをJSONに、JSONをCSVに変換。Excelで保存したShift_JISのCSVやセル内の改行もそのまま読み、出力はExcelで文字化けしないBOM付きUTF-8かShift_JIS。先頭の0を消さず、壊れた行は行番号で表示。送信・保存はしません。',
+    category: '計算・変換',
+    stage: 'wip',
+    updatedAt: '2026-12-08',
+    related: ['json-seikei', 'text-hikaku', 'base64'],
   },
   {
     // 仕様: docs/features/jisa-keisan.md（年末年始の海外旅行 12/20〜1/7 の前に public が目標）
