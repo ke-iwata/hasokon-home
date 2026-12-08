@@ -1000,6 +1000,21 @@ export const tools: ToolDef[] = [
     category: '生活・健康',
     stage: 'wip',
     updatedAt: '2026-11-10',
+    related: ['kiso-taisha', 'sleep-cycle', 'interval-timer', 'nenrei-keisan'],
+  },
+  {
+    // 仕様: docs/features/kiso-taisha-calorie.md
+    // 2027-01-08 までに public（bmi と同じリリースで）。public にする PR で
+    // home/index.html・home/404.html のカードと ToolArt.tsx・ToolPreview.tsx の絵を足す
+    slug: 'kiso-taisha',
+    icon: 'Heartbeat',
+    name: '基礎代謝・1日の必要カロリー 計算機',
+    description:
+      '性別・年齢・身長・体重から基礎代謝量を食事摂取基準（2025年版）の方法と国立健康・栄養研究所の式の2通りで計算し、身体活動レベル（低い・ふつう・高い）を掛けた1日の推定エネルギー必要量を表示。目標体重までの1日の目安は、基礎代謝を下回らない範囲だけ出します。',
+    category: '生活・健康',
+    stage: 'wip',
+    updatedAt: '2026-12-08',
+    related: ['bmi', 'ryori-keiryo', 'sleep-cycle'],
   },
   {
     slug: 'hinode-hinoiri',
