@@ -422,11 +422,12 @@ export function csvToJson(
     if (row.length !== expected) {
       const what = options.header ? '見出し' : '1 行目';
       const extra =
-        row.length > expected
-          ? `余った ${row.length - expected} 個のセルは捨てました。`
-          : options.header
-            ? '足りない列は空にしました。'
-            : '';
+        // 見出しなし（配列の配列）は全セルをそのまま残すので、捨てた・埋めたとは書かない
+        !options.header
+          ? ''
+          : row.length > expected
+            ? `余った ${row.length - expected} 個のセルは捨てました。`
+            : '足りない列は空にしました。';
       addIssue({
         line: rowLines[r],
         kind: 'columns',
@@ -435,7 +436,13 @@ export function csvToJson(
     }
     if (options.header) {
       const obj: Record<string, CellValue> = {};
-      for (let c = 0; c < headers.length; c++) obj[headers[c]] = cell(row[c] ?? '');
+      for (let c = 0; c < headers.length; c++) {
+        const key = headers[c];
+        const value = cell(row[c] ?? '');
+        // obj['__proto__'] = … はプロトタイプへの代入になり、列が黙って消える。自前のプロパティとして入れる
+        if (key === '__proto__') Object.defineProperty(obj, key, { value, enumerable: true, writable: true, configurable: true });
+        else obj[key] = value;
+      }
       records.push(obj);
     } else {
       records.push(row.map(cell));
@@ -615,6 +622,8 @@ export interface ColumnRename {
 export interface Flattened {
   columns: string[];
   rows: string[][];
+  /** rows と同じ形。JSON で数値だったセルは true（数式インジェクション対策をかけない） */
+  numeric: boolean[][];
   renamed: ColumnRename[];
   /** 深さ 3 を超えた・配列の値を JSON の文字列にしたセルの数 */
   jsonCells: number;
@@ -641,6 +650,7 @@ export function flattenObjects(items: readonly JValue[]): Flattened {
   const renamed: ColumnRename[] = [];
   let jsonCells = 0;
   const rows: Map<number, string>[] = [];
+  const numericCells: Set<number>[] = [];
 
   const columnFor = (path: string[]): number => {
     const id = JSON.stringify(path);
@@ -659,6 +669,7 @@ export function flattenObjects(items: readonly JValue[]): Flattened {
 
   for (const item of items) {
     const row = new Map<number, string>();
+    const nums = new Set<number>();
     const walk = (v: JValue, path: string[]) => {
       if (isObj(v) && path.length < FLATTEN_DEPTH && v.obj.length > 0) {
         for (const [k, x] of v.obj) walk(x, [...path, k]);
@@ -666,21 +677,26 @@ export function flattenObjects(items: readonly JValue[]): Flattened {
       }
       if (path.length === 0) return;
       if (Array.isArray(v) || isObj(v)) jsonCells += 1;
-      row.set(columnFor(path), scalarCell(v));
+      const col = columnFor(path);
+      row.set(col, scalarCell(v));
+      if (isNum(v)) nums.add(col);
+      else nums.delete(col);
     };
     if (isObj(item)) for (const [k, x] of item.obj) walk(x, [k]);
     rows.push(row);
+    numericCells.push(nums);
   }
   return {
     columns: names,
     rows: rows.map((r) => names.map((_, i) => r.get(i) ?? '')),
+    numeric: numericCells.map((n) => names.map((_, i) => n.has(i))),
     renamed,
     jsonCells,
   };
 }
 
 /** 配列の配列をそのまま表にする（1 行目が見出しのことが多いが、手を加えない） */
-export function arraysToRows(items: readonly JValue[]): { rows: string[][]; jsonCells: number } {
+export function arraysToRows(items: readonly JValue[]): { rows: string[][]; numeric: boolean[][]; jsonCells: number } {
   let jsonCells = 0;
   const rows = items.map((row) =>
     (row as JValue[]).map((v) => {
@@ -688,7 +704,8 @@ export function arraysToRows(items: readonly JValue[]): { rows: string[][]; json
       return scalarCell(v);
     }),
   );
-  return { rows, jsonCells };
+  const numeric = items.map((row) => (row as JValue[]).map(isNum));
+  return { rows, numeric, jsonCells };
 }
 
 /** 数値として読める文字列（数式インジェクション対策の対象外。仕様「JSON → CSV」5(a)） */
@@ -719,14 +736,22 @@ export function escapeCell(cell: string, delimiter: string): string {
   return cell;
 }
 
-export function writeCsv(table: readonly (readonly string[])[], options: CsvWriteOptions): { text: string; guarded: number } {
+/**
+ * 表を CSV に書く。numeric（table と同じ形）で true のセルは JSON で数値だったもので、
+ * 数式になりえないので数式インジェクション対策をかけない（`-1.5e-7` に ' を付けない）
+ */
+export function writeCsv(
+  table: readonly (readonly string[])[],
+  options: CsvWriteOptions,
+  numeric?: readonly (readonly boolean[])[],
+): { text: string; guarded: number } {
   const nl = options.newline === 'crlf' ? '\r\n' : '\n';
   let guarded = 0;
-  const lines = table.map((row) =>
+  const lines = table.map((row, r) =>
     row
-      .map((c) => {
+      .map((c, i) => {
         let cell = c;
-        if (options.formulaGuard && needsFormulaGuard(cell)) {
+        if (options.formulaGuard && !numeric?.[r]?.[i] && needsFormulaGuard(cell)) {
           cell = `'${cell}`;
           guarded += 1;
         }
@@ -759,22 +784,25 @@ export function jsonToCsv(text: string, options: CsvWriteOptions): JsonToCsvResu
   const input = readJsonInput(text);
   if (!input.ok) return input;
   let table: string[][];
+  let numeric: boolean[][];
   let renamed: ColumnRename[] = [];
   let jsonCells: number;
   let rowCount: number;
   if (input.kind === 'objects') {
     const flat = flattenObjects(input.items);
     table = [flat.columns, ...flat.rows];
+    numeric = [flat.columns.map(() => false), ...flat.numeric];
     renamed = flat.renamed;
     jsonCells = flat.jsonCells;
     rowCount = flat.rows.length;
   } else {
     const a = arraysToRows(input.items);
     table = a.rows;
+    numeric = a.numeric;
     jsonCells = a.jsonCells;
     rowCount = Math.max(0, a.rows.length - 1);
   }
-  const { text: csv, guarded } = writeCsv(table, options);
+  const { text: csv, guarded } = writeCsv(table, options, numeric);
   return {
     ok: true,
     text: csv,

@@ -337,6 +337,14 @@ describe('7. 数式インジェクション対策', () => {
     expect(off.ok && off.text).toBe('a,b,c,d,e,f\r\n=1+1,-5,@SUM(A1),+81-90-0000-0000,-,-1.5\r\n');
   });
 
+  it("JSON で数値だったセルには付けない（指数表記の -1.5e-7 も数値のまま）。文字列の '-1.5e-7' には付ける", () => {
+    const on = jsonToCsv('[{"v":-1.5e-7,"s":"-1.5e-7","w":-5}]', ON);
+    expect(on.ok && on.text).toBe("v,s,w\r\n-1.5e-7,'-1.5e-7,-5\r\n");
+    expect(on.ok && on.guarded).toBe(1);
+    const arrays = jsonToCsv('[["v"],[-2E+3],["=1"]]', ON);
+    expect(arrays.ok && arrays.text).toBe("v\r\n-2E+3\r\n'=1\r\n");
+  });
+
   it('BOM なし UTF-8 を選ぶと既定がオフ、Excel 向けはオン', () => {
     expect(defaultFormulaGuard('utf8')).toBe(false);
     expect(defaultFormulaGuard('utf8-bom')).toBe(true);
@@ -359,6 +367,24 @@ describe('8. 壊れた行の指摘', () => {
     expect(r.issues).toHaveLength(20);
     expect(r.issues[0]).toMatchObject({ line: 2, kind: 'columns' });
     expect(r.records[0]).toEqual({ a: '1', b: '2' });
+  });
+
+  it('見出しなしで列が多い行は、全セルを残し「捨てました」と書かない', () => {
+    const r = csvToJson('a,b\n1,2,3\n', { delimiter: ',', header: false, typed: false });
+    if (!r.ok) throw new Error(r.message);
+    expect(r.records).toEqual([
+      ['a', 'b'],
+      ['1', '2', '3'],
+    ]);
+    expect(r.issues[0].message).toBe('2 行目は 3 列あります（1 行目は 2 列）。');
+  });
+
+  it('見出しが __proto__ の列も黙って消さない', () => {
+    const r = objects('__proto__,name\nx,y\n');
+    expect(r.records).toHaveLength(1);
+    expect(Object.keys(r.records[0])).toEqual(['__proto__', 'name']);
+    expect(renderJson(r.records, 'minify')).toBe('[{"__proto__":"x","name":"y"}]');
+    expect(Object.getPrototypeOf(r.records[0])).toBe(Object.prototype);
   });
 
   it('列が足りない行は空で埋める', () => {
