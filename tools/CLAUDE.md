@@ -217,7 +217,7 @@ node scripts/check-sources.mjs   # 最低賃金チェッカーの出典URLの生
 | 毎年2〜3月（翌年分の祝日が公示されたら） | `lib/nissu-keisan.ts` の `HOLIDAYS` に翌年分を内閣府CSVから写して足し、`HOLIDAY_LAST_YEAR` と `HOLIDAY_UPDATED_AT` を直す（写し間違いは `tests/nissu-keisan.test.ts` が祝日法からの導出と突き合わせて落とす） |
 | 毎年1〜6月（翌年分の源泉徴収税額表が出たら・遅くとも夏賞与の前） | `lib/shoyo-gensen-table.ts` の算出率の表（甲欄・乙欄）と `TABLE_YEAR_LABEL` を国税庁「令和◯年分 源泉徴収税額表」の「賞与に対する源泉徴収税額の算出率の表」から差し替え、`tests/shoyo-tedori.test.ts` の突き合わせも新しい PDF で書き直す（令和9年分は公開済み。2027年6〜7月の夏賞与の前に差し替える） |
 | 毎年11〜12月（給与法の改正が公布されたら） | 公務員のボーナス：`lib/komuin-bonus.ts` の `TERMS` に次の期の行（期末の月数・勤勉の枠・標準の成績率・`basis`）を足し、`PRE_REVISION` を改正前の月数に差し替える。e-Gov 法令API で給与法（`325AC1000000095`）19条の4②・19条の7②一イと人事院規則9-40（`338RJNJ09040000`）13条①一ハを引く（**内閣人事局の発表や報道の「◯月分」は合計だけで内訳が無いことが多い**。起票時に期末・勤勉の内訳を取り違えた）。`tests/komuin-bonus.test.ts` の期待値も足す（[仕様](../docs/features/komuin-bonus-keisan.md)） |
-| 毎年3〜4月 | `lib/kosodate-shienkin.ts` の `FISCAL_YEARS` を確定値に更新（**支援金・働き損の2ツールに効く**。`hatarakizon.ts` は `status: '確定'` の最新年度を自動で拾うので、あちらは触らない） |
+| 毎年3〜4月 | `lib/kosodate-shienkin.ts` の `FISCAL_YEARS` を確定値に更新（**支援金・働き損・ふるさと納税・賞与の手取りに効く**。`shaho-ryoritsu.ts` の `SHIENKIN_RATE` は**今日を含む年度**の `確定` の率を拾うので、あちらは触らない。`確定` にするときは `source`（公的機関の URL）と `checkedAt` も入れる。年度が始まっても `確定` でなければ `tests/kosodate-shienkin.test.ts` が落ちる。**新しい率が手取り系に効くのは 4/1 以降のビルドから**なので、4月最初のリリースを忘れない。[仕様](../docs/features/kosodate-shienkin-r9-rate.md)） |
 | 毎年3月（協会けんぽ）・毎年1〜4月（特別区の国保） | 退職後の健康保険 比較：`lib/shaho-ryoritsu.ts` の `KYOKAI_HEALTH_RATE_TABLES`（47支部の全額の料率。年度つき）に翌年度の表を1つ足し、`lib/taishokugo-kenko-hoken.ts` の `NINKEI_CAP_BY_FY`（任意継続の上限）と `KOKUHO_TABLES`（特別区の国保の4区分）に翌年度を1行ずつ足して `DATA_CHECKED_AT` を進める。足すまでは直前の年度で代用し、画面に「代用」と出る。支援金率はここに書かない（`FISCAL_YEARS`） |
 | 毎年3月 | 協会けんぽの料率改定を `lib/shaho-ryoritsu.ts` の `HEALTH_RATE` / `KAIGO_RATE` に反映（子ども・子育て支援金率はここに書かない。上の行を参照）。**保険料率の定義は `lib/shaho-ryoritsu.ts` の1か所だけ**で、`lib/hatarakizon.ts` は同名で re-export しているだけ。**働き損・手取り・ふるさと納税・年末調整・iDeCo・医療費控除の6ツールに効く** |
 | 毎年4月 | 雇用保険料率（労働者負担・一般の事業）を `lib/shaho-ryoritsu.ts` の `EMPLOYMENT_RATE` に反映。厚生労働省が毎年出す「令和◯年度の雇用保険料率」のPDF（[令和8年度](https://www.mhlw.go.jp/content/001692566.pdf)）を正とする（令和8年度は 5/1,000。**①労働者負担の欄を見る**。合計の 13.5/1,000 や事業主負担と取り違えないこと）。`tests/hatarakizon.test.ts` が率そのものを固定しているので、直し忘れではなく「直したこと」が差分に出る |
@@ -279,9 +279,10 @@ node scripts/check-sources.mjs   # 最低賃金チェッカーの出典URLの生
 ## 現在の状態と次の一手
 
 - 公開済み: https://hasokon.com/tools/ （S3 + CloudFront。hasokon-home のバケットの tools/ 配下に同期）
-- **ツール98本（`kosei-nenkin-jogen`・`kodomo-nisa`・`shukuhakuzei`・`yukyu-fuyo`・`shokyaku-shisanzei`・`jidosha-zei`・`gensen-choshuhyo`・`ryori-keiryo` が `preview`、`jutaku-loan-kojo`・`shussan-yoteibi`・`otc-ruijiyaku`・`json-seikei`・`unix-jikan`・`gasoline-dai`・`text-hikaku`・`url-decode`・`bingo`・`base64`・`hinode-hinoiri`・`seiki-hyogen`・`hash-keisan`・`cron-shiki`・`mahjong-tensu`・`uuid`・`komuin-bonus`・`kaden-denkidai` が `wip`。ほかの72本は `public`。
+- **ツール99本（`kosei-nenkin-jogen`・`kodomo-nisa`・`shukuhakuzei`・`yukyu-fuyo`・`shokyaku-shisanzei`・`jidosha-zei`・`gensen-choshuhyo`・`ryori-keiryo` が `preview`、`jutaku-loan-kojo`・`shussan-yoteibi`・`otc-ruijiyaku`・`json-seikei`・`unix-jikan`・`gasoline-dai`・`text-hikaku`・`url-decode`・`bingo`・`base64`・`hinode-hinoiri`・`seiki-hyogen`・`hash-keisan`・`cron-shiki`・`mahjong-tensu`・`uuid`・`komuin-bonus`・`kaden-denkidai`・`jido-teate` が `wip`。ほかの72本は `public`。
   `ryori-keiryo`（料理の計量 換算）はテスト環境で仕様書の「確かめること」を通したら 2026-12-15 までに `public` にする（カードの絵・`home/index.html` のカードも同じPRで）。
   `mahjong-tensu`（麻雀 点数計算）は年末年始に卓を囲む時期の前、2026-12-20 までに `public` にする（カードの絵・`home/index.html` のカードも同じPRで）。
+  `jido-teate`（児童手当）は次の支給日 2027-02-10 の前、2027-01-31 までに `public` にする（カードの絵・`home/index.html` のカードも同じPRで）。
   `gensen-choshuhyo`（源泉徴収票の見方と検算）は運営者がテスト環境で検算ケースを確かめたら、遅くとも 12-20 までに `public` にする。
   `yukyu-fuyo`（有給休暇 付与日数）は年末の取得調整に間に合うよう 12-01 までに `public` にする。
   `yubin-ryokin`（郵便料金）は年賀状の受付開始 12-20 より前に Bing に拾わせるため、11 月中に `public` にする。

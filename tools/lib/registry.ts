@@ -157,7 +157,22 @@ export const tools: ToolDef[] = [
     category: 'お金・社会保険',
     stage: 'public',
     related: ['yoikuhi-keisan', 'koko-jugyoryo', 'shussan-teate', 'ikuji-kyugyo-kyufu'],
-    updatedAt: '2026-10-15',
+    updatedAt: '2026-12-07',
+  },
+  {
+    // 仕様: docs/features/jido-teate-keisan.md
+    // 公開条件：テスト環境で「確認のチェックリスト」（375px で年表がカードの縦並び・横スクロールなし、
+    // 下がる月と最初に減って振り込まれる月が2か月ずれる）を確かめたら wip → public（2027-01-31 まで。
+    // 次の支給日 2027-02-10 の前）。public にする PR でカードの絵（ToolPreview / ToolArt）とホームのカードを足す
+    slug: 'jido-teate',
+    icon: 'UsersFour',
+    name: '児童手当 計算機',
+    description:
+      '子どもの生年月日を並べると、児童手当の月額・次の支給月（偶数月）の振込額・年間の合計と、第3子以降の数え方（大学生の兄姉・確認書）を判定。上の子の卒業で第3子が外れて月3万円→1万円に下がる月を年表で示します。',
+    category: 'お金・社会保険',
+    stage: 'wip',
+    related: ['kosodate-shienkin', 'yoikuhi-keisan', 'shussan-teate', 'shussan-yoteibi', 'nenrei-keisan'],
+    updatedAt: '2026-12-07',
   },
   {
     slug: 'furusato-nozei',

@@ -32,7 +32,7 @@
  *   https://www.nenkin.go.jp/service/kounen/hokenryo/
  */
 
-import { FISCAL_YEARS } from '@/lib/kosodate-shienkin';
+import { buildDateInJapan, confirmedShienkinRateOn } from '@/lib/kosodate-shienkin';
 
 /** 健康保険料率（本人負担・労使折半後）。協会けんぽの全国平均 9.9%（令和8年度）の半分 */
 export const HEALTH_RATE = 0.0495;
@@ -43,20 +43,14 @@ export const KAIGO_RATE = 0.0081;
 /**
  * 子ども・子育て支援金率（本人負担・労使折半後）。令和8年4月分から健康保険料に加算される。
  *
- * 手取りは「いまいくら引かれるか」なので、`見込み`・`政府試算` は使わず `確定` の
- * 最新年度だけを見る。lib/kosodate-shienkin.ts に令和9年度の確定値が入った時点で、
- * こちらは何も触らずに追随する。
+ * 手取りは「いまいくら引かれるか」なので、`見込み`・`政府試算` は使わず、
+ * **今日を含む年度**（4/1〜3/31）の `確定` の率（無ければ直前の `確定` の率）を見る
+ * （`confirmedShienkinRateOn()`。docs/features/kosodate-shienkin-r9-rate.md の A）。
+ * 令和9年度を3月より前に `確定` にしても、1〜3月のビルドでは令和8年度の率のまま。
+ * 「今日」は**ビルド日**（`buildDateInJapan()`。next.config.ts がクライアントのバンドルにも焼き込む）で、
+ * ブラウザの時計では切り替わらない。**4/1 以降にビルド・リリースして初めて新しい率になる。**
  */
-export const SHIENKIN_RATE = latestConfirmedShienkinRate() / 2;
-
-function latestConfirmedShienkinRate(): number {
-  const confirmed = FISCAL_YEARS.filter((y) => y.status === '確定');
-  if (confirmed.length === 0) {
-    // 確定値が1つも無い形に FISCAL_YEARS が変わったら、黙って0にせず気づけるようにする
-    throw new Error('kosodate-shienkin の FISCAL_YEARS に確定した支援金率がありません');
-  }
-  return confirmed.reduce((a, b) => (b.fiscalYear > a.fiscalYear ? b : a)).rate;
-}
+export const SHIENKIN_RATE = confirmedShienkinRateOn(buildDateInJapan()) / 2;
 
 /**
  * 都道府県（協会けんぽの支部）。並びは協会けんぽの表のとおり（北から）
