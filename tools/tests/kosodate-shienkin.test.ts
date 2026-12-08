@@ -1,7 +1,19 @@
 import { readFileSync } from 'node:fs';
 import { fileURLToPath } from 'node:url';
 import { describe, expect, it } from 'vitest';
-import { FISCAL_YEARS } from '@/lib/kosodate-shienkin';
+import {
+  buildDateInJapan,
+  isStartedButUnpublished,
+  confirmedShienkinRateOn,
+  expectConfirmedBy,
+  EXPECT_CONFIRMED_BY,
+  FISCAL_YEARS,
+  fiscalYearOf,
+  noteFor,
+  todayInJapan,
+  type FiscalYearRate,
+} from '@/lib/kosodate-shienkin';
+import { SHIENKIN_RATE } from '@/lib/shaho-ryoritsu';
 import {
   CONFIRMED_ROWS,
   CONFIRMED_YEAR,
@@ -10,6 +22,7 @@ import {
   TOP_STANDARD_MONTHLY,
   TREND_MONTHLY_INCOME,
   TREND_ROWS,
+  UNPUBLISHED_TREND_ROWS,
 } from '@/app/kosodate-shienkin/tables';
 import {
   BONUS_CAP_YEARLY,
@@ -189,5 +202,184 @@ describe('負担額の早見表（本文）', () => {
     for (const row of TREND_ROWS) {
       expect(source).not.toContain(`${row.ratePercent.toFixed(2)}%`);
     }
+  });
+});
+
+/**
+ * 令和9年度の率の差し替えと、年度の切り替えの見張り。
+ * 仕様: docs/features/kosodate-shienkin-r9-rate.md（A・D）
+ */
+const r8 = FISCAL_YEARS.find((y) => y.fiscalYear === 2026)!;
+/** 令和9年度が確定した形の仮の表（率は仮の値。日付で年度を選ぶ仕組みだけを見る） */
+const confirmedR9: FiscalYearRate[] = FISCAL_YEARS.map((y) =>
+  y.fiscalYear === 2027
+    ? { ...y, rate: 0.0029, status: '確定', source: 'https://www.cfa.go.jp/', checkedAt: '2027-02-01' }
+    : y,
+);
+
+describe('confirmedShienkinRateOn（今日を含む年度の確定値）', () => {
+  it('年度は4月始まり', () => {
+    expect(fiscalYearOf('2027-03-31')).toBe(2026);
+    expect(fiscalYearOf('2027-04-01')).toBe(2027);
+    expect(fiscalYearOf('2026-12-07')).toBe(2026);
+  });
+
+  it('令和9年度が確定していても、2027-03-31 までは令和8年度の率（3月分の保険料までは0.23%）', () => {
+    expect(confirmedShienkinRateOn('2027-01-15', confirmedR9) / 2).toBe(r8.rate / 2);
+    expect(confirmedShienkinRateOn('2027-03-31', confirmedR9) / 2).toBe(0.0023 / 2);
+  });
+
+  it('2027-04-01 以降は令和9年度の確定値', () => {
+    expect(confirmedShienkinRateOn('2027-04-01', confirmedR9) / 2).toBe(0.0029 / 2);
+    expect(confirmedShienkinRateOn('2028-03-31', confirmedR9)).toBe(0.0029);
+  });
+
+  it('その年度が確定していなければ、直前の確定値（見込み・政府試算は使わない）', () => {
+    expect(confirmedShienkinRateOn('2027-04-01')).toBe(r8.rate);
+    expect(confirmedShienkinRateOn('2028-06-01')).toBe(r8.rate);
+  });
+
+  it('制度が始まる前の年度は0、確定値が1つも無ければ落とす', () => {
+    expect(confirmedShienkinRateOn('2026-03-31')).toBe(0);
+    expect(() =>
+      confirmedShienkinRateOn('2026-12-07', FISCAL_YEARS.map((y) => ({ ...y, status: '見込み' as const }))),
+    ).toThrow();
+  });
+
+  it('SHIENKIN_RATE（働き損・ふるさと納税・賞与の手取り）は今日の年度の確定値の半分', () => {
+    expect(SHIENKIN_RATE).toBe(confirmedShienkinRateOn(buildDateInJapan()) / 2);
+  });
+});
+
+describe('年度の切り替えの見張り（CI）', () => {
+  it('年度が始まったら（期日を過ぎたら）その年度を確定値に差し替える', () => {
+    const today = todayInJapan();
+    for (const y of FISCAL_YEARS) {
+      const due = expectConfirmedBy(y.fiscalYear);
+      expect(
+        today < due || y.status === '確定',
+        `${y.era}（${y.fiscalYear}年度）が始まりましたが、支援金率がまだ「${y.status}」です。` +
+          'こども家庭庁・厚生労働省の公表値で tools/lib/kosodate-shienkin.ts の FISCAL_YEARS の該当年度を「確定」に差し替え、' +
+          '出典の URL と確認日を source・checkedAt に入れてください。' +
+          `まだ公表されていなければ、EXPECT_CONFIRMED_BY の ${y.fiscalYear} の期日を1か月まで延ばし、理由と確認日をコメントに書いてください` +
+          '（docs/features/kosodate-shienkin-r9-rate.md の D）',
+      ).toBe(true);
+    }
+  });
+
+  it('期日の既定はその年度の4月1日で、延ばすのは1か月まで', () => {
+    expect(expectConfirmedBy(2099)).toBe('2099-04-01');
+    for (const [fy, due] of Object.entries(EXPECT_CONFIRMED_BY)) {
+      expect(due >= `${fy}-04-01`).toBe(true);
+      expect(due <= `${fy}-05-01`, `${fy}年度の期日 ${due} が1か月を超えて延びている`).toBe(true);
+    }
+  });
+
+  it('「確定」の年度は一次情報（公的機関の URL）と確認日を持つ', () => {
+    for (const y of FISCAL_YEARS.filter((f) => f.status === '確定')) {
+      expect(y.source, `${y.era} に source が無い`).toBeTruthy();
+      expect(y.checkedAt, `${y.era} に checkedAt が無い`).toMatch(/^\d{4}-\d{2}-\d{2}$/);
+      const host = new URL(y.source!).hostname;
+      expect(
+        /(^|\.)(cfa\.go\.jp|mhlw\.go\.jp|e-gov\.go\.jp|kyoukaikenpo\.or\.jp)$/.test(host),
+        `${y.era} の source（${host}）が公的機関のドメインではない`,
+      ).toBe(true);
+    }
+  });
+
+  it('見込みの年度が始まっていたら、note の頭に「率はまだ公表されていません」を出す', () => {
+    const r9 = FISCAL_YEARS.find((y) => y.fiscalYear === 2027)!;
+    expect(r9.status).not.toBe('確定'); // 確定したらこのテストは r9 の仮の形に書き換える
+    expect(noteFor(r9, '2027-03-31')).toBe(r9.note);
+    const after = noteFor(r9, '2027-04-01');
+    expect(after.startsWith('年度は始まっていますが、率はまだ公表されていません')).toBe(true);
+    expect(after).toContain('（2026年12月7日確認）');
+    expect(after.endsWith(r9.note)).toBe(true);
+    // 確定・政府試算の年度には付けない
+    expect(noteFor(r8, '2027-04-01')).toBe(r8.note);
+    expect(calcShienkin(300_000, 0, '2027-04-01')[1].note).toBe(after);
+  });
+});
+
+describe('国民健康保険・後期高齢者医療の本文（B・C）', () => {
+  const source = readFileSync(
+    fileURLToPath(new URL('../app/kosodate-shienkin/page.tsx', import.meta.url)),
+    'utf8',
+  );
+
+  it('国保の支援金分は18歳年度末までの子の均等割が全額軽減と書いてある', () => {
+    expect(source).toContain('18歳に達する日以後の最初の3月31日');
+    expect(source).toContain('全額軽減');
+    expect(source).toContain('所得割には軽減がありません');
+  });
+
+  it('未就学児の5割軽減と混同しないよう、違いを書いてある', () => {
+    expect(source).toContain('未就学児の均等割の5割軽減');
+  });
+
+  it('後期高齢者医療は額を計算せず、年金からの天引きと広域連合の通知を案内する', () => {
+    expect(source).toContain('年金からの天引き');
+    expect(source).toContain('広域連合');
+  });
+
+  it('自治体の例の額を書くときは自治体名と年度を添える（国保の均等割の額を裸で書かない）', () => {
+    // 均等割の額（1,873円など）を書くなら同じ文に「区」「市」と「年度」が要る
+    for (const m of source.matchAll(/[^。]*均等割[^。]*\d[\d,]*円[^。]*。/g)) {
+      expect(m[0]).toMatch(/[区市町村]/);
+      expect(m[0]).toContain('年度');
+    }
+  });
+});
+
+describe('「今日」はビルド日（ブラウザの時計で切り替えない）', () => {
+  const read = (rel: string) => readFileSync(fileURLToPath(new URL(rel, import.meta.url)), 'utf8');
+
+  it('NEXT_PUBLIC_BUILD_DATE があればそれを使い、無い・壊れていれば実行日', () => {
+    expect(buildDateInJapan('2027-03-31')).toBe('2027-03-31');
+    expect(buildDateInJapan(undefined)).toBe(todayInJapan());
+    expect(buildDateInJapan('')).toBe(todayInJapan());
+    expect(buildDateInJapan('2027/04/01')).toBe(todayInJapan());
+  });
+
+  it('next.config.ts がビルド日を NEXT_PUBLIC_BUILD_DATE としてバンドルに焼き込む', () => {
+    const config = read('../next.config.ts');
+    expect(config).toMatch(/env:\s*\{\s*NEXT_PUBLIC_BUILD_DATE:/);
+  });
+
+  it('SHIENKIN_RATE と calcShienkin の既定の日付は buildDateInJapan（new Date() を直に使わない）', () => {
+    expect(read('../lib/shaho-ryoritsu.ts')).toContain('confirmedShienkinRateOn(buildDateInJapan())');
+    const lib = read('../lib/kosodate-shienkin.ts');
+    expect(lib).toContain('today: string = buildDateInJapan()');
+    expect(lib).not.toMatch(/today: string = todayInJapan\(\)/);
+  });
+});
+
+describe('「率はまだ公表されていません」を画面に出す', () => {
+  const read = (rel: string) => readFileSync(fileURLToPath(new URL(rel, import.meta.url)), 'utf8');
+  const r9 = FISCAL_YEARS.find((y) => y.fiscalYear === 2027)!;
+
+  it('見込みの年度が始まったら unpublished が立つ（確定・政府試算・始まる前は立たない）', () => {
+    expect(isStartedButUnpublished(r9, '2027-03-31')).toBe(false);
+    expect(isStartedButUnpublished(r9, '2027-04-01')).toBe(r9.status === '見込み');
+    expect(isStartedButUnpublished(r8, '2027-04-01')).toBe(false);
+    const rows = calcShienkin(300_000, 0, '2027-04-01');
+    expect(rows.find((r) => r.fiscalYear === 2027)!.unpublished).toBe(r9.status === '見込み');
+    expect(rows.find((r) => r.fiscalYear === 2028)!.unpublished).toBe(false);
+  });
+
+  it('表Bの下に出す行は、ビルド日で未公表の年度だけ', () => {
+    expect(UNPUBLISHED_TREND_ROWS).toEqual(TREND_ROWS.filter((r) => r.unpublished));
+    for (const row of UNPUBLISHED_TREND_ROWS) {
+      expect(row.note.startsWith('年度は始まっていますが、率はまだ公表されていません')).toBe(true);
+    }
+  });
+
+  it('page.tsx と Calculator.tsx が unpublished の行の note を描画する', () => {
+    const page = read('../app/kosodate-shienkin/page.tsx');
+    expect(page).toContain('UNPUBLISHED_TREND_ROWS.map(');
+    expect(page).toContain('{r.note}');
+    const calc = read('../app/kosodate-shienkin/Calculator.tsx');
+    expect(calc).toContain('r.unpublished');
+    expect(calc).toContain('{r.note}');
   });
 });

@@ -66,6 +66,14 @@ export default function Calculator() {
                 {r.fiscalYear}年度
                 <br />
                 <span style={{ fontSize: 'var(--fs-xs)', color: 'var(--muted)' }}>{r.status}</span>
+                {r.unpublished && (
+                  <>
+                    <br />
+                    <span style={{ fontSize: 'var(--fs-xs)', color: 'var(--muted)' }}>
+                      率は未公表
+                    </span>
+                  </>
+                )}
               </td>
               <td>
                 <strong style={{ fontSize: 'var(--fs-lg)', color: 'var(--accent)' }}>
@@ -78,6 +86,13 @@ export default function Calculator() {
           ))}
         </tbody>
       </table>
+      {results
+        .filter((r) => r.unpublished)
+        .map((r) => (
+          <p key={`unpublished-${r.fiscalYear}`} style={{ fontSize: 'var(--fs-xs)', color: 'var(--muted)' }}>
+            {r.fiscalYear}年度：{r.note}
+          </p>
+        ))}
     </div>
   );
 }
