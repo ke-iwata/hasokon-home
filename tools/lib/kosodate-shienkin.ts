@@ -18,7 +18,9 @@
  * あちらは手取りを出すので、`confirmedShienkinRateOn()` で**今日を含む年度**（4/1〜3/31）の
  * `確定` の率（無ければ直前の `確定` の率）を拾う。年度が始まる前に `確定` にしても、
  * 1〜3月の手取りは前の年度の率のまま（3月分の保険料までは前の年度の率で引かれるため）。
- * 静的エクスポートなので「今日」はビルド日で、4/1 以降にビルド・リリースして初めて切り替わる。
+ * 「今日」は**ビルド日**（`buildDateInJapan()`。next.config.ts が `NEXT_PUBLIC_BUILD_DATE` として
+ * クライアントのバンドルにも焼き込む）。ブラウザの時計では切り替わらないので、
+ * プリレンダーの HTML と読み込み後の表示が食い違わない。4/1 以降にビルド・リリースして初めて切り替わる。
  *
  * ■ 年度の切り替え（docs/features/kosodate-shienkin-r9-rate.md）
  * - `確定` にするときは一次情報（こども家庭庁・厚生労働省など公的機関）の URL を `source` に、
@@ -93,9 +95,19 @@ export function fiscalYearOf(ymd: string): number {
   return m >= 4 ? y : y - 1;
 }
 
-/** 日本時間の今日（'YYYY-MM-DD'）。静的エクスポートではビルド日になる */
+/** 日本時間の今日（'YYYY-MM-DD'） */
 export function todayInJapan(now: Date = new Date()): string {
   return new Date(now.getTime() + 9 * 3_600_000).toISOString().slice(0, 10);
+}
+
+/**
+ * ビルド日（日本時間 'YYYY-MM-DD'）。next.config.ts が `NEXT_PUBLIC_BUILD_DATE` に入れ、
+ * Next.js がクライアントのバンドルにも文字列として埋め込む。サーバー（プリレンダー）と
+ * ブラウザで同じ値になるので、年度の選び方がブラウザの時計に左右されない。
+ * テストなど Next.js を通らないときは、実行した日の日付。
+ */
+export function buildDateInJapan(env: string | undefined = process.env.NEXT_PUBLIC_BUILD_DATE): string {
+  return env && /^\d{4}-\d{2}-\d{2}$/.test(env) ? env : todayInJapan();
 }
 
 /**
@@ -124,12 +136,17 @@ function ymdJa(ymd: string): string {
   return `${y}年${m}月${d}日`;
 }
 
+/** `見込み` の年度が始まっているのに、率がまだ公表されていない（確定していない）か */
+export function isStartedButUnpublished(y: FiscalYearRate, today: string = buildDateInJapan()): boolean {
+  return y.status === '見込み' && today >= `${y.fiscalYear}-04-01`;
+}
+
 /**
  * 画面に出す note。`見込み` の年度が始まっているのに率が未公表なら、
  * 頭に「年度は始まっていますが、率はまだ公表されていません（◯月◯日確認）」を付ける。
  */
-export function noteFor(y: FiscalYearRate, today: string = todayInJapan()): string {
-  if (y.status === '見込み' && today >= `${y.fiscalYear}-04-01`) {
+export function noteFor(y: FiscalYearRate, today: string = buildDateInJapan()): string {
+  if (isStartedButUnpublished(y, today)) {
     const checked = y.checkedAt ? `（${ymdJa(y.checkedAt)}確認）` : '';
     return `年度は始まっていますが、率はまだ公表されていません${checked}。${y.note}`;
   }
@@ -144,6 +161,8 @@ export interface ShienkinResult {
   era: string;
   status: FiscalYearRate['status'];
   note: string;
+  /** 見込みの年度が始まっているのに率が未公表か（true なら note を画面に出す） */
+  unpublished: boolean;
   /** 支援金率（%表記の数値 例: 0.23） */
   ratePercent: number;
   /** 算定に使った標準報酬月額 */
@@ -160,12 +179,12 @@ export interface ShienkinResult {
  * 本人負担額を年度ごとに計算する
  * @param monthlyIncome 月収（額面・円）
  * @param bonusYearly   年間賞与（額面・円）
- * @param today         note の組み立てに使う日付（'YYYY-MM-DD'。既定は日本時間の今日）
+ * @param today         note の組み立てに使う日付（'YYYY-MM-DD'。既定はビルド日）
  */
 export function calcShienkin(
   monthlyIncome: number,
   bonusYearly = 0,
-  today: string = todayInJapan(),
+  today: string = buildDateInJapan(),
 ): ShienkinResult[] {
   const std = standardMonthly(Math.max(0, monthlyIncome));
   // 標準賞与額: 1,000円未満切り捨て・年度累計573万円上限
@@ -181,6 +200,7 @@ export function calcShienkin(
       era: y.era,
       status: y.status,
       note: noteFor(y, today),
+      unpublished: isStartedButUnpublished(y, today),
       ratePercent: y.rate * 100,
       standardMonthly: std,
       monthly,

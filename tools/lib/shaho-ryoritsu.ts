@@ -32,7 +32,7 @@
  *   https://www.nenkin.go.jp/service/kounen/hokenryo/
  */
 
-import { confirmedShienkinRateOn, todayInJapan } from '@/lib/kosodate-shienkin';
+import { buildDateInJapan, confirmedShienkinRateOn } from '@/lib/kosodate-shienkin';
 
 /** 健康保険料率（本人負担・労使折半後）。協会けんぽの全国平均 9.9%（令和8年度）の半分 */
 export const HEALTH_RATE = 0.0495;
@@ -47,9 +47,10 @@ export const KAIGO_RATE = 0.0081;
  * **今日を含む年度**（4/1〜3/31）の `確定` の率（無ければ直前の `確定` の率）を見る
  * （`confirmedShienkinRateOn()`。docs/features/kosodate-shienkin-r9-rate.md の A）。
  * 令和9年度を3月より前に `確定` にしても、1〜3月のビルドでは令和8年度の率のまま。
- * 静的エクスポートなので「今日」はビルド日。**4/1 以降にビルド・リリースして初めて新しい率になる。**
+ * 「今日」は**ビルド日**（`buildDateInJapan()`。next.config.ts がクライアントのバンドルにも焼き込む）で、
+ * ブラウザの時計では切り替わらない。**4/1 以降にビルド・リリースして初めて新しい率になる。**
  */
-export const SHIENKIN_RATE = confirmedShienkinRateOn(todayInJapan()) / 2;
+export const SHIENKIN_RATE = confirmedShienkinRateOn(buildDateInJapan()) / 2;
 
 /**
  * 都道府県（協会けんぽの支部）。並びは協会けんぽの表のとおり（北から）

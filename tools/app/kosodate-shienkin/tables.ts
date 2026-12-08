@@ -66,6 +66,10 @@ export interface TrendRow {
   /** 支援金率（%表記の数値 例: 0.23） */
   ratePercent: number;
   status: '確定' | '見込み' | '政府試算';
+  /** 見込みの年度が始まっているのに率が未公表か（ビルド日で判定） */
+  unpublished: boolean;
+  /** その年度の note（未公表なら頭に「年度は始まっていますが…」が付く） */
+  note: string;
   /** TREND_MONTHLY_INCOME のときの毎月の本人負担額（円） */
   monthly: number;
 }
@@ -76,8 +80,13 @@ export const TREND_ROWS: TrendRow[] = calcShienkin(TREND_MONTHLY_INCOME).map((r)
   era: r.era,
   ratePercent: r.ratePercent,
   status: r.status,
+  unpublished: r.unpublished,
+  note: r.note,
   monthly: r.monthly,
 }));
+
+/** 年度は始まったのに率が未公表の行（表Bの下に note を出す） */
+export const UNPUBLISHED_TREND_ROWS = TREND_ROWS.filter((r) => r.unpublished);
 
 /** 表Bに未確定の年度（見込み・政府試算）が含まれるか。注記を出すかの判定に使う */
 export const HAS_UNCONFIRMED_TREND = TREND_ROWS.some((r) => r.status !== '確定');

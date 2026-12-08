@@ -15,6 +15,7 @@ import {
   TREND_MONTHLY_INCOME,
   TOP_STANDARD_MONTHLY,
   TREND_ROWS,
+  UNPUBLISHED_TREND_ROWS,
 } from './tables';
 
 const title = '子ども・子育て支援金 計算機｜月いくら引かれる？【2026年】';
@@ -198,6 +199,12 @@ export default function Page() {
           ))}
         </tbody>
       </table>
+      {UNPUBLISHED_TREND_ROWS.map((r) => (
+        <div className="note" key={`unpublished-${r.fiscalYear}`}>
+          <strong>{r.era}（{r.fiscalYear}年度）：</strong>
+          {r.note}
+        </div>
+      ))}
       {HAS_UNCONFIRMED_TREND && (
         <div className="note">
           <strong>

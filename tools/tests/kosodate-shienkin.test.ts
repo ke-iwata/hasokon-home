@@ -2,6 +2,8 @@ import { readFileSync } from 'node:fs';
 import { fileURLToPath } from 'node:url';
 import { describe, expect, it } from 'vitest';
 import {
+  buildDateInJapan,
+  isStartedButUnpublished,
   confirmedShienkinRateOn,
   expectConfirmedBy,
   EXPECT_CONFIRMED_BY,
@@ -20,6 +22,7 @@ import {
   TOP_STANDARD_MONTHLY,
   TREND_MONTHLY_INCOME,
   TREND_ROWS,
+  UNPUBLISHED_TREND_ROWS,
 } from '@/app/kosodate-shienkin/tables';
 import {
   BONUS_CAP_YEARLY,
@@ -244,7 +247,7 @@ describe('confirmedShienkinRateOn（今日を含む年度の確定値）', () =>
   });
 
   it('SHIENKIN_RATE（働き損・ふるさと納税・賞与の手取り）は今日の年度の確定値の半分', () => {
-    expect(SHIENKIN_RATE).toBe(confirmedShienkinRateOn(todayInJapan()) / 2);
+    expect(SHIENKIN_RATE).toBe(confirmedShienkinRateOn(buildDateInJapan()) / 2);
   });
 });
 
@@ -325,5 +328,58 @@ describe('国民健康保険・後期高齢者医療の本文（B・C）', () =>
       expect(m[0]).toMatch(/[区市町村]/);
       expect(m[0]).toContain('年度');
     }
+  });
+});
+
+describe('「今日」はビルド日（ブラウザの時計で切り替えない）', () => {
+  const read = (rel: string) => readFileSync(fileURLToPath(new URL(rel, import.meta.url)), 'utf8');
+
+  it('NEXT_PUBLIC_BUILD_DATE があればそれを使い、無い・壊れていれば実行日', () => {
+    expect(buildDateInJapan('2027-03-31')).toBe('2027-03-31');
+    expect(buildDateInJapan(undefined)).toBe(todayInJapan());
+    expect(buildDateInJapan('')).toBe(todayInJapan());
+    expect(buildDateInJapan('2027/04/01')).toBe(todayInJapan());
+  });
+
+  it('next.config.ts がビルド日を NEXT_PUBLIC_BUILD_DATE としてバンドルに焼き込む', () => {
+    const config = read('../next.config.ts');
+    expect(config).toMatch(/env:\s*\{\s*NEXT_PUBLIC_BUILD_DATE:/);
+  });
+
+  it('SHIENKIN_RATE と calcShienkin の既定の日付は buildDateInJapan（new Date() を直に使わない）', () => {
+    expect(read('../lib/shaho-ryoritsu.ts')).toContain('confirmedShienkinRateOn(buildDateInJapan())');
+    const lib = read('../lib/kosodate-shienkin.ts');
+    expect(lib).toContain('today: string = buildDateInJapan()');
+    expect(lib).not.toMatch(/today: string = todayInJapan\(\)/);
+  });
+});
+
+describe('「率はまだ公表されていません」を画面に出す', () => {
+  const read = (rel: string) => readFileSync(fileURLToPath(new URL(rel, import.meta.url)), 'utf8');
+  const r9 = FISCAL_YEARS.find((y) => y.fiscalYear === 2027)!;
+
+  it('見込みの年度が始まったら unpublished が立つ（確定・政府試算・始まる前は立たない）', () => {
+    expect(isStartedButUnpublished(r9, '2027-03-31')).toBe(false);
+    expect(isStartedButUnpublished(r9, '2027-04-01')).toBe(r9.status === '見込み');
+    expect(isStartedButUnpublished(r8, '2027-04-01')).toBe(false);
+    const rows = calcShienkin(300_000, 0, '2027-04-01');
+    expect(rows.find((r) => r.fiscalYear === 2027)!.unpublished).toBe(r9.status === '見込み');
+    expect(rows.find((r) => r.fiscalYear === 2028)!.unpublished).toBe(false);
+  });
+
+  it('表Bの下に出す行は、ビルド日で未公表の年度だけ', () => {
+    expect(UNPUBLISHED_TREND_ROWS).toEqual(TREND_ROWS.filter((r) => r.unpublished));
+    for (const row of UNPUBLISHED_TREND_ROWS) {
+      expect(row.note.startsWith('年度は始まっていますが、率はまだ公表されていません')).toBe(true);
+    }
+  });
+
+  it('page.tsx と Calculator.tsx が unpublished の行の note を描画する', () => {
+    const page = read('../app/kosodate-shienkin/page.tsx');
+    expect(page).toContain('UNPUBLISHED_TREND_ROWS.map(');
+    expect(page).toContain('{r.note}');
+    const calc = read('../app/kosodate-shienkin/Calculator.tsx');
+    expect(calc).toContain('r.unpublished');
+    expect(calc).toContain('{r.note}');
   });
 });
