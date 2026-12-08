@@ -99,6 +99,11 @@ export interface RecordEntry {
    * `lib/daily.ts` の `currentStreak` を通すこと。
    */
   streak?: number;
+  /**
+   * ヒントを使った回数の合計（タングラム。docs/features/game-tangram.md の「記録と再開」）。
+   * 「使った回数は記録に残る」ためだけに持つ。ベストの比較には使わない
+   */
+  hintsUsed?: number;
 }
 
 /** ゲーム1本ぶんの記録。キーは区分（難易度・レベル）、区分なしは `DEFAULT_VARIANT` */
@@ -214,6 +219,7 @@ export function sanitizeEntry(value: unknown): RecordEntry {
     clearedIds: ids && ids.length > 0 ? ids : undefined,
     lastClearedOn: dateKey(v.lastClearedOn),
     streak: count(v.streak),
+    hintsUsed: count(v.hintsUsed),
   });
 }
 
@@ -324,6 +330,7 @@ export function mergeEntry(base: RecordEntry, extra: RecordEntry): RecordEntry {
     // **足さずに大きいほうを残す。** ここが呼ばれるのは旧キーの取り込みと
     // 同じ記録を2つ読んだときで、足すと同じゲームを二重に数えてしまう
     scoreSum: best(base.scoreSum, extra.scoreSum, Math.max),
+    hintsUsed: best(base.hintsUsed, extra.hintsUsed, Math.max),
     clearedIds: ids,
     // **連続日数は「日付とセット」で選ぶ。** 別々に大きいほうを取ると、
     // 古い日付に新しい連続日数が付いた、ありえない組み合わせができる
