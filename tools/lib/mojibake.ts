@@ -557,7 +557,8 @@ function latinOnly(text: string): boolean {
   return !/[\u3000-\u9fff\uf900-\ufaff\uff00-\uffef]/.test(text);
 }
 
-const KANA = /[\u3041-\u30ff\uff66-\uff9d]/;
+/** ASCII と日本語の範囲（全角記号・かな・CJK 統合漢字・互換漢字・全角英数と半角カナ）だけの文字列 */
+const JAPANESE_ONLY = /^[\u0000-\u007f\u3000-\u30ff\u4e00-\u9fff\uf900-\ufaff\uff00-\uffef]*$/;
 
 /** 組み合わせを試し、候補に残るものを点の高い順に返す */
 function evaluate(text: string, pairs: readonly Pair[]): Candidate[] {
@@ -572,8 +573,9 @@ function evaluate(text: string, pairs: readonly Pair[]): Candidate[] {
     // 2段で文字が失われた候補は、Shift_JIS と EUC-JP の取り違えで第1水準の漢字が並ぶ誤検出が多いので出さない
     // （手動モードでは出せる）
     if (stages === 2 && c.lostCount > 0) continue;
-    // 欧文だけの入力（Café など）を漢字の列に「直さない」。欧文から戻すのは、かなが出てくるときだけ
-    if (latin && !KANA.test(c.text)) continue;
+    // 欧文だけの入力（Café など）を漢字の列に「直さない」。欧文から戻すのは、1文字も失われず、
+    // ASCII 以外がすべて日本語の範囲（かな・漢字・全角記号）に収まるときだけ（株式会社 のような漢字だけの化けは戻す）
+    if (latin && (c.lostCount > 0 || !JAPANESE_ONLY.test(c.text))) continue;
     const score = keptScore(c);
     if (score <= base || score < MIN_SCORE) continue;
     good.push(c);

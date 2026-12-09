@@ -128,6 +128,25 @@ describe('Windows-1252 で消えたバイトを補う（受け入れ条件 3）'
     expect(CP1252_FRAGILE_BYTES.map((b) => dec('windows-1252', Uint8Array.of(b)))).toEqual(['\u0081', '\u008d', '\u008f', '\u0090', '\u009d']);
   });
 
+  test.each(['株式会社', '東京都千代田区', '氏名', '住所'])('漢字だけの「%s」も戻る', (s) => {
+    const c = top(restoreMojibake(u8As('windows-1252', s)));
+    expect(c.text).toBe(s);
+    expect(c.via).toBe('windows-1252');
+    expect(c.lostCount).toBe(0);
+  });
+
+  test('0x81 ほかを取り除いた漢字だけの化けも、補い方が1通りなら全部戻る', () => {
+    for (const s of ['東京都千代田区', '会社']) {
+      const c = top(restoreMojibake(u8As('windows-1252', s).replace(FRAGILE, '')));
+      expect(c.text).toBe(s);
+    }
+  });
+
+  test('「式」と「弁」のように消えたバイトだけが違う字は、取り除いた形からは区別できない（前提の確認）', () => {
+    // 式＝E5 BC 8F・弁＝E5 BC 81。0x8F も 0x81 も貼るときに消えるので、化けた文字列がまったく同じになる
+    expect(u8As('windows-1252', '株式会社').replace(FRAGILE, '')).toBe(u8As('windows-1252', '株弁会社').replace(FRAGILE, ''));
+  });
+
   test('NBSP（U+00A0）が普通の空白になった「ただいま」も戻る', () => {
     const full = u8As('windows-1252', 'ただいま');
     expect(full).toContain(' ');
