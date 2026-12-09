@@ -99,6 +99,11 @@ export interface RecordEntry {
    * `lib/daily.ts` の `currentStreak` を通すこと。
    */
   streak?: number;
+  /**
+   * ヒントを使った回数の合計（マッチ棒パズル）。**成績の表示で責めない**ための記録で、
+   * ベストの比較にも「ベスト更新！」にも使わない（docs/features/game-matchbou-puzzle.md）
+   */
+  hints?: number;
 }
 
 /** ゲーム1本ぶんの記録。キーは区分（難易度・レベル）、区分なしは `DEFAULT_VARIANT` */
@@ -128,6 +133,8 @@ export interface PlayResult {
    * 更新したら `bestScoreOn` をこの日にする。渡さなければ通算のベストと比べる。
    */
   scoredOn?: DateKey;
+  /** そのゲームで使ったヒントの回数。渡すと `hints` に足す（マッチ棒パズル） */
+  hints?: number;
 }
 
 /** どのベストが更新されたか（クリア画面で「ベスト更新！」を出すのに使う） */
@@ -214,6 +221,7 @@ export function sanitizeEntry(value: unknown): RecordEntry {
     clearedIds: ids && ids.length > 0 ? ids : undefined,
     lastClearedOn: dateKey(v.lastClearedOn),
     streak: count(v.streak),
+    hints: count(v.hints),
   });
 }
 
@@ -324,6 +332,7 @@ export function mergeEntry(base: RecordEntry, extra: RecordEntry): RecordEntry {
     // **足さずに大きいほうを残す。** ここが呼ばれるのは旧キーの取り込みと
     // 同じ記録を2つ読んだときで、足すと同じゲームを二重に数えてしまう
     scoreSum: best(base.scoreSum, extra.scoreSum, Math.max),
+    hints: best(base.hints, extra.hints, Math.max),
     clearedIds: ids,
     // **連続日数は「日付とセット」で選ぶ。** 別々に大きいほうを取ると、
     // 古い日付に新しい連続日数が付いた、ありえない組み合わせができる
@@ -384,6 +393,8 @@ export function applyResult(
       scoreSum: score === undefined ? entry.scoreSum : (entry.scoreSum ?? 0) + score,
       lastClearedOn: clearedOn ?? entry.lastClearedOn,
       streak,
+      // ヒントは合計だけ持つ（0 回のゲームでは項目を増やさない）
+      hints: count(result.hints) ? (entry.hints ?? 0) + (count(result.hints) as number) : entry.hints,
     }),
     improved,
   };

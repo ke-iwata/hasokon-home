@@ -303,6 +303,22 @@ export const games: GameDef[] = [
     updatedAt: '2026-09-29',
   },
   {
+    // まちがった式のマッチ棒を1本（むずかしい以上は2本）動かして正しい式にする脳トレ
+    // （docs/features/game-matchbou-puzzle.md）。遊びの型は19世紀からの古典で、問題は自前の生成器で作る。
+    // **`public` の前に J-PlatPat で「マッチ棒パズル」（第9類・第28類・第41類）を確認する。**
+    // 使えない区分があれば表示名を「棒うごかし 計算パズル」にする（仕様書の冒頭）。
+    // `public` にする PR で home のカード・GamePreview / GameIcon の絵を足す
+    slug: 'matchbou',
+    icon: 'Matchsticks',
+    name: 'マッチ棒パズル',
+    description:
+      'まちがった式のマッチ棒を1本動かして、正しい式にする脳トレ。かんたん〜おにの4段、答えが1つの問題だけ。今日の1問と印刷つき。',
+    keywords: ['1本動かす', '1本取る', '1本足す', '2本動かす', '今日の1問', 'A4に印刷'],
+    genre: 'puzzle',
+    stage: 'wip',
+    updatedAt: '2026-12-09',
+  },
+  {
     slug: 'reversi',
     icon: 'Stones',
     name: 'リバーシ',
