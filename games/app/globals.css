@@ -82,6 +82,18 @@
   --sw-r3: #f4e6cf;
   --sw-r4: #d5edf2;
   --sw-r5: #f5dcdc;
+  /* タングラムの7まいの板（docs/features/game-tangram.md）。7色ぶん要るのでアクセント1色ルールの例外。
+     影（--tg-shadow）から浮く明度にそろえる。むずかしい の段は --tg-mono の1色 */
+  --tg-p0: #e8a39a;
+  --tg-p1: #9cc0e6;
+  --tg-p2: #a8d5a2;
+  --tg-p3: #f2c879;
+  --tg-p4: #c9a7dd;
+  --tg-p5: #f0e08a;
+  --tg-p6: #8fd0c8;
+  --tg-mono: #c9bfb2;
+  --tg-shadow: #4a4542;
+  --tg-line: #d9d3cc;
   /* カードの絵の地色。ゲームは1分類なので1色。home のトップでも同じ色で並ぶので、
      「この色のタイルはゲーム」と覚えてもらえる。仕様は docs/features/card-illustrations.md */
   --cat-play: #be123c;
@@ -129,6 +141,16 @@
     --sw-r3: #47402c;
     --sw-r4: #24434b;
     --sw-r5: #4a2f2f;
+    --tg-p0: #b5655b;
+    --tg-p1: #5d82ad;
+    --tg-p2: #5f9a5a;
+    --tg-p3: #b98d3a;
+    --tg-p4: #8e6aa6;
+    --tg-p5: #ada04a;
+    --tg-p6: #4f958d;
+    --tg-mono: #8a7f73;
+    --tg-shadow: #0f0d0c;
+    --tg-line: #57504b;
 
     --cell-closed: #3f3a36;
     --cell-closed-hi: #524b46;
@@ -12750,6 +12772,400 @@ button.hf-card {
     padding-right: 4px;
     font-size: 0.88rem;
     white-space: nowrap;
+  }
+}
+
+/* ---- タングラム（docs/features/game-tangram.md） ----
+   盤（影）と板置き場は1枚の SVG。縦横比は影の大きさで変わるので、Game.tsx が `--tg-ratio`（幅÷高さ）を渡す。
+   **盤の大きさは画面の高さからも決める**（画面の約束2）：高さの上限 (100dvh − --chrome) に縦横比を掛けた幅まで。
+   **`touch-action: none` は板（.tg-piece）だけ**。盤の地・板置き場の空きを触ればページはスクロールする */
+/* `--chrome` は盤より上（ヘッダー〜見出しの行）＋盤の下のボタンの行。1366×768 で盤の上端が 321px（2026-12-08 実測） */
+.tg-game {
+  --chrome: 400px;
+  --board-max: 560px;
+}
+
+.tg-modes {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px;
+  justify-content: center;
+  margin-bottom: 8px;
+}
+
+/* 押す先は44pxを割らない（画面の約束4） */
+.tg-modes .seg button,
+.tg-actions .btn,
+.tg-cats button {
+  min-height: 44px;
+}
+
+.tg-game .btn:disabled {
+  color: var(--muted);
+  cursor: default;
+}
+
+.tg-game .btn:disabled:hover {
+  border-color: var(--border);
+}
+
+/* 見出しの行は1行で固定する（お題の名前・時間の桁で盤を動かさない） */
+.tg-game .tg-status {
+  height: 44px;
+  line-height: 44px;
+  flex-wrap: nowrap;
+  white-space: nowrap;
+  overflow: hidden;
+  margin: 0;
+}
+
+.tg-title {
+  overflow: hidden;
+  text-overflow: ellipsis;
+  min-width: 0;
+}
+
+.tg-youji .tg-time {
+  font-size: 0.8rem;
+  color: var(--muted);
+}
+
+.tg-board {
+  width: 100%;
+  max-width: min(var(--board-max), max(220px, calc((100dvh - var(--chrome)) * var(--tg-ratio, 0.8))));
+  margin-inline: auto;
+}
+
+.tg-svg {
+  display: block;
+  width: 100%;
+  height: auto;
+  user-select: none;
+  -webkit-user-select: none;
+}
+
+.tg-board-bg {
+  fill: var(--surface-2);
+}
+
+.tg-tray-bg {
+  fill: var(--surface);
+  stroke: var(--border);
+  stroke-width: 0.03;
+}
+
+.tg-shadow {
+  fill: var(--tg-shadow);
+  /* 板どうしの継ぎ目に地の色が透けないよう、同じ色で細く縁取る */
+  stroke: var(--tg-shadow);
+  stroke-width: 0.03;
+  stroke-linejoin: round;
+}
+
+.tg-line {
+  fill: none;
+  stroke: var(--tg-line);
+  stroke-width: 0.04;
+  stroke-linejoin: round;
+  pointer-events: none;
+}
+
+.is-solved .tg-shadow {
+  fill: var(--ok);
+  stroke: var(--ok);
+}
+
+.tg-piece {
+  cursor: grab;
+  touch-action: none;
+  outline: none;
+}
+
+.tg-piece path {
+  stroke: var(--text);
+  stroke-width: 0.03;
+  stroke-linejoin: round;
+}
+
+.tg-p0 path { fill: var(--tg-p0); }
+.tg-p1 path { fill: var(--tg-p1); }
+.tg-p2 path { fill: var(--tg-p2); }
+.tg-p3 path { fill: var(--tg-p3); }
+.tg-p4 path { fill: var(--tg-p4); }
+.tg-p5 path { fill: var(--tg-p5); }
+.tg-p6 path { fill: var(--tg-p6); }
+.tg-mono path { fill: var(--tg-mono); }
+
+/* 吸い付いていない（置いていない）板はうすく、点線の縁 */
+.tg-piece.is-floating path {
+  opacity: 0.6;
+  stroke-dasharray: 0.12 0.08;
+}
+
+/* 選んでいる板は太い枠と影で示す（色だけに頼らない） */
+.tg-piece.is-selected path {
+  stroke: var(--accent-strong);
+  stroke-width: 0.09;
+  filter: drop-shadow(0 0.08px 0.12px rgba(0, 0, 0, 0.45));
+}
+
+.tg-piece:focus-visible path {
+  stroke: var(--accent);
+  stroke-width: 0.1;
+}
+
+/* ボタンの行：親指の届く下端。1段に収める */
+.tg-controls {
+  display: flex;
+  gap: 6px;
+  justify-content: center;
+  margin: 6px 0 0;
+}
+
+.tg-controls .btn {
+  min-width: 52px;
+  min-height: 48px;
+  font-size: 1.25rem;
+  padding: 0 10px;
+}
+
+.tg-controls .tg-hint {
+  font-size: 0.9rem;
+}
+
+.tg-result {
+  height: 2.4em;
+  line-height: 2.4;
+  overflow: hidden;
+  margin: 4px 0;
+  text-align: center;
+}
+
+.tg-clear {
+  color: var(--ok);
+  font-weight: 700;
+}
+
+.tg-note {
+  color: var(--muted);
+  font-size: 0.85rem;
+}
+
+.tg-actions {
+  justify-content: center;
+  margin: 4px 0 8px;
+}
+
+.tg-visually-hidden {
+  position: absolute;
+  width: 1px;
+  height: 1px;
+  overflow: hidden;
+  clip: rect(0 0 0 0);
+  white-space: nowrap;
+}
+
+.tg-cats {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 4px;
+  margin: 8px 0;
+}
+
+.tg-list {
+  list-style: none;
+  padding: 0;
+  margin: 0;
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(104px, 1fr));
+  gap: 8px;
+}
+
+.tg-list li {
+  border: 1px solid var(--border);
+  border-radius: var(--radius-sm);
+  padding: 4px;
+  background: var(--surface);
+}
+
+.tg-list li.is-current {
+  border-color: var(--accent);
+}
+
+.tg-thumb {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  width: 100%;
+  min-height: 44px;
+  padding: 4px;
+  border: none;
+  background: none;
+  color: var(--text);
+  cursor: pointer;
+  font: inherit;
+  font-size: 0.85rem;
+}
+
+.tg-thumb svg {
+  width: 72px;
+  height: 72px;
+}
+
+.tg-print-check {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: 4px;
+  min-height: 44px;
+  font-size: 0.8rem;
+  color: var(--muted);
+}
+
+/* 印刷用の紙は画面には出さない */
+.tg-sheet {
+  display: none;
+}
+
+/* 印刷（A4縦）。迷路（.mz-sheet）と同じ書き方。紙とその祖先以外をすべて消すので、広告・ボタン・本文は紙に出ない。
+   こたえ・型紙は break-before: page で別の紙に回す。`@page` は書かない（games の全ページの印刷に効くため） */
+@media print {
+  body:has([data-print='tg-sheet'])
+    *:not(:has([data-print='tg-sheet'])):not([data-print='tg-sheet'], [data-print='tg-sheet'] *) {
+    display: none !important;
+  }
+
+  body:has([data-print='tg-sheet']) {
+    background: #fff;
+  }
+
+  body:has([data-print='tg-sheet']) main,
+  body:has([data-print='tg-sheet']) .card {
+    margin: 0;
+    padding: 0;
+    border: none;
+    border-radius: 0;
+    box-shadow: none;
+    background: none;
+    max-width: none;
+  }
+
+  [data-print='tg-sheet'] {
+    display: block;
+    color: #000;
+  }
+
+  [data-print='tg-sheet'] .tg-page {
+    break-inside: avoid;
+  }
+
+  [data-print='tg-sheet'] .tg-answers,
+  [data-print='tg-sheet'] .tg-template {
+    break-before: page;
+  }
+
+  .tg-sheet-head {
+    display: flex;
+    justify-content: space-between;
+    margin: 0 0 4mm;
+    font-size: 12pt;
+  }
+
+  .tg-sheet-title {
+    margin: 0 0 4mm;
+    font-size: 13pt;
+    font-weight: 700;
+    text-align: center;
+  }
+
+  .tg-sheet-grid {
+    display: grid;
+    grid-template-columns: repeat(2, 1fr);
+    gap: 6mm;
+  }
+
+  .tg-print-cell {
+    margin: 0;
+    text-align: center;
+    font-size: 10pt;
+  }
+
+  .tg-sheet-grid .tg-print-svg {
+    display: block;
+    width: 100%;
+    height: 70mm;
+  }
+
+  .tg-sheet-one .tg-print-svg {
+    display: block;
+    width: 170mm;
+    height: 190mm;
+    margin: 0 auto;
+  }
+
+  .tg-print-shadow {
+    fill: #000;
+    stroke: #000;
+    stroke-width: 0.03;
+  }
+
+  [data-print='tg-sheet'] .tg-line {
+    stroke: #fff;
+  }
+
+  .tg-print-answer {
+    fill: #fff;
+    stroke: none;
+  }
+
+  .tg-answer-line {
+    fill: none;
+    stroke: #000;
+    stroke-width: 0.04;
+  }
+
+  .tg-template-svg {
+    display: block;
+    width: 170mm;
+    height: 170mm;
+    margin: 0 auto;
+  }
+
+  .tg-template-piece {
+    fill: none;
+    stroke: #000;
+    stroke-width: 0.015;
+  }
+
+  .tg-sheet-foot {
+    margin: 4mm 0 0;
+    font-size: 9pt;
+    text-align: right;
+    color: #444;
+  }
+}
+
+/* 狭い画面（タングラム）。`.tg-*` に効く規則のうちいちばん後ろに置く。
+   375×667 を基準（docs/features/mobile-one-screen.md）：見出しの行 44px・盤・板置き場・ボタンの行 48px */
+@media (max-width: 600px) {
+  .tg-game {
+    --chrome: 250px;
+    padding: 8px 6px;
+  }
+
+  .tg-modes {
+    gap: 4px;
+    margin-bottom: 4px;
+  }
+
+  .tg-modes .seg button {
+    padding: 0 8px;
+    font-size: 0.82rem;
+  }
+
+  .tg-controls .btn {
+    min-width: 48px;
+    flex: 1 1 0;
   }
 }
 
