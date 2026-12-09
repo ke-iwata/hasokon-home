@@ -14,6 +14,10 @@ import {
   MAX_HINTS,
   parseCoord,
   parseSave,
+  clockAt,
+  clockElapsed,
+  clockStart,
+  clockStop,
   readResume,
   writeResume,
   PIECE_SETS,
@@ -566,5 +570,37 @@ describe('続きの保存（ストレージ）', () => {
     };
     expect(readResume(broken)).toBeNull();
     expect(() => writeResume(broken, null)).not.toThrow();
+  });
+});
+
+describe('時計（続きから再開しても進む）', () => {
+  it('再開して操作し、解いたときの時間は保存してあった時間より長い', () => {
+    // 前回 10 秒遊んで閉じた → 再開（時計は止まったまま）
+    let c = clockAt(10_000);
+    expect(clockElapsed(c, 50_000)).toBe(10_000); // 開いて放っておいた時間は数えない
+    // 再開後の最初の操作で動き出す
+    c = clockStart(c, 60_000);
+    // 4 秒後に解いた
+    const stopped = clockStop(c, 64_000);
+    expect(stopped.offsetMs).toBe(14_000);
+    expect(stopped.offsetMs).toBeGreaterThan(10_000);
+    expect(stopped.since).toBeNull();
+  });
+
+  it('動いている時計をもう一度動かしても、動き出した時刻は変わらない（操作のたびに呼んでよい）', () => {
+    const c = clockStart(clockAt(0), 1_000);
+    expect(clockStart(c, 5_000)).toBe(c);
+    expect(clockElapsed(c, 3_000)).toBe(2_000);
+  });
+
+  it('保存する時間は時計の進みに追従する（最後に板を置いた時点で止まらない）', () => {
+    const c = clockStart(clockAt(2_000), 0);
+    expect(clockElapsed(c, 7_000)).toBe(9_000);
+    expect(clockElapsed(c, 12_000)).toBe(14_000);
+  });
+
+  it('負の値・時刻の逆行では縮まない', () => {
+    expect(clockAt(-5).offsetMs).toBe(0);
+    expect(clockElapsed(clockStart(clockAt(1_000), 5_000), 4_000)).toBe(1_000);
   });
 });

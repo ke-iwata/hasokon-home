@@ -43,6 +43,10 @@ import {
   applyHint,
   CATEGORIES,
   centroidOf,
+  clockAt,
+  clockElapsed,
+  clockStart,
+  clockStop,
   dailyIndex,
   floatVertices,
   initialPieces,
@@ -67,6 +71,7 @@ import {
   SOME_LINE_PIECES,
   VERTEX_SNAP_PX,
   xyFloat,
+  type Clock,
   type LevelId,
   type PieceId,
   type PieceState,
@@ -76,7 +81,7 @@ import { DAILY_ORDER, findPuzzle, PUZZLES } from '@/lib/tangram-puzzles';
 import { currentStreak, localDateKey } from '@/lib/daily';
 import { trackToolUse } from '@/lib/analytics';
 import { DEFAULT_VARIANT, formatTime, type Improved } from '@/lib/records';
-import { BestBadge, RecordStrip, useRecords, useStopwatch } from '@/app/_records/Records';
+import { BestBadge, RecordStrip, useRecords } from '@/app/_records/Records';
 
 type Mode = 'daily' | 'pick';
 
@@ -183,6 +188,18 @@ function viewBoxOf(puzzle: Puzzle, pad = 0.3): string {
   return `${-pad} ${-pad} ${puzzle.width + pad * 2} ${puzzle.height + pad * 2}`;
 }
 
+/**
+ * つかんだ点と板の頂点 0 のずれ（盤の単位）。
+ * 板置き場の板は、拾ったら実寸にして重心を指の位置（指なら少し上）に出す
+ */
+function grabOffset(s: PieceState, px: number, py: number, lay: Layout, touch: boolean): [number, number] {
+  if (s.inTray) {
+    const [cx, cy] = centroidOf(floatVertices({ ...s, x: 0, y: 0 }));
+    return [cx, cy + (touch ? TOUCH_LIFT : 0)];
+  }
+  return [px - lay.ox - s.x, py - lay.oy - s.y];
+}
+
 interface Drag {
   id: PieceId;
   pointerId: number;
@@ -193,9 +210,14 @@ interface Drag {
   /** 頂点 0 からつかんだ点までのずれ（盤の単位） */
   dx: number;
   dy: number;
-  /** つかむ前の状態（タップだったら戻す） */
+  /** つかむ前の状態（タップだったら戻す）。つかんだままホイールで回したら、回したあとの状態に置き換える */
   before: PieceState;
+  /** 最後にポインタがあった位置（SVG の座標）。回したあとにつかんだ位置のずれを計算し直すのに使う */
+  lastX: number;
+  lastY: number;
   touch: boolean;
+  /** つかんだままホイールで回したか */
+  rotated: boolean;
 }
 
 export default function Game() {
@@ -206,15 +228,20 @@ export default function Game() {
   const [pieces, setPieces] = useState<PieceState[]>(() => initialPieces());
   const [selected, setSelected] = useState<PieceId | null>(null);
   const [hints, setHints] = useState(0);
-  const [offsetMs, setOffsetMs] = useState(0);
+  /** 時計（続きから再開しても進む。lib/tangram.ts の Clock） */
+  const [clock, setClock] = useState<Clock>(() => clockAt(0));
+  /** 表示用の「いま」。時計が動いている間だけ 0.25 秒ごとに進める */
+  const [now, setNow] = useState(0);
   const [result, setResult] = useState<{ timeMs: number; improved: Improved | null } | null>(null);
   const [printIds, setPrintIds] = useState<string[]>([]);
   const [category, setCategory] = useState(CATEGORIES[0].id);
   const [live, setLive] = useState('');
+  /** 1プレイとして数えたか（時計が動いているかとは別。再開したお題は数え済み） */
   const [started, setStarted] = useState(false);
 
   const records = useRecords('tangram');
-  const timer = useStopwatch();
+  const clockRef = useRef(clock);
+  clockRef.current = clock;
   const svgRef = useRef<SVGSVGElement>(null);
   const drag = useRef<Drag | null>(null);
   const piecesRef = useRef(pieces);
@@ -238,13 +265,12 @@ export default function Game() {
       setPieces(initialPieces());
       setSelected(null);
       setHints(0);
-      setOffsetMs(0);
+      setClock(clockAt(0));
       setResult(null);
       setStarted(false);
-      timer.reset();
       writeResume(browserStorage(), null);
     },
-    [timer],
+    [],
   );
 
   // マウント時：今日の日付を決め、続きがあれば再開する
@@ -260,7 +286,8 @@ export default function Game() {
       setLevel(saved.level);
       setPieces(saved.pieces);
       setHints(saved.hints);
-      setOffsetMs(saved.elapsedMs);
+      // 時計は止めたまま、次の操作で動かす（開いて放っておいた時間は数えない）
+      setClock(clockAt(saved.elapsedMs));
       setStarted(saved.pieces.some((p) => !p.inTray));
       setCategory(savedPuzzle.category);
       setLive('続きから再開しました');
@@ -270,28 +297,47 @@ export default function Game() {
     setCategory(todays.category);
   }, []);
 
-  // 途中の配置を保存する（解き終えたら消す）
+  // 時計が動いている間だけ表示を進める
   useEffect(() => {
+    if (clock.since === null) return;
+    setNow(Date.now());
+    const id = window.setInterval(() => setNow(Date.now()), 250);
+    return () => window.clearInterval(id);
+  }, [clock.since]);
+
+  // 途中の配置を保存する（解き終えたら消す）。配置が変わったとき・時計の進みに合わせて5秒ごと・
+  // ページを離れるとき（再読み込みで最後の数秒が消えないように）
+  const saveTick = Math.floor(now / 5000);
+  const saveNow = useCallback(() => {
     if (!started) return;
     if (solved) {
       writeResume(browserStorage(), null);
       return;
     }
-    writeResume(
-      browserStorage(),
-      {
-        puzzleId: puzzle.id,
-        level,
-        daily,
-        date: daily ? (today ?? undefined) : undefined,
-        pieces,
-        hints,
-        elapsedMs: offsetMs + timer.ms,
-      },
-    );
-    // timer.ms は 0.25 秒ごとに変わるので依存に入れない（配置が変わったときに保存すれば足りる）
-    // eslint-disable-next-line react-hooks/exhaustive-deps
+    writeResume(browserStorage(), {
+      puzzleId: puzzle.id,
+      level,
+      daily,
+      date: daily ? (today ?? undefined) : undefined,
+      pieces,
+      hints,
+      elapsedMs: clockElapsed(clockRef.current, Date.now()),
+    });
   }, [pieces, hints, started, solved, puzzle.id, level, daily, today]);
+  useEffect(() => {
+    saveNow();
+  }, [saveNow, saveTick]);
+  useEffect(() => {
+    const onHide = () => {
+      if (document.visibilityState === 'hidden') saveNow();
+    };
+    window.addEventListener('pagehide', saveNow);
+    document.addEventListener('visibilitychange', onHide);
+    return () => {
+      window.removeEventListener('pagehide', saveNow);
+      document.removeEventListener('visibilitychange', onHide);
+    };
+  }, [saveNow]);
 
   // 解けたら記録する（1回だけ）
   const notified = useRef<string | null>(null);
@@ -303,12 +349,16 @@ export default function Game() {
     const key = `${puzzle.id}:${level}:${mode}`;
     if (notified.current === key) return;
     notified.current = key;
-    const timeMs = offsetMs + timer.stop();
+    const stopped = clockStop(clockRef.current, Date.now());
+    setClock(stopped);
+    const timeMs = stopped.offsetMs;
     const counted = hints === 0;
     const next = records.finish(
       {
         outcome: 'win',
+        // ヒントを使った回はベストタイムに入れない。使った回数は記録の hints に足す
         timeMs: counted ? timeMs : undefined,
+        hints: hints > 0 ? hints : undefined,
         clearedOn: daily && today ? today : undefined,
       },
       variant,
@@ -316,21 +366,23 @@ export default function Game() {
     records.update(DEFAULT_VARIANT, (e) => ({
       ...e,
       clearedIds: [...new Set([...(e.clearedIds ?? []), puzzle.id])],
-      hintsUsed: hints > 0 ? (e.hintsUsed ?? 0) + hints : e.hintsUsed,
     }));
     setResult({ timeMs, improved: counted ? next.improved : null });
     setSelected(null);
     setLive(`できました。${puzzle.name}`);
     trackToolUse('tangram', 'solve');
-  }, [solved, started, puzzle, level, mode, offsetMs, timer, hints, records, daily, today, variant]);
+  }, [solved, started, puzzle, level, mode, hints, records, daily, today, variant]);
 
-  /** 最初の操作で時計を動かし、1プレイとして数える */
+  /**
+   * 操作のたびに呼ぶ。時計が止まっていれば動かし（続きから再開した直後も）、
+   * まだ数えていなければ1プレイとして数える
+   */
   const touchStart = useCallback(() => {
+    setClock((c) => clockStart(c, Date.now()));
     if (started) return;
     setStarted(true);
-    timer.begin();
     records.start(variant);
-  }, [started, timer, records, variant]);
+  }, [started, records, variant]);
 
   const pxPerUnit = useCallback((): number => {
     const svg = svgRef.current;
@@ -366,22 +418,29 @@ export default function Game() {
 
   // ---- 回転・裏返し ----
 
+  /** 回す・裏返す。回したあとの状態を返す（回せなければ null） */
   const turn = useCallback(
-    (id: PieceId, d: number, flip = false) => {
-      if (solved) return;
+    (id: PieceId, d: number, flip = false): PieceState | null => {
+      if (solved) return null;
       const s = piecesRef.current.find((p) => p.id === id);
-      if (!s) return;
-      if (flip && !KINDS[kindOf(id)].chiral) return;
+      if (!s) return null;
+      if (flip && !KINDS[kindOf(id)].chiral) return null;
       touchStart();
       const k = flip ? s.k : rotStep(s.k, d);
       const f = flip ? !s.flip : s.flip;
+      let next: PieceState;
       if (s.inTray) {
-        replace({ ...s, k, flip: f });
-        return;
+        next = { ...s, k, flip: f };
+      } else {
+        const rotated = rotateAround(s, k, f);
+        const px = pxPerUnit();
+        // つかんでいる最中は吸い付かせない（離したときに吸い付く）
+        next = drag.current?.id === id ? rotated : settle(rotated, piecesRef.current, VERTEX_SNAP_PX / px, info.answerSnapPx / px);
       }
-      const rotated = rotateAround(s, k, f);
-      const px = pxPerUnit();
-      replace(settle(rotated, piecesRef.current, VERTEX_SNAP_PX / px, info.answerSnapPx / px));
+      replace(next);
+      // replace の反映を待たずに次のホイールが来ても、回したあとの状態から回す
+      piecesRef.current = piecesRef.current.map((p) => (p.id === id ? next : p));
+      return next;
     },
     [solved, touchStart, replace, settle, pxPerUnit, info.answerSnapPx],
   );
@@ -407,18 +466,21 @@ export default function Game() {
     setSelected(id);
     const [px, py] = toSvg(e.clientX, e.clientY);
     const touch = e.pointerType !== 'mouse';
-    let dx: number;
-    let dy: number;
-    if (s.inTray) {
-      // 拾ったら実寸にして、重心を指の位置（指なら少し上）に
-      const [cx, cy] = centroidOf(floatVertices({ ...s, x: 0, y: 0 }));
-      dx = cx;
-      dy = cy + (touch ? TOUCH_LIFT : 0);
-    } else {
-      dx = px - lay.ox - s.x;
-      dy = py - lay.oy - s.y;
-    }
-    drag.current = { id, pointerId: e.pointerId, startX: e.clientX, startY: e.clientY, moved: false, dx, dy, before: s, touch };
+    const [dx, dy] = grabOffset(s, px, py, lay, touch);
+    drag.current = {
+      id,
+      pointerId: e.pointerId,
+      startX: e.clientX,
+      startY: e.clientY,
+      moved: false,
+      dx,
+      dy,
+      before: s,
+      touch,
+      lastX: px,
+      lastY: py,
+      rotated: false,
+    };
     svgRef.current?.setPointerCapture?.(e.pointerId);
   };
 
@@ -429,6 +491,8 @@ export default function Game() {
     if (!d.moved) touchStart();
     d.moved = true;
     const [px, py] = toSvg(e.clientX, e.clientY);
+    d.lastX = px;
+    d.lastY = py;
     const s = piecesRef.current.find((p) => p.id === d.id);
     if (!s) return;
     replace({ ...s, inTray: false, x: px - lay.ox - d.dx, y: py - lay.oy - d.dy, snap: null });
@@ -438,14 +502,19 @@ export default function Game() {
     const d = drag.current;
     if (!d || d.pointerId !== e.pointerId) return;
     drag.current = null;
-    if (!d.moved) {
+    if (!d.moved && !d.rotated) {
       // タップは選ぶだけ（板は動かさない）
       replace(d.before);
       return;
     }
     const [, py] = toSvg(e.clientX, e.clientY);
-    const s = piecesRef.current.find((p) => p.id === d.id);
+    // 動かさずに回しただけなら、回したあとの状態をその場で置く
+    const s = d.moved ? piecesRef.current.find((p) => p.id === d.id) : d.before;
     if (!s) return;
+    if (s.inTray) {
+      replace(s);
+      return;
+    }
     if (py > lay.h) {
       replace({ ...s, inTray: true, snap: null });
       return;
@@ -465,6 +534,8 @@ export default function Game() {
   // React の onWheel は passive なので preventDefault が効かない。素のリスナーで付ける
   const turnRef = useRef(turn);
   turnRef.current = turn;
+  const layRef = useRef(lay);
+  layRef.current = lay;
   useEffect(() => {
     const svg = svgRef.current;
     if (!svg) return;
@@ -473,7 +544,17 @@ export default function Game() {
       const id = (target?.getAttribute('data-piece') ?? drag.current?.id) as PieceId | undefined;
       if (!id) return;
       e.preventDefault();
-      turnRef.current(id, e.deltaY > 0 ? 1 : -1);
+      const next = turnRef.current(id, e.deltaY > 0 ? 1 : -1);
+      const d = drag.current;
+      if (next && d && d.id === id) {
+        // つかんだまま回した：離したとき（動かしていなくても）回転が残るように、戻し先を回したあとにする。
+        // つかんだ位置のずれも計算し直す（古いままだと、次に動かしたとき板がカーソルから離れて跳ぶ）
+        d.before = next;
+        d.rotated = true;
+        const grab = grabOffset(next, d.lastX, d.lastY, layRef.current, d.touch);
+        d.dx = grab[0];
+        d.dy = grab[1];
+      }
     };
     svg.addEventListener('wheel', onWheel, { passive: false });
     return () => svg.removeEventListener('wheel', onWheel);
@@ -670,7 +751,7 @@ export default function Game() {
           <span className="tg-title">
             {daily ? '今日の1問' : 'お題'}：<strong>{puzzle.name}</strong>
           </span>
-          <span className="tg-time">⏱ {formatTime(result?.timeMs ?? offsetMs + timer.ms)}</span>
+          <span className="tg-time">⏱ {formatTime(result?.timeMs ?? clockElapsed(clock, Math.max(now, clock.since ?? 0)))}</span>
         </div>
 
         <div className="tg-board" style={{ ['--tg-ratio' as string]: String(lay.w / vbH) }}>

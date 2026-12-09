@@ -967,6 +967,34 @@ export function browserStorage(): ResumeStorage | null {
   }
 }
 
+// ---------------------------------------------------------------- 時計
+
+/**
+ * クリアタイムの時計。**続きから再開しても進む**ように、保存してあった時間（`offsetMs`）と
+ * 動き出した時刻（`since`）を別に持つ。
+ *
+ * 「1プレイとして数えたか」とは別のもの。以前は1つのフラグで兼ねていたので、
+ * 再開すると数え済み＝時計も動いている扱いになり、時計が止まったまま
+ * 保存してあった時間だけがベストに入っていた（#603 のレビュー）。
+ */
+export interface Clock {
+  offsetMs: number;
+  /** 動き出した時刻（ms）。止まっていれば null */
+  since: number | null;
+}
+
+export const clockAt = (offsetMs = 0): Clock => ({ offsetMs: Math.max(0, offsetMs), since: null });
+
+/** 動かす（動いていれば何もしない） */
+export const clockStart = (c: Clock, now: number): Clock => (c.since === null ? { ...c, since: now } : c);
+
+/** いまの経過時間 */
+export const clockElapsed = (c: Clock, now: number): number =>
+  c.offsetMs + (c.since === null ? 0 : Math.max(0, now - c.since));
+
+/** 止める（経過時間はそのまま残す） */
+export const clockStop = (c: Clock, now: number): Clock => ({ offsetMs: clockElapsed(c, now), since: null });
+
 /** ヒントの上限（使った回数は記録に残る） */
 export const MAX_HINTS = 3;
 

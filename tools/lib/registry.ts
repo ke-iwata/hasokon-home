@@ -1000,6 +1000,21 @@ export const tools: ToolDef[] = [
     category: '生活・健康',
     stage: 'wip',
     updatedAt: '2026-11-10',
+    related: ['kiso-taisha', 'sleep-cycle', 'interval-timer', 'nenrei-keisan'],
+  },
+  {
+    // 仕様: docs/features/kiso-taisha-calorie.md
+    // 2027-01-08 までに public（bmi と同じリリースで）。public にする PR で
+    // home/index.html・home/404.html のカードと ToolArt.tsx・ToolPreview.tsx の絵を足す
+    slug: 'kiso-taisha',
+    icon: 'Heartbeat',
+    name: '基礎代謝・1日の必要カロリー 計算機',
+    description:
+      '性別・年齢・身長・体重から基礎代謝量を食事摂取基準（2025年版）の方法と国立健康・栄養研究所の式の2通りで計算し、身体活動レベル（低い・ふつう・高い）を掛けた1日の推定エネルギー必要量を表示。目標体重までの1日の目安は、基礎代謝を下回らない範囲だけ出します。',
+    category: '生活・健康',
+    stage: 'wip',
+    updatedAt: '2026-12-08',
+    related: ['bmi', 'ryori-keiryo', 'sleep-cycle'],
   },
   {
     slug: 'hinode-hinoiri',
@@ -1216,6 +1231,20 @@ export const tools: ToolDef[] = [
     category: '計算・変換',
     stage: 'wip',
     updatedAt: '2026-11-04',
+    related: ['csv-json', 'base64', 'text-hikaku'],
+  },
+  {
+    // 仕様: docs/features/csv-json-henkan.md（json-seikei と同じリリースで public。遅くとも 2027-02-26 まで）
+    slug: 'csv-json',
+    // 表計算ファイルの絵。FileCsv はほかで使っていない
+    icon: 'FileCsv',
+    name: 'CSV ⇔ JSON 変換',
+    description:
+      'CSVをJSONに、JSONをCSVに変換。Excelで保存したShift_JISのCSVやセル内の改行もそのまま読み、出力はExcelで文字化けしないBOM付きUTF-8かShift_JIS。先頭の0を消さず、壊れた行は行番号で表示。送信・保存はしません。',
+    category: '計算・変換',
+    stage: 'wip',
+    updatedAt: '2026-12-08',
+    related: ['json-seikei', 'text-hikaku', 'base64'],
   },
   {
     // 仕様: docs/features/jisa-keisan.md（年末年始の海外旅行 12/20〜1/7 の前に public が目標）
