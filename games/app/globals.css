@@ -12309,6 +12309,450 @@ button.hf-card {
   }
 }
 
+/* ========== マッチ棒パズル（docs/features/game-matchbou-puzzle.md） ==========
+   棒は茶色の軸と赤い頭の自前の絵。答え・ヒントは色だけで示さない
+   （元の位置＝点線・動かした先＝太線・矢印、ヒント①＝破線の枠）。色は補助 */
+.mb-game {
+  --mb-shaft: #c08a4a;
+  --mb-head: #c0392b;
+  --mb-held: #1d4ed8;
+  --mb-hint: #b45309;
+  --mb-slot: #a8a29c;
+  --mb-fixed: #9c8a74;
+}
+
+@media (prefers-color-scheme: dark) {
+  .mb-game {
+    --mb-shaft: #d9a566;
+    --mb-head: #f06a5a;
+    --mb-held: #7aa7ff;
+    --mb-hint: #f0b35a;
+    --mb-slot: #6f6a65;
+    --mb-fixed: #8c7c68;
+  }
+}
+
+.mb-modes {
+  flex-wrap: wrap;
+  gap: 6px;
+}
+
+/* 問いの行（文言の長さで盤が動かないよう高さを固定） */
+.mb-prompt {
+  height: 1.6em;
+  margin: 4px 0 6px;
+  line-height: 1.6;
+  font-weight: 700;
+  overflow: hidden;
+  white-space: nowrap;
+  text-overflow: ellipsis;
+}
+
+.mb-stage {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+}
+
+.mb-eq-wrap {
+  flex: 1 1 auto;
+  min-width: 0;
+  /* 式の枠は高さを固定（段や桁数で盤が動かないように） */
+  height: 160px;
+  padding: 6px;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  background: var(--surface-2);
+  border-radius: var(--radius-sm);
+}
+
+.mb-eq {
+  display: block;
+  width: 100%;
+  height: 100%;
+  touch-action: none;
+  user-select: none;
+  -webkit-user-select: none;
+}
+
+.mb-stick .mb-shaft {
+  stroke: var(--mb-shaft);
+  stroke-width: 7;
+  stroke-linecap: round;
+}
+
+.mb-eq.is-wide .mb-stick .mb-shaft {
+  stroke-width: 5.5;
+}
+
+.mb-stick .mb-head {
+  fill: var(--mb-head);
+}
+
+.mb-eq.is-wide .mb-stick .mb-head {
+  r: 4.5;
+}
+
+.mb-stick.mb-fixed .mb-shaft {
+  stroke: var(--mb-fixed);
+}
+
+.mb-stick.mb-fixed .mb-head {
+  fill: var(--mb-fixed);
+}
+
+/* つまんでいる棒：持ち上げて色を変える（形でもわかるよう影の線を足す） */
+.mb-stick.is-hint .mb-shaft {
+  stroke: var(--mb-hint);
+  stroke-dasharray: 6 3;
+}
+
+/* ヒントで光っている棒をつまんだときも、つまんでいる見た目を優先する（後ろに置く） */
+.mb-stick.is-held {
+  transform: translate(-2px, -4px);
+}
+
+.mb-stick.is-held .mb-shaft {
+  stroke: var(--mb-held);
+  stroke-width: 9;
+  stroke-dasharray: none;
+}
+
+/* 正解の表示：動かした先は太線 */
+.mb-stick.is-moved .mb-shaft {
+  stroke-width: 10;
+}
+
+/* 空き位置（つまんでいる間だけ）。点線 */
+.mb-slot {
+  stroke: var(--mb-slot);
+  stroke-width: 3;
+  stroke-dasharray: 2 5;
+  stroke-linecap: round;
+}
+
+.mb-slot.is-hint {
+  stroke: var(--mb-hint);
+  stroke-width: 4;
+}
+
+/* 元の位置（正解・答えの表示）。点線 */
+.mb-was {
+  stroke: var(--text);
+  stroke-width: 3;
+  stroke-dasharray: 3 4;
+  stroke-linecap: round;
+  opacity: 0.7;
+}
+
+.mb-arrow {
+  fill: none;
+  stroke: var(--text);
+  stroke-width: 2;
+}
+
+.mb-arrow-head {
+  fill: var(--text);
+}
+
+.mb-arrow-num {
+  fill: var(--text);
+  font-size: 14px;
+  text-anchor: middle;
+}
+
+/* ヒント①：形が変わる記号を破線の枠で囲む */
+.mb-hint-box {
+  fill: none;
+  stroke: var(--mb-hint);
+  stroke-width: 3;
+  stroke-dasharray: 8 4;
+}
+
+/* キーボードの当たり枠。ふだんは見せず、フォーカスのときだけ枠を出す */
+.mb-focus {
+  fill: transparent;
+  stroke: none;
+  outline: none;
+  cursor: pointer;
+}
+
+.mb-focus:focus-visible {
+  stroke: var(--accent);
+  stroke-width: 3;
+}
+
+.mb-bin {
+  flex: 0 0 auto;
+  width: 96px;
+  min-height: 72px;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  gap: 4px;
+  padding: 6px;
+  border: 2px dashed var(--border);
+  border-radius: var(--radius-sm);
+  background: var(--surface);
+  color: var(--text);
+  font: inherit;
+  cursor: pointer;
+}
+
+.mb-bin.is-target {
+  border-color: var(--mb-held);
+}
+
+.mb-bin.is-held {
+  border-style: solid;
+  border-color: var(--mb-held);
+}
+
+.mb-bin-label {
+  font-size: 0.8rem;
+  color: var(--muted);
+}
+
+.mb-bin-svg {
+  width: 60px;
+  height: 24px;
+}
+
+/* 状態の行は2行ぶんを固定（画面の約束1） */
+.mb-status {
+  height: 3em;
+  margin: 8px 0 4px;
+  line-height: 1.5;
+  overflow: hidden;
+}
+
+.mb-ok {
+  color: var(--ok);
+  font-weight: 700;
+}
+
+.mb-ng {
+  color: var(--danger);
+}
+
+.mb-actions {
+  flex-wrap: wrap;
+  gap: 6px;
+}
+
+.mb-actions .btn {
+  min-height: 44px;
+}
+
+/* ルール欄の数字の図 */
+.mb-digits {
+  display: grid;
+  grid-template-columns: repeat(5, 1fr);
+  gap: 8px;
+  max-width: 420px;
+  margin: 8px 0 16px;
+}
+
+.mb-digit {
+  margin: 0;
+  text-align: center;
+  font-size: 0.85rem;
+}
+
+.mb-digit svg {
+  display: block;
+  width: 40px;
+  height: 66px;
+  margin: 0 auto 2px;
+}
+
+.mb-digit-on {
+  stroke: #c08a4a;
+  stroke-width: 7;
+  stroke-linecap: round;
+}
+
+.mb-digit-off {
+  stroke: var(--border);
+  stroke-width: 2;
+  stroke-dasharray: 2 4;
+}
+
+.mb-safety {
+  padding: 8px 12px;
+  border-left: 4px solid var(--warn-border);
+  background: var(--warn-bg);
+}
+
+/* 印刷用の紙は画面では出さない */
+.mb-sheet {
+  display: none;
+}
+
+/* 印刷（A4縦）。迷路の @media print と同じ書き方で、セレクタはマッチ棒専用（mb-sheet）。
+   `@page` は書かない（games の全ページの印刷に効いてしまう）。答えは必ず2枚目 */
+@media print {
+  body:has([data-print='mb-sheet'])
+    *:not(:has([data-print='mb-sheet'])):not([data-print='mb-sheet'], [data-print='mb-sheet'] *) {
+    display: none !important;
+  }
+
+  body:has([data-print='mb-sheet']) {
+    background: #fff;
+  }
+
+  body:has([data-print='mb-sheet']) main,
+  body:has([data-print='mb-sheet']) .card {
+    margin: 0;
+    padding: 0;
+    border: none;
+    border-radius: 0;
+    box-shadow: none;
+    background: none;
+    max-width: none;
+  }
+
+  [data-print='mb-sheet'] {
+    display: block;
+    color: #000;
+  }
+
+  [data-print='mb-sheet'] .mb-page {
+    break-inside: avoid;
+  }
+
+  [data-print='mb-sheet'] .mb-answers {
+    break-before: page;
+  }
+
+  .mb-sheet-head {
+    display: flex;
+    justify-content: space-between;
+    margin: 0 0 3mm;
+    font-size: 11pt;
+  }
+
+  .mb-sheet-title {
+    margin: 0 0 3mm;
+    font-size: 12pt;
+    font-weight: 700;
+    text-align: center;
+  }
+
+  .mb-sheet-grid {
+    display: grid;
+    grid-template-columns: repeat(2, 1fr);
+    gap: 3mm 8mm;
+  }
+
+  .mb-print-item {
+    break-inside: avoid;
+  }
+
+  .mb-print-q {
+    margin: 0 0 1mm;
+    font-size: 10pt;
+  }
+
+  .mb-print-n {
+    display: inline-block;
+    min-width: 6mm;
+    font-weight: 700;
+  }
+
+  .mb-print-svg {
+    display: block;
+    width: 100%;
+    height: 26mm;
+  }
+
+  /* 紙は白地に黒（色に頼らない）。軸は濃い灰、頭は黒 */
+  [data-print='mb-sheet'] .mb-stick .mb-shaft {
+    stroke: #555;
+  }
+
+  [data-print='mb-sheet'] .mb-stick .mb-head,
+  [data-print='mb-sheet'] .mb-stick.mb-fixed .mb-head {
+    fill: #000;
+  }
+
+  [data-print='mb-sheet'] .mb-stick.is-moved .mb-shaft {
+    stroke: #000;
+  }
+
+  [data-print='mb-sheet'] .mb-was,
+  [data-print='mb-sheet'] .mb-arrow {
+    stroke: #000;
+    opacity: 1;
+  }
+
+  [data-print='mb-sheet'] .mb-arrow-head,
+  [data-print='mb-sheet'] .mb-arrow-num {
+    fill: #000;
+  }
+
+  .mb-sheet-note {
+    margin: 3mm 0 0;
+    font-size: 9pt;
+  }
+
+  .mb-sheet-foot {
+    margin: 2mm 0 0;
+    font-size: 9pt;
+    text-align: right;
+    color: #444;
+  }
+}
+
+/* マッチ棒パズルの狭い画面。棒置き場は式の下に回す */
+@media (max-width: 600px) {
+  .mb-game {
+    padding: 10px 8px;
+  }
+
+  .mb-stage.has-bin {
+    flex-direction: column;
+    align-items: stretch;
+    gap: 6px;
+  }
+
+  .mb-stage.has-bin .mb-bin {
+    width: 100%;
+    min-height: 44px;
+    flex-direction: row;
+  }
+
+  .mb-prompt {
+    font-size: 0.95rem;
+  }
+
+  .mb-eq-wrap {
+    height: 116px;
+    padding: 4px;
+  }
+
+  /* 棒置き場を下に回すぶん式を低くして、カードの高さをそろえる */
+  .mb-stage.has-bin .mb-eq-wrap {
+    height: 70px;
+  }
+
+  /* ボタン4つを1行に（高さ 44px は割らない） */
+  .mb-actions {
+    flex-wrap: nowrap;
+    gap: 4px;
+  }
+
+  .mb-actions .btn {
+    flex: 1 1 auto;
+    padding-left: 4px;
+    padding-right: 4px;
+    font-size: 0.88rem;
+    white-space: nowrap;
+  }
+}
+
 /* ---- ゲーム一覧（/games/）のジャンル見出し・目次・列 ----
    仕様: docs/features/games-ichiran-genre.md の B。
    **このブロックだけで閉じる**（スマホ2列が悪かったときに戻せるように）。
