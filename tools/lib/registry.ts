@@ -1234,6 +1234,19 @@ export const tools: ToolDef[] = [
     related: ['csv-json', 'base64', 'text-hikaku'],
   },
   {
+    // 仕様: docs/features/mojibake-fukugen.md（単独で public にしてよい。遅くとも 2027-02-26 まで）
+    slug: 'mojibake',
+    // 絆創膏の絵（化けた文字を直す）。Bandaids はほかで使っていない
+    icon: 'Bandaids',
+    name: '文字化け 復元',
+    description:
+      '「縺」「繧」で始まる化けや「ã‚」の化けを貼るだけで、元の日本語の候補を出します。なぜ化けたかを1文で示し、戻せない化けはその理由も表示。EUC-JP・二重の化けにも対応。データはブラウザの外に送りません。',
+    category: '計算・変換',
+    stage: 'wip',
+    updatedAt: '2026-12-09',
+    related: ['csv-json', 'url-decode', 'base64'],
+  },
+  {
     // 仕様: docs/features/csv-json-henkan.md（json-seikei と同じリリースで public。遅くとも 2027-02-26 まで）
     slug: 'csv-json',
     // 表計算ファイルの絵。FileCsv はほかで使っていない
@@ -1244,7 +1257,7 @@ export const tools: ToolDef[] = [
     category: '計算・変換',
     stage: 'wip',
     updatedAt: '2026-12-08',
-    related: ['json-seikei', 'text-hikaku', 'base64'],
+    related: ['json-seikei', 'text-hikaku', 'base64', 'mojibake'],
   },
   {
     // 仕様: docs/features/jisa-keisan.md（年末年始の海外旅行 12/20〜1/7 の前に public が目標）
@@ -1401,6 +1414,7 @@ export const tools: ToolDef[] = [
     category: '計算・変換',
     stage: 'wip',
     updatedAt: '2026-11-07',
+    related: ['mojibake', 'base64', 'csv-json'],
   },
   {
     // 仕様: docs/features/base64-henkan.md
@@ -1412,6 +1426,7 @@ export const tools: ToolDef[] = [
     category: '計算・変換',
     stage: 'wip',
     updatedAt: '2026-11-12',
+    related: ['mojibake', 'url-decode', 'csv-json'],
   },
   {
     // 仕様: docs/features/jwt-decode.md

@@ -427,7 +427,7 @@ describe('9. 純関数・registry', () => {
     const t = tools.find((x) => x.slug === 'csv-json')!;
     expect(t.stage).toBe('wip');
     expect(t.category).toBe('計算・変換');
-    expect(t.related).toEqual(['json-seikei', 'text-hikaku', 'base64']);
+    expect(t.related).toEqual(['json-seikei', 'text-hikaku', 'base64', 'mojibake']);
     expect(tools.find((x) => x.slug === 'json-seikei')!.related).toContain('csv-json');
   });
 });
