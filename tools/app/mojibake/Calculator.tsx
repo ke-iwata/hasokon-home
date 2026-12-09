@@ -5,7 +5,6 @@ import {
   MAX_INPUT_CHARS,
   MOJIBAKE_CHARSETS,
   MOJIBAKE_LABELS,
-  MOJIBAKE_TRACK,
   SAMPLE_INPUT,
   explain,
   lostNote,
@@ -125,6 +124,8 @@ export default function Calculator() {
   const [from, setFrom] = useState<MojibakeCharset>('utf-8');
   const [via, setVia] = useState<MojibakeCharset>('shift_jis');
   const [stages, setStages] = useState<1 | 2>(1);
+  /** 手動モードは開いているときだけ計算する（閉じているのに全文をもう一度戻さない） */
+  const [manualOpen, setManualOpen] = useState(false);
   const deferred = useDeferredValue(input);
   const result = useMemo(() => restoreMojibake(deferred), [deferred]);
 
@@ -138,10 +139,11 @@ export default function Calculator() {
   }, [deferred, result]);
 
   const manual = useMemo(() => {
+    if (!manualOpen) return { kind: 'closed' as const };
     if (from === via) return { kind: 'same' as const };
     const r = restoreWith(truncateInput(deferred).text, from, via, stages);
     return r ? { kind: 'ok' as const, r } : { kind: 'unencodable' as const };
-  }, [deferred, from, via, stages]);
+  }, [deferred, from, via, stages, manualOpen]);
 
   const onCopy = async (value: string, id: string) => {
     try {
@@ -216,7 +218,7 @@ export default function Calculator() {
         {result.kind === 'not-found' && <p className="note">{result.message}</p>}
       </div>
 
-      <details style={{ marginTop: 16 }}>
+      <details style={{ marginTop: 16 }} onToggle={(e) => setManualOpen(e.currentTarget.open)}>
         <summary style={{ cursor: 'pointer', fontWeight: 600, minHeight: 44, display: 'flex', alignItems: 'center' }}>手動で試す（文字コードがわかっているとき）</summary>
         <div style={{ display: 'grid', gap: 8, gridTemplateColumns: 'repeat(auto-fit, minmax(12em, 1fr))', marginTop: 8 }}>
           <CharsetSelect label="元の書き方" value={from} onChange={setFrom} />
@@ -236,7 +238,7 @@ export default function Calculator() {
             <p className="hint">{explain(from, via, stages).join(' ')}</p>
             {lostNote(manual.r.lostCount) && <p className="hint">{lostNote(manual.r.lostCount)}</p>}
             <ResultBox
-              title={`手動の結果（${MOJIBAKE_TRACK[from]} → ${MOJIBAKE_TRACK[via]}）`}
+              title="手動の結果"
               text={manual.r.text}
               segments={manual.r.segments}
               id="manual"

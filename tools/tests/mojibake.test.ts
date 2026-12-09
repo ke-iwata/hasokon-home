@@ -164,7 +164,7 @@ describe('戻せないもの・化けていないもの（受け入れ条件 5�
     expect(r).toEqual({ kind: 'unrecoverable', message: UNRECOVERABLE_MESSAGE, truncated: false });
   });
 
-  test.each(['今日はいい天気ですね。', '東京・大阪・名古屋', 'お世話になっております。山田です。', 'hello world', '123-4567'])('化けていない「%s」は候補 0 件', (s) => {
+  test.each(['今日はいい天気ですね。', '東京・大阪・名古屋', 'お世話になっております。山田です。', 'hello world', '123-4567', 'Café crème à la française, naïve résumé', 'Ich möchte Grüße schicken'])('化けていない「%s」は候補 0 件', (s) => {
     const r = restoreMojibake(s);
     expect(r.kind).toBe('not-found');
     if (r.kind === 'not-found') expect(r.message).toBe(NOT_FOUND_MESSAGE);
@@ -271,6 +271,28 @@ describe('入力の上限・純関数（受け入れ条件 9・10）', () => {
     expect(r.truncated).toBe(true);
     expect(top(r).total).toBeLessThanOrEqual(MAX_INPUT_CHARS);
     expect(restoreMojibake(SAMPLE_INPUT).truncated).toBe(false);
+  });
+
+  test('上限ちょうどの入力でもメインスレッドを止めない（先頭で組み合わせを絞ってから全文を戻す）', () => {
+    const para = 'お世話になっております。本日の会議の資料を送ります。ご確認ください。';
+    const garbled = Array.from(u8As('windows-1252', para.repeat(4000))).slice(0, MAX_INPUT_CHARS).join('');
+    const normal = para.repeat(4000).slice(0, MAX_INPUT_CHARS);
+    restoreMojibake(SAMPLE_INPUT); // 表を作る分（初回だけ）を外す
+    for (const s of [garbled, normal]) {
+      const t = performance.now();
+      restoreMojibake(s);
+      // 手元で 50〜130ms。CI のばらつきを見込んだ緩い閾値
+      expect(performance.now() - t).toBeLessThan(1500);
+    }
+    expect(top(restoreMojibake(garbled)).text.startsWith(para)).toBe(true);
+    expect(restoreMojibake(normal).kind).toBe('not-found');
+  });
+
+  test('長い入力でも、先頭で絞った組み合わせが全文の結果と同じ1位になる', () => {
+    const s = 'ありがとう。'.repeat(1000);
+    const c = top(restoreMojibake(u8As('windows-1252', s)));
+    expect(c.text).toBe(s);
+    expect(c.track).toBe('utf8-cp1252');
   });
 
   test('lib/mojibake.ts・lib/charset-encode.ts は fetch・DOM に依存しない', () => {

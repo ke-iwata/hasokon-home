@@ -57,6 +57,12 @@ export const MAX_LOST_RATIO = 0.3;
 /** 候補に残す日本語らしさの下限（ASCII だけの文が 1、ひらがな・第1水準の漢字だけの文が 2） */
 export const MIN_SCORE = 1;
 
+/** 長い入力で、組み合わせを絞るために先に試す先頭の文字数 */
+export const SAMPLE_CHARS = 2_000;
+
+/** 先頭で残った組み合わせのうち、全文で試す数 */
+export const MAX_SAMPLE_PAIRS = 6;
+
 /** 出す候補の数 */
 export const MAX_CANDIDATES = 3;
 
@@ -518,29 +524,59 @@ function looksLost(text: string): boolean {
 export function restoreMojibake(input: string): MojibakeResult {
   if (input.trim() === '') return { kind: 'empty', truncated: false };
   const { text, truncated } = truncateInput(input);
-  const base = japaneseScore(text.replaceAll(REPLACEMENT, ''));
-  const good: Candidate[] = [];
+  const all: Pair[] = [];
   for (const stages of [1, 2] as const) {
     for (const from of MOJIBAKE_CHARSETS) {
-      for (const via of MOJIBAKE_CHARSETS) {
-        if (from === via) continue;
-        const c = tryPair(text, from, via, stages);
-        if (!c || c.text === text) continue;
-        if (c.lostCount === c.total) continue;
-        if (c.lostCount / c.total > MAX_LOST_RATIO) continue;
-        // 2段で文字が失われた候補は、Shift_JIS と EUC-JP の取り違えで第1水準の漢字が並ぶ誤検出が多いので出さない
-        // （手動モードでは出せる）
-        if (stages === 2 && c.lostCount > 0) continue;
-        const score = keptScore(c);
-        if (score <= base || score < MIN_SCORE) continue;
-        good.push(c);
-      }
+      for (const via of MOJIBAKE_CHARSETS) if (from !== via) all.push({ from, via, stages });
     }
   }
-  good.sort((x, y) => y.rank - x.rank);
+  // 長い入力は、先頭の一部で全ての組み合わせを試して絞り、残った組み合わせだけで全文を戻す
+  // （10 万文字で 40 通りを全文で試すと数秒止まるため。仕様「脆弱性の観点」）
+  const chars = text.length > SAMPLE_CHARS ? Array.from(text) : null;
+  let pairs = all;
+  if (chars && chars.length > SAMPLE_CHARS) {
+    const head = chars.slice(0, SAMPLE_CHARS).join('');
+    pairs = evaluate(head, all).slice(0, MAX_SAMPLE_PAIRS);
+  }
+  const good = pairs.length > 0 ? evaluate(text, pairs) : [];
   const seen = new Set<string>();
   const candidates = good.filter((c) => (seen.has(c.text) ? false : (seen.add(c.text), true))).slice(0, MAX_CANDIDATES);
   if (candidates.length > 0) return { kind: 'restored', candidates, truncated };
   if (looksLost(text)) return { kind: 'unrecoverable', message: UNRECOVERABLE_MESSAGE, truncated };
   return { kind: 'not-found', message: NOT_FOUND_MESSAGE, truncated };
+}
+
+interface Pair {
+  from: MojibakeCharset;
+  via: MojibakeCharset;
+  stages: 1 | 2;
+}
+
+/** 漢字・かな・全角の文字が1つも無い（欧文だけの）文字列か */
+function latinOnly(text: string): boolean {
+  return !/[\u3000-\u9fff\uf900-\ufaff\uff00-\uffef]/.test(text);
+}
+
+const KANA = /[\u3041-\u30ff\uff66-\uff9d]/;
+
+/** 組み合わせを試し、候補に残るものを点の高い順に返す */
+function evaluate(text: string, pairs: readonly Pair[]): Candidate[] {
+  const base = japaneseScore(text.replaceAll(REPLACEMENT, ''));
+  const latin = latinOnly(text);
+  const good: Candidate[] = [];
+  for (const { from, via, stages } of pairs) {
+    const c = tryPair(text, from, via, stages);
+    if (!c || c.text === text) continue;
+    if (c.lostCount === c.total) continue;
+    if (c.lostCount / c.total > MAX_LOST_RATIO) continue;
+    // 2段で文字が失われた候補は、Shift_JIS と EUC-JP の取り違えで第1水準の漢字が並ぶ誤検出が多いので出さない
+    // （手動モードでは出せる）
+    if (stages === 2 && c.lostCount > 0) continue;
+    // 欧文だけの入力（Café など）を漢字の列に「直さない」。欧文から戻すのは、かなが出てくるときだけ
+    if (latin && !KANA.test(c.text)) continue;
+    const score = keptScore(c);
+    if (score <= base || score < MIN_SCORE) continue;
+    good.push(c);
+  }
+  return good.sort((x, y) => y.rank - x.rank);
 }

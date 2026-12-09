@@ -180,4 +180,7 @@ CSV⇔JSON が main に実装済み（`shiftJisTable()` がある）前提で見
 - **半角カナの多い文**は日本語らしさの点が下がる（半角カナは −2）ので、自動の候補に出ないことがある（`①髙㈱ﾊﾝｶｸの株式会社` の UTF-8→Windows-1252）。往復は `restoreWith()` で確かめている
 - **計測**：`tool_use` の action に `restore-utf8-sjis`（2段は `restore-x2-utf8-sjis`）・`unrecoverable`・`not-found`・`copy` を送る。サンプルのままのときは送らない。入力・結果は送らない
 - 関連ツール：`mojibake` → `csv-json`・`url-decode`・`base64`。逆向きに `csv-json`・`url-decode`・`base64` の `related` にも足した（`url-decode`・`base64` は3本以上の約束があるので `csv-json` も一緒に足した）
+- **長い入力（#608 のレビュー必須1への対応）**：上限いっぱいの 10 万文字で 40 通りを全文で試すと Node で約 2.8 秒、Chromium で約 7.7 秒止まった。**2,000 文字を超える入力は、先頭 2,000 文字で全ての組み合わせを試して上位 6 つに絞り、その組み合わせだけで全文を戻す**ようにした（`SAMPLE_CHARS`・`MAX_SAMPLE_PAIRS`）。実測は Node で 10 万文字の化け 50〜130ms、化けていない日本語 9.9 万文字 40ms。Chromium で 10 万文字を貼って結果が出るまで約 1 秒（手動モードを開いた状態。描画を含む）。上限は 10 万文字のまま。手動モードの計算は `<details>` を開いているときだけにした。`tests/mojibake.test.ts` に上限ちょうどの入力で 1.5 秒を超えないテストがある
+- **欧文を「直さない」**：漢字・かな・全角の文字が1つも無い入力（`Café crème` など）は、候補にかなが出てくるときだけ戻す（`ã“ã‚“` → こんにちは は通り、`Café` → `Caf辿` は出さない）
+- FAQ「Excel で CSV が文字化けするのは？」はツール名を出さず、案内は FAQ の下に `PublicToolLink` で出す（FAQ は JSON-LD に入るので、公開前の `csv-json` の名前を隠せないため。ページから `isPublicTool` を直に呼ぶのは `stage.test.ts` が禁じている）
 - アイコンは `Bandaids`（ほかで使っていない）。カードの絵（ToolPreview・ToolArt）と `home/index.html` のカードは `public` にするPRで描く

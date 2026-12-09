@@ -51,7 +51,9 @@ const faq = [
   },
   {
     q: 'Excel で CSV が文字化けするのは？',
-    a: 'UTF-8 の CSV を、Excel が Shift_JIS だと思って開いたときに起きます。BOM 付きの UTF-8 で保存し直すか、Shift_JIS で書き出すと化けません。CSV ⇔ JSON 変換は、どちらの文字コードの CSV も読み、Excel で化けない形で書き出せます。',
+    // ツール名は出さない（FAQ は JSON-LD にも入り、公開前の csv-json を PublicToolLink で隠せないため）。
+    // 案内はこの FAQ の下に PublicToolLink で出す
+    a: 'UTF-8 の CSV を、Excel が Shift_JIS だと思って開いたときに起きます。BOM 付きの UTF-8 で保存し直すか、Shift_JIS で書き出すと化けません。',
   },
   {
     q: 'ZIP を開いたらファイル名が化けた',
@@ -157,6 +159,13 @@ export default function Page() {
         <div key={f.q}>
           <h3>{f.q}</h3>
           <p>{f.a}</p>
+          {f.q.startsWith('Excel') && (
+            <PublicToolLink slug="csv-json">
+              <p>
+                <ToolLink slug="csv-json">CSV ⇔ JSON 変換</ToolLink> は、どちらの文字コードの CSV も読み、Excel で化けない形で書き出せます。
+              </p>
+            </PublicToolLink>
+          )}
         </div>
       ))}
 
