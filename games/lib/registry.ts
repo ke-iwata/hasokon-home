@@ -850,6 +850,22 @@ export const games: GameDef[] = [
     updatedAt: '2026-12-06',
   },
   {
+    // タングラムは19世紀から広まった七巧板で、型そのものは誰のものでもない。お題は自前
+    // （lib/tangram-puzzles.ts。docs/features/game-tangram.md）。
+    // **「タングラム」「TANGRAM」の J-PlatPat 確認（第9類・第28類・第41類）は `public` の前に運営者が済ませる**
+    // （使えない区分なら表示名を「シルエットパズル（タングラム型）」にする）。
+    // 2027-01-07（冬休みの終わり）までに `public` が理想。公開するPRでカードの絵とホームのカードを足す
+    slug: 'tangram',
+    icon: 'Tangram',
+    name: 'タングラム',
+    description:
+      '7まいの板を回して・裏返して、影の形にぴったり並べる図形パズル。ようじ〜むずかしいの4段、今日の1問、お題と型紙をA4に印刷できます。',
+    keywords: ['ようじ', 'かんたん', 'ふつう', 'むずかしい', '今日の1問', 'ヒント', '印刷', '型紙'],
+    genre: 'puzzle',
+    stage: 'wip',
+    updatedAt: '2026-12-08',
+  },
+  {
     slug: 'breakout',
     icon: 'Racquet',
     name: 'ブロック崩し',
