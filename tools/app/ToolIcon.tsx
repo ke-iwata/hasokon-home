@@ -3,6 +3,7 @@ import {
   ArrowLineUpIcon,
   ArticleIcon,
   BabyIcon,
+  BandaidsIcon,
   BasketIcon,
   BabyCarriageIcon,
   BedIcon,
@@ -234,6 +235,7 @@ const ICONS: Record<string, PhosphorIcon> = {
   UsersThree: UsersThreeIcon,
   Wall: WallIcon,
   Wallet: WalletIcon,
+  Bandaids: BandaidsIcon,
 };
 
 export default function ToolIcon({ name, size = 22 }: { name: string; size?: number }) {
