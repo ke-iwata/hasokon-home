@@ -866,6 +866,22 @@ export const games: GameDef[] = [
     updatedAt: '2026-12-08',
   },
   {
+    // 日本地図パズル（都道府県）。地図は国土地理院「地球地図日本」を自前の生成器
+    // （scripts/gen-nihon-chizu.mjs）で簡略化したもの（docs/features/game-nihon-chizu-puzzle.md）。
+    // **`public` の前に運営者が済ませること**：J-PlatPat で「日本地図パズル」（第9類・第28類・第41類）の確認、
+    // 印刷物の配布（迷路の案 a / b）と子ども向けと広告の方針の確認。測量法の承認が要らない根拠は games/docs/DECISIONS.md。
+    // 2027-01-07（冬休みの終わり）までに `public` が理想、だめなら 2027-03。公開するPRでカードの絵とホームのカードを足す
+    slug: 'nihon-chizu',
+    icon: 'NihonChizu',
+    name: '日本地図パズル',
+    description:
+      '47都道府県のピースを地図にはめて覚えるパズル。地方ごとの7面と全国、どこ？クイズ、県庁所在地クイズ、今日の1問、A4の白地図の印刷つき。',
+    keywords: ['47都道府県', '地方ごと', '全国', 'どこ？クイズ', '県庁所在地', '今日の1問', '白地図', '印刷'],
+    genre: 'puzzle',
+    stage: 'wip',
+    updatedAt: '2026-12-10',
+  },
+  {
     slug: 'breakout',
     icon: 'Racquet',
     name: 'ブロック崩し',
