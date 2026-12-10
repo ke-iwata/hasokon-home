@@ -7,11 +7,12 @@
  * - CSV の読み方は RFC 4180（`"` 囲み・`""`・セル内の改行）に従い、壊れた行は行番号で返す
  * - 文字コードの判別は lib/charset-guess.ts（URL デコード・Base64 と共有）
  * - JSON の構文エラーは lib/json-seikei.ts の `checkJson` と同じ言い回し
- * - Shift_JIS への符号化は、ブラウザ標準の `TextDecoder('shift_jis')` を一度だけ総なめにして
+ * - Shift_JIS への符号化は（lib/charset-encode.ts の shiftJisTable()）、ブラウザ標準の `TextDecoder('shift_jis')` を一度だけ総なめにして
  *   逆引きの表を作る（変換表のデータをバンドルに持たない。WHATWG Encoding Standard の
  *   Shift_JIS encoder と同じく、0xED・0xEE 行（NEC 選定 IBM 拡張）は符号化に使わない）
  */
 
+import { shiftJisTable } from '@/lib/charset-encode';
 import { guessCharsetOfBytes, type Charset } from '@/lib/charset-guess';
 import { checkJson, MAX_INPUT_BYTES as JSON_CHECK_MAX_BYTES, type JsonNode } from '@/lib/json-seikei';
 
@@ -821,37 +822,7 @@ export function jsonToCsv(text: string, options: CsvWriteOptions): JsonToCsvResu
 // 文字列 → バイト列（出力の文字コード）
 // ---------------------------------------------------------------------------
 
-let sjisTable: Map<number, number> | null = null;
-
-/**
- * Shift_JIS（Windows-31J）の逆引きの表。`TextDecoder('shift_jis')` で全ての2バイトを一度読んで作る。
- * WHATWG の encoder と同じく 0xED・0xEE 行（NEC 選定 IBM 拡張。同じ字が 0xFA〜0xFC にある）は使わず、
- * 同じ字が2か所にあるときは先に現れたほう（NEC 特殊文字の ≒ など）を使う
- */
-function shiftJisTable(): Map<number, number> {
-  if (sjisTable) return sjisTable;
-  const map = new Map<number, number>();
-  const d = new TextDecoder('shift_jis', { fatal: false });
-  for (let lead = 0x81; lead <= 0xfc; lead++) {
-    if (lead >= 0xa0 && lead <= 0xdf) continue;
-    if (lead === 0xed || lead === 0xee) continue;
-    for (let trail = 0x40; trail <= 0xfc; trail++) {
-      if (trail === 0x7f) continue;
-      const ch = d.decode(Uint8Array.of(lead, trail));
-      if (ch.length !== 1 || ch === '�') continue;
-      const cp = ch.charCodeAt(0);
-      // 私用領域（0xF040〜の外字）は書き出さない
-      if (cp >= 0xe000 && cp <= 0xf8ff) continue;
-      if (!map.has(cp)) map.set(cp, (lead << 8) | trail);
-    }
-  }
-  // WHATWG の encoder が足している対応（¥→5C・‾→7E・−→817C）
-  map.set(0xa5, 0x5c);
-  map.set(0x203e, 0x7e);
-  map.set(0x2212, 0x817c);
-  sjisTable = map;
-  return map;
-}
+// Shift_JIS の逆引きの表は lib/charset-encode.ts（文字化け 復元と共有）。寄せ方は output
 
 export type EncodeResult =
   | { ok: true; bytes: Uint8Array }
