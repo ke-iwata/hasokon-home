@@ -162,6 +162,7 @@ export default function Game() {
   const startPuzzle = useCallback(
     (s: Stage) => {
       setPuzzle(newPuzzle(s, rand));
+      setQuiz({ where: [], capital: [], index: 0, right: 0, answered: null });
       setView(stageView(s));
       setSelected(null);
       setMessage(null);
@@ -290,8 +291,7 @@ export default function Game() {
 
   const answer = useCallback(
     (code: number) => {
-      if (quiz.answered) return;
-      const total = inWhere ? quiz.where.length : quiz.capital.length;
+      if (quiz.answered || done) return;
       const q = inWhere ? quiz.where[quiz.index] : quiz.capital[quiz.index]?.code;
       if (q === undefined) return;
       if (quiz.index === 0) {
@@ -302,12 +302,11 @@ export default function Game() {
       setBubble(null);
       setFlash(ok ? null : q);
       const right = quiz.right + (ok ? 1 : 0);
+      // 最後の問題の終了処理も、次へ進むのと同じ effect が張る（ここで素の setTimeout を張ると、
+      // 直後に「はじめから」やモード切替をしても取り消されず、新しいクイズに「おわり！」が被さる）
       setQuiz({ ...quiz, right, answered: { answer: code, ok } });
-      if (quiz.index + 1 >= total) {
-        window.setTimeout(() => finishQuiz(right, total), ok ? 500 : 1300);
-      }
     },
-    [quiz, inWhere, watch, records, mode, whereCount, capitalMode, finishQuiz],
+    [quiz, done, inWhere, watch, records, mode, whereCount, capitalMode],
   );
 
   const nextQuestion = useCallback(() => {
@@ -320,14 +319,25 @@ export default function Game() {
     });
   }, []);
 
-  // 答えたら少し待って次へ（間違いは正しい県を光らせてから）
+  // finishQuiz は記録が変わるたびに作り直されるので、タイマーは ref 越しに呼ぶ（張り直しで遅れないように）
+  const finishRef = useRef(finishQuiz);
   useEffect(() => {
-    if (!quiz.answered) return;
+    finishRef.current = finishQuiz;
+  }, [finishQuiz]);
+
+  // 答えたら少し待って次へ（間違いは正しい県を光らせてから）。最後の問題なら終了処理。
+  // **どちらのタイマーもクリーンアップで消す**：「はじめから」・モード切替で quiz が作り直されると取り消される
+  useEffect(() => {
+    if (!quiz.answered || inPuzzle) return;
     const total = inWhere ? quiz.where.length : quiz.capital.length;
-    if (quiz.index + 1 >= total) return;
-    const t = window.setTimeout(nextQuestion, quiz.answered.ok ? 500 : 1300);
+    const last = quiz.index + 1 >= total;
+    const right = quiz.right;
+    const t = window.setTimeout(
+      () => (last ? finishRef.current(right, total) : nextQuestion()),
+      quiz.answered.ok ? 500 : 1300,
+    );
     return () => window.clearTimeout(t);
-  }, [quiz.answered, quiz.index, quiz.where.length, quiz.capital.length, inWhere, nextQuestion]);
+  }, [quiz.answered, quiz.index, quiz.right, quiz.where.length, quiz.capital.length, inWhere, inPuzzle, nextQuestion]);
 
   // --------------------------------------------------------------- 地図の入力
 
