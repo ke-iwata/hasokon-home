@@ -94,6 +94,23 @@
   --tg-mono: #c9bfb2;
   --tg-shadow: #4a4542;
   --tg-line: #d9d3cc;
+
+  /* 日本地図パズル：地方ごとの色（7地方）・まだ置いていない県・面の外の県・光らせる県 */
+  --nc-r0: #e8a39a;
+  --nc-r1: #9cc0e6;
+  --nc-r2: #a8d5a2;
+  --nc-r3: #f2c879;
+  --nc-r4: #c9a7dd;
+  --nc-r5: #8fd0c8;
+  --nc-r6: #f0b3c8;
+  --nc-blank: #f3f1ed;
+  --nc-context: #e5e2dd;
+  --nc-placed: #c9bfb2;
+  --nc-flash: #f59e0b;
+  --nc-right: #4ade80;
+  --nc-line: #6f6a65;
+  --nc-sea: #eef5fa;
+  --nc-piece: #8a7f73;
   /* カードの絵の地色。ゲームは1分類なので1色。home のトップでも同じ色で並ぶので、
      「この色のタイルはゲーム」と覚えてもらえる。仕様は docs/features/card-illustrations.md */
   --cat-play: #be123c;
@@ -151,6 +168,22 @@
     --tg-mono: #8a7f73;
     --tg-shadow: #0f0d0c;
     --tg-line: #57504b;
+
+    --nc-r0: #b5655b;
+    --nc-r1: #5d82ad;
+    --nc-r2: #5f9a5a;
+    --nc-r3: #b98d3a;
+    --nc-r4: #8e6aa6;
+    --nc-r5: #4f958d;
+    --nc-r6: #b0607c;
+    --nc-blank: #3a3532;
+    --nc-context: #2a2624;
+    --nc-placed: #6b625a;
+    --nc-flash: #f59e0b;
+    --nc-right: #16a34a;
+    --nc-line: #a8a29c;
+    --nc-sea: #1d2328;
+    --nc-piece: #c9bfb2;
 
     --cell-closed: #3f3a36;
     --cell-closed-hi: #524b46;
@@ -13169,6 +13202,471 @@ button.hf-card {
   }
 }
 
+/* ==========================================================================
+   日本地図パズル（docs/features/game-nihon-chizu-puzzle.md）
+   PC：左に地図・右にピースの棚（縦の格子）。スマホ：上から 見出し1行／地図 約420px／棚 96px（1行の横スクロール）
+   ========================================================================== */
+.nc-game {
+  --nc-map-h: min(640px, max(300px, calc(100dvh - 270px)));
+}
+
+.nc-modes {
+  display: flex;
+  flex-wrap: wrap;
+}
+
+.nc-modes button {
+  flex: 1 1 auto;
+  min-height: 44px;
+}
+
+.nc-options {
+  display: flex;
+  align-items: center;
+  gap: 8px 12px;
+  flex-wrap: wrap;
+  margin-top: 8px;
+}
+
+.nc-options .seg button {
+  min-height: 44px;
+}
+
+.nc-select {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  font-size: 0.9rem;
+  color: var(--muted);
+}
+
+.nc-select select {
+  min-height: 44px;
+  font-size: 1rem;
+  padding: 0 8px;
+  border: 1px solid var(--border);
+  border-radius: var(--radius-sm);
+  background: var(--surface);
+  color: var(--text);
+}
+
+.nc-daily-note {
+  font-size: 0.85rem;
+  color: var(--muted);
+}
+
+.nc-buttons {
+  margin-left: auto;
+  display: inline-flex;
+  gap: 8px;
+}
+
+.nc-buttons .btn {
+  min-height: 44px;
+  white-space: nowrap;
+}
+
+.nc-status {
+  flex-wrap: nowrap;
+  height: 1.5rem;
+  line-height: 1.5rem;
+  overflow: hidden;
+  margin: 8px 0 4px;
+}
+
+.nc-title {
+  color: var(--text);
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+
+.nc-count,
+.nc-time {
+  white-space: nowrap;
+  font-variant-numeric: tabular-nums;
+}
+
+/* 問題・結果の行。ふりがなが乗るので 2.4rem で固定（出し入れしない） */
+.nc-prompt {
+  height: 2.4rem;
+  line-height: 2.4rem;
+  overflow: hidden;
+  white-space: nowrap;
+  text-overflow: ellipsis;
+  font-size: 0.95rem;
+}
+
+.nc-prompt ruby rt {
+  font-size: 0.6em;
+  line-height: 1;
+}
+
+.nc-ok {
+  color: var(--ok);
+  font-weight: 700;
+}
+
+.nc-ng {
+  color: var(--danger);
+  font-weight: 700;
+}
+
+.nc-play {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) 236px;
+  gap: 10px;
+  align-items: start;
+}
+
+.nc-map {
+  position: relative;
+  height: var(--nc-map-h);
+  background: var(--nc-sea);
+  border: 1px solid var(--border);
+  border-radius: var(--radius-sm);
+  overflow: hidden;
+}
+
+.nc-svg {
+  display: block;
+  width: 100%;
+  height: 100%;
+  touch-action: none;
+  user-select: none;
+  -webkit-user-select: none;
+  cursor: crosshair;
+}
+
+.nc-pref path {
+  stroke: var(--nc-line);
+  stroke-width: 0.8;
+  stroke-linejoin: round;
+  vector-effect: non-scaling-stroke;
+}
+
+.nc-pref.nc-ctx path {
+  stroke-opacity: 0.45;
+}
+
+.nc-inset {
+  fill: none;
+  stroke: var(--nc-line);
+  stroke-width: 1;
+  stroke-dasharray: 4 3;
+  vector-effect: non-scaling-stroke;
+}
+
+.nc-reset {
+  position: absolute;
+  right: 6px;
+  bottom: 6px;
+  min-height: 44px;
+}
+
+.nc-bubble {
+  position: absolute;
+  z-index: 3;
+  display: flex;
+  gap: 4px;
+  padding: 4px;
+  background: var(--surface);
+  border: 2px solid var(--brand);
+  border-radius: var(--radius-sm);
+  box-shadow: 0 4px 12px rgb(0 0 0 / 0.2);
+}
+
+.nc-bubble-btn {
+  width: 60px;
+  height: 60px;
+  padding: 4px;
+  border: 1px solid var(--border);
+  border-radius: 6px;
+  background: var(--surface-2);
+  cursor: pointer;
+}
+
+.nc-bubble-btn svg,
+.nc-piece svg {
+  width: 100%;
+  height: 100%;
+  display: block;
+}
+
+.nc-bubble-btn path,
+.nc-piece path,
+.nc-ghost path {
+  fill: var(--nc-piece);
+  stroke: var(--surface);
+  stroke-width: 0.5;
+  vector-effect: non-scaling-stroke;
+}
+
+.nc-bubble-x {
+  width: 44px;
+  min-height: 44px;
+  border: none;
+  background: none;
+  color: var(--muted);
+  font-size: 1.2rem;
+  cursor: pointer;
+}
+
+/* PC：棚は縦の格子でスクロール。残り数は棚の上 */
+.nc-shelf {
+  height: var(--nc-map-h);
+  display: flex;
+  flex-direction: column;
+  border: 1px solid var(--border);
+  border-radius: var(--radius-sm);
+  background: var(--surface-2);
+  overflow: hidden;
+}
+
+.nc-shelf-count {
+  flex: 0 0 auto;
+  padding: 4px 8px;
+  font-size: 0.85rem;
+  color: var(--muted);
+  font-variant-numeric: tabular-nums;
+}
+
+.nc-shelf-count br {
+  display: none;
+}
+
+.nc-shelf-list {
+  flex: 1 1 auto;
+  overflow-y: auto;
+  display: grid;
+  grid-template-columns: repeat(3, 72px);
+  grid-auto-rows: 72px;
+  gap: 6px;
+  align-content: start;
+  padding: 4px;
+}
+
+.nc-piece {
+  width: 72px;
+  height: 72px;
+  padding: 6px;
+  border: 1px solid var(--border);
+  border-radius: 6px;
+  background: var(--surface);
+  cursor: grab;
+  touch-action: none;
+}
+
+.nc-piece.is-selected {
+  border: 3px solid var(--brand);
+  padding: 4px;
+}
+
+.nc-piece.is-dragging {
+  opacity: 0.35;
+}
+
+.nc-ghost {
+  position: fixed;
+  z-index: 20;
+  pointer-events: none;
+  opacity: 0.85;
+  overflow: visible;
+}
+
+.nc-ghost path {
+  fill: var(--brand);
+}
+
+.nc-choices {
+  display: grid;
+  grid-template-columns: 1fr;
+  gap: 8px;
+  align-content: start;
+  height: var(--nc-map-h);
+}
+
+.nc-choice {
+  min-height: 52px;
+  font-size: 1.05rem;
+}
+
+.nc-choice.is-right {
+  background: var(--nc-right);
+  color: #000;
+}
+
+.nc-choice.is-wrong {
+  outline: 3px solid var(--danger);
+}
+
+.nc-source {
+  font-size: 0.85rem;
+  color: var(--muted);
+}
+
+.nc-sheet {
+  display: none;
+}
+
+/* 印刷（A4縦）。迷路の @media print と同じ書き方で、セレクタは日本地図専用（nc-sheet）。
+   `@page` は書かない（games の全ページの印刷に効いてしまう）。答えの表は必ず2枚目 */
+@media print {
+  body:has([data-print='nc-sheet'])
+    *:not(:has([data-print='nc-sheet'])):not([data-print='nc-sheet'], [data-print='nc-sheet'] *) {
+    display: none !important;
+  }
+
+  body:has([data-print='nc-sheet']) {
+    background: #fff;
+  }
+
+  body:has([data-print='nc-sheet']) main,
+  body:has([data-print='nc-sheet']) .card {
+    margin: 0;
+    padding: 0;
+    border: none;
+    border-radius: 0;
+    box-shadow: none;
+    background: none;
+    max-width: none;
+  }
+
+  [data-print='nc-sheet'] {
+    display: block;
+    color: #000;
+  }
+
+  [data-print='nc-sheet'] .nc-page {
+    break-inside: avoid;
+  }
+
+  [data-print='nc-sheet'] .nc-answers {
+    break-before: page;
+  }
+
+  [data-print='nc-sheet'] h2 {
+    font-size: 14pt;
+    margin: 0 0 4mm;
+  }
+
+  [data-print='nc-sheet'] .nc-print-map {
+    display: block;
+    width: 170mm;
+    height: 205mm;
+  }
+
+  [data-print='nc-sheet'] .nc-print-name,
+  [data-print='nc-sheet'] .nc-print-src {
+    font-size: 9pt;
+    margin: 2mm 0;
+  }
+
+  [data-print='nc-sheet'] .nc-print-tables {
+    display: flex;
+    gap: 8mm;
+    align-items: flex-start;
+  }
+
+  [data-print='nc-sheet'] table {
+    border-collapse: collapse;
+    font-size: 10pt;
+  }
+
+  [data-print='nc-sheet'] td {
+    border: 1px solid #000;
+    padding: 0.6mm 3mm;
+  }
+}
+
+/* スマホ（375×667）：上：見出しと残り数／中：地図（幅いっぱい・約420px）／下：棚（96px・1行の横スクロール） */
+@media (max-width: 600px) {
+  .nc-game {
+    --nc-map-h: min(420px, max(260px, calc(100dvh - 300px)));
+  }
+
+  .nc-modes button {
+    padding: 8px 6px;
+    font-size: 0.85rem;
+  }
+
+  /* 面の選択と2つのボタンを1行に収める（2行にすると地図が画面の外へ出る） */
+  .nc-options {
+    flex-wrap: nowrap;
+    gap: 6px;
+  }
+
+  .nc-select select {
+    max-width: 10.5em;
+    font-size: 0.9rem;
+  }
+
+  .nc-buttons {
+    gap: 6px;
+  }
+
+  .nc-buttons .btn {
+    padding: 8px 10px;
+    font-size: 0.85rem;
+  }
+
+  .nc-wide-only {
+    display: none;
+  }
+
+  .nc-play {
+    grid-template-columns: minmax(0, 1fr);
+    gap: 6px;
+  }
+
+  .nc-shelf {
+    height: 96px;
+    flex-direction: row;
+    align-items: center;
+  }
+
+  .nc-shelf-count {
+    flex: 0 0 48px;
+    padding: 4px 2px;
+    text-align: center;
+    line-height: 1.3;
+    white-space: nowrap;
+  }
+
+  .nc-shelf-count br {
+    display: inline;
+  }
+
+  .nc-shelf-list {
+    display: flex;
+    height: 100%;
+    overflow-x: auto;
+    overflow-y: hidden;
+    align-items: center;
+    padding: 0 6px 0 0;
+  }
+
+  .nc-piece {
+    flex: 0 0 72px;
+  }
+
+  .nc-choices {
+    height: 96px;
+    grid-template-columns: 1fr 1fr;
+    gap: 6px;
+  }
+
+  .nc-choice {
+    min-height: 44px;
+    font-size: 0.95rem;
+  }
+
+  .nc-prompt {
+    font-size: 0.85rem;
+  }
+}
+
+
 /* ---- ゲーム一覧（/games/）のジャンル見出し・目次・列 ----
    仕様: docs/features/games-ichiran-genre.md の B。
    **このブロックだけで閉じる**（スマホ2列が悪かったときに戻せるように）。
@@ -13263,3 +13761,4 @@ button.hf-card {
     display: none;
   }
 }
+
