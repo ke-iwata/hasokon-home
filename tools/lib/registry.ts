@@ -223,6 +223,23 @@ export const tools: ToolDef[] = [
     updatedAt: '2026-11-08',
   },
   {
+    // 仕様: docs/features/hotei-chosho-teishutsu-hantei.md
+    slug: 'hotei-chosho',
+    // 何種類もの調書の束なので Files（Receipt は源泉徴収票ほかで使用済み）
+    icon: 'Files',
+    name: '法定調書の提出 判定（e-Tax 30枚基準・源泉徴収票のみなし提出）',
+    description:
+      '2027年1月の提出（令和8年分）から、e-Tax 等の義務は種類ごとに前々年30枚以上に。給与支払報告書を出せば源泉徴収票は税務署に出したものとみなされます。種類ごとの枚数から、何を・何枚・紙か電子か・期限（2027年2月1日）を判定します。',
+    category: 'お金・社会保険',
+    // 公開は遅くとも 2027-01-15 まで（仕様書の「いつ public にするか」。期限 2027-02-01 の2週間前）。
+    // 国税庁の手引（一次資料）で金額基準とみなし提出を照合し、lib/hotei-chosho.ts の
+    // PRIMARY_SOURCE_CHECKED を true にするまで上げない（テストが落とす）。
+    // `public` にする PR で home/index.html・home/404.html のカードと ToolArt.tsx・ToolPreview.tsx の絵を足す
+    stage: 'preview',
+    updatedAt: '2026-12-10',
+    related: ['gensen-choshuhyo', 'gensen-hoshu', 'nenmatsu-chosei'],
+  },
+  {
     // 仕様: docs/features/seimei-hokenryo-kojo.md
     slug: 'seimei-hokenryo-kojo',
     // 保険の絵で Umbrella（傘＝備え）
