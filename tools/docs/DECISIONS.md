@@ -8,6 +8,20 @@
 
 ---
 
+## 2026-12-12：源泉徴収票の見方・有給休暇 付与日数・償却資産税・料理の計量 換算を公開
+
+運営者の「両方やってリリースしよう」（v1.32.0 のリリースと、`preview` のツールの公開）から。
+`preview` の9本について、仕様書の「公開条件」に加えて**冒頭の注記と着手条件の止め札**まで読み、
+残りが「運営者がテスト環境で確認」だけだった4本を `public` にし、カードの絵（`ToolPreview.tsx`・`ToolArt.tsx`）とトップのカードを足した。
+
+- 償却資産税は、2026-11-15 の点検（[kokai-tool-seikaku-2026-11-15.md](../../docs/features/kokai-tool-seikaku-2026-11-15.md)）の A〜C が実装済みであることを確かめた
+- **出さなかった5本**：`hotei-chosho`（国税庁の手引での照合が済むまで `PRIMARY_SOURCE_CHECKED = false`）、
+  `jidosha-zei`（2027年5月以後の継続車検の本則税率の基準 85%／80% が条文と国交省の表で食い違い、国交省への確認待ち。
+  [kokai-tool-seikaku-2026-11-09.md](../../docs/features/kokai-tool-seikaku-2026-11-09.md) の B）、
+  `shukuhakuzei`・`kosei-nenkin-jogen`・`kodomo-nisa`（以前からの止め札）
+
+---
+
 ## 2026-11-15：公開前ツールの正確さの点検（11-15）を反映 — 償却資産税の1月1日取得・特例の上限、喪中早見を公開
 
 仕様は [docs/features/kokai-tool-seikaku-2026-11-15.md](../../docs/features/kokai-tool-seikaku-2026-11-15.md)。

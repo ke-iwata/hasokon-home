@@ -302,10 +302,10 @@ describe('ページ', () => {
   const src = (f: string) =>
     readFileSync(fileURLToPath(new URL(`../app/gensen-choshuhyo/${f}`, import.meta.url)), 'utf8');
 
-  it('registry にあり、まだ公開していない', () => {
+  it('registry にあり、公開している（2026-12-12 に運営者の指示で公開）', () => {
     const t = tools.find((x) => x.slug === 'gensen-choshuhyo');
     expect(t).toBeDefined();
-    expect(t?.stage).not.toBe('public');
+    expect(t?.stage).toBe('public');
   });
 
   it('title は年分の定数から組み立てる', () => {

@@ -219,7 +219,7 @@ export const tools: ToolDef[] = [
     category: 'お金・社会保険',
     // 運営者がテスト環境で検算ケースを画面でも確かめたら public（遅くとも 2026-12-20）。
     // `public` にする PR で home/index.html・home/404.html のカードと ToolArt.tsx・ToolPreview.tsx の絵を足す
-    stage: 'preview',
+    stage: 'public',
     updatedAt: '2026-11-08',
   },
   {
@@ -279,7 +279,7 @@ export const tools: ToolDef[] = [
     category: 'お金・社会保険',
     // 2026-11 中に preview、12-01 までに public（仕様書の「状態」。年末の取得調整が 11〜12 月に集中する）。
     // `public` にする PR で home/index.html・home/404.html のカードと ToolArt.tsx・ToolPreview.tsx の絵を足す
-    stage: 'preview',
+    stage: 'public',
     updatedAt: '2026-11-03',
   },
   {
@@ -353,7 +353,7 @@ export const tools: ToolDef[] = [
     description:
       '事業用の資産の取得価額・取得年月・耐用年数から、1月1日時点の評価額・課税標準・税額（1.4%）を計算。令和9年度から免税点が150万円→180万円に上がる改正の前後で「かかる／かからない」を並べ、40万円未満の特例で経費にした資産の申告と申告期限も出します。',
     category: 'お金・社会保険',
-    stage: 'preview',
+    stage: 'public',
     updatedAt: '2026-11-15',
   },
   {
@@ -991,7 +991,7 @@ export const tools: ToolDef[] = [
     description:
       '食材を選ぶと大さじ・小さじ・カップ・合・mL・gを相互に換算。「大さじ1と小さじ1と1/2」の量れる形、人数の変更、海外レシピのUSカップ（約237mL）・oz・lb・バター1本・°Fにも対応。重さは国の重量目安表に合わせています。入力は送信しません。',
     category: '生活・健康',
-    stage: 'preview',
+    stage: 'public',
     updatedAt: '2026-12-03',
     related: ['tanka-hikaku', 'warikan', 'interval-timer', 'tsubo-heibei'],
   },

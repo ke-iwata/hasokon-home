@@ -631,6 +631,39 @@ const ART: Record<string, ReactNode> = {
       <circle cx="46" cy="44" r="4" {...SOLID} fillOpacity={0.55} />
     </>
   ),
+  // 欄に区切った源泉徴収票と、検算の印
+  'gensen-choshuhyo': (
+    <>
+      <rect x="5" y="10" width="54" height="40" rx="3" {...F} />
+      <rect x="5" y="10" width="54" height="40" rx="3" {...S} />
+      <path d="M5 23 H59 M5 37 H59 M32 10 V50" {...S} strokeWidth={2.2} />
+      <circle cx="46" cy="48" r="11" {...CUT} />
+      <circle cx="46" cy="48" r="9" {...SOLID} />
+      <path d="M41.5 48 l3 3 l6 -7" {...CUT_S} strokeWidth={2.6} />
+    </>
+  ),
+  // 休みの旅行かばん
+  'yukyu-fuyo': (
+    <>
+      <path d="M24 18 V12 a4 4 0 0 1 4 -4 h8 a4 4 0 0 1 4 4 V18" {...S} />
+      <rect x="8" y="18" width="48" height="36" rx="6" {...F} />
+      <rect x="8" y="18" width="48" height="36" rx="6" {...S} />
+      <rect x="18" y="18" width="7" height="36" {...SOLID} />
+      <rect x="39" y="18" width="7" height="36" {...SOLID} />
+      <circle cx="16" cy="58" r="3" {...SOLID} />
+      <circle cx="48" cy="58" r="3" {...SOLID} />
+    </>
+  ),
+  // のこぎり屋根の工場（事業用の資産）
+  'shokyaku-shisanzei': (
+    <>
+      <path d="M6 56 V30 L20 20 V30 L34 20 V30 L48 20 V30 H58 V56 Z" {...SOLID} />
+      <rect x="48" y="8" width="7" height="18" {...SOLID} />
+      <rect x="12" y="38" width="9" height="8" rx="1" {...CUT} />
+      <rect x="27" y="38" width="9" height="8" rx="1" {...CUT} />
+      <rect x="42" y="38" width="9" height="18" rx="1" {...CUT} />
+    </>
+  ),
   // ---- 生活・健康 ----
   // 水と缶詰
   'bosai-bichiku-keisan': (
@@ -732,6 +765,17 @@ const ART: Record<string, ReactNode> = {
       <path d="M32 22 C27 28 27 34 32 40 C37 34 37 28 32 22 Z" {...SOLID} />
       <path d="M32 40 C26 39 22 35 21 30 C26 30 30 34 32 40 Z M32 40 C38 39 42 35 43 30 C38 30 34 34 32 40 Z" {...SOLID} fillOpacity={0.6} />
       <path d="M22 46 h20" {...S} strokeOpacity={0.55} />
+    </>
+  ),
+
+  // 大小の計量スプーン
+  'ryori-keiryo': (
+    <>
+      <ellipse cx="20" cy="22" rx="13" ry="10" {...SOLID} />
+      <path d="M31 28 L58 44" {...S} strokeWidth={4} />
+      <ellipse cx="18" cy="48" rx="8" ry="6" {...F} />
+      <ellipse cx="18" cy="48" rx="8" ry="6" {...S} strokeWidth={2.4} />
+      <path d="M25 51 L46 60" {...S} strokeWidth={2.6} />
     </>
   ),
 
