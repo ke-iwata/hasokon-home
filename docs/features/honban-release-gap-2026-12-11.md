@@ -1,9 +1,12 @@
 # 本番（v1.31.0）は 2026-12-01 から iDeCo の文面が施行前のまま — リポジトリ自身の検査（`post-effective-copy.test.ts`）を本番のタグで回すと**今日 1 件落ち、12-15・01-01・01-16 に 2・4・6 件に増える**。main も 12-15 に同じ検査で落ちてデプロイが止まる。施行日の暦に沿った 4 回のリリースと、見張りが「本番のソースで施行日の検査」を回すこと
 
 **状態**：提案（2026-12-11 起票。セッション `session_012RoU2GskcpWeAvU5n8ToKC`。定期の企画ルーティン。**このPRは仕様書だけで、コードは触っていない**）
-**優先度：高（公開中ページの正確さ・期日がある）。** A-1 は運営者の判断 1 回で済む。**A-2 の文面 PR は 2026-12-14 までに main へ**（12-15 の朝に main の `npm test` が落ちてテスト環境へのデプロイが止まる）
+2026-12-14 に企画レビュー（#615 のコメント。レビュアー `session_012RoU2FYWhxFEjLbo3uFhCn`）の 2 点を反映：A-2 は時制に依存しない文面を第一案に（出し分け・時刻合わせに頼らない）／B は `gsc-audit.yml` に `tools/` の依存のインストールを足し、失敗しても他の計測を落とさない・`POST_EFFECTIVE_TODAY` の形式チェック・A-2 を B より先に。
+**A-1 は済み**：`v1.32.0`（2026-12-11 06:06 JST）・`v1.33.0`（12-12 13:13 JST）がリリース済み。2026-12-14 に本番の `/tools/ideco/` を取得して「いますぐ月6.2万円」が無いことを確認した。起票時（12-11 09 時台）にこの仕様書が v1.31.0 を最新としたのは、手元の clone にタグが取れていなかったため（確認の誤り）。
+**残り：A-2 は 2026-12-14 中に main へ入らないと、12-15 の朝に main の `npm test` が落ちる**（2026-12-14 時点で `tools/lib/registry.ts:378` の「戻ります」・`tools/app/nenkin-gensen/page.tsx:91` の「差し引かれます（足りなければ戻ります）」は main に残っている）
+**優先度：高（公開中ページの正確さ・期日がある）。** A-1 は済み。**A-2 の文面 PR は 2026-12-14 中に main へ**（12-15 の朝に main の `npm test` が落ちてテスト環境へのデプロイが止まる）。B は A-2 のあと
 **着手条件**：A のリリースは**運営者の「リリースして」**（CLAUDE.md「リリースの約束」。エージェントは自分からタグを打たない）。A-2〜A-4 の文面 PR・B は無し
-**対象**：A＝運営作業（`release.yml` の起動）と、A-2 の文面（`tools/lib/registry.ts` の nenkin-gensen の description・`tools/app/nenkin-gensen/page.tsx`）。B＝`scripts/release-gap.mjs`・`scripts/lib/release-gap.mjs`・`scripts/test/release-gap.test.mjs`・`tools/tests/post-effective-copy.test.ts`（「今日」を外から渡せるようにする 1 行）
+**対象**：A＝運営作業（`release.yml` の起動）と、A-2 の文面（`tools/lib/registry.ts` の nenkin-gensen の description・`tools/app/nenkin-gensen/page.tsx`・`docs/features/nenkin-gensen-12gatsu-seisan.md` の 162 行目）。B＝`.github/workflows/gsc-audit.yml`・`scripts/release-gap.mjs`・`scripts/lib/release-gap.mjs`・`scripts/test/release-gap.test.mjs`・`tools/tests/post-effective-copy.test.ts`（「今日」を外から渡せるようにする 1 行）
 **起票**：2026-12-11
 **関連**：[honban-release-gap-2026-11-30.md](./honban-release-gap-2026-11-30.md)（同じ遅れの前回分。A は運営者の判断待ちのまま）・[honban-release-gap-2026-11-16.md](./honban-release-gap-2026-11-16.md)（`release-gap.mjs` を入れた仕様）・
 [r8-10gatsu-shikogo-copy-sweep.md](./r8-10gatsu-shikogo-copy-sweep.md)（`post-effective-copy.test.ts` の仕組み）・[nenkin-gensen-12gatsu-seisan.md](./nenkin-gensen-12gatsu-seisan.md)（12-15 の精算）・
@@ -68,10 +71,24 @@ main との差: feat 51 本
 
 | 回 | いつまでに本番へ | 中身 | 文面 PR |
 |---|---|---|---|
-| **A-1** | **できるだけ早く**（11-30 仕様書の A と同じ。期日を過ぎている） | main をそのまま `v1.32.0` に。iDeCo の施行後の文面・失業保険の 65 歳以上（#539）ほか | 不要（main にある） |
-| **A-2** | **2026-12-15 の当日か翌日** | 年金の源泉の 12 月精算を過去形に（「戻りました」「差し引かれました」）。registry の description と page.tsx 91 行目付近 | **12-14 までに main へ**（それより前に入れると 12-14 までは未来の事実を過去形で書くことになるので、文面は `SETTLEMENT_PAYMENT_ON` で出し分けるか、12-14 の夜に入れる） |
+| **A-1**（**済み**：v1.32.0・v1.33.0） | できるだけ早く（11-30 仕様書の A と同じ） | main をそのまま `v1.32.0` に。iDeCo の施行後の文面・失業保険の 65 歳以上（#539）ほか | 不要（main にある） |
+| **A-2** | main へは**すぐ**（12-14 中）。本番へは次のリリースで（日付に縛られない） | 年金の源泉の 12 月精算の文面を**時制に依存しない書き方**に。registry の description と page.tsx 91 行目付近（下の「A-2 の文面」） | **すぐ main へ**（B を待たない） |
 | **A-3** | **2027-01-01**（元日の 1 本） | nenmatagi-2027-rollover.md の C・r8-12gatsu-1gatsu-shikogo-copy.md の A・C を 1 本に | 12-26〜12-31 に用意（各仕様書どおり） |
 | **A-4** | **2027-01-16** | 郵便料金・喪中の年賀の帯を外す | 01-15 までに用意 |
+
+#### A-2 の文面（時制に依存しない書き方を第一案にする）
+
+- **第一案**：施行日の前後どちらで読んでも正しい「仕組み」の書き方にする。`post-effective-copy.test.ts` の nenkin-gensen のパターン（description に `/が戻ります/`・`/精算されます/`、page.tsx の本文に `/足りなければ戻ります/`・`/差し引かれます/`）にかからない言い方
+  - registry の description（例）：「…令和8年度改正で、12月の年金支払時に1年分を精算する仕組みです（取りすぎていた分は12月の所得税と相殺し、引ききれない分は還付）。…」
+  - page.tsx 91 行目付近（例）：「…取りすぎた分は12月の所得税と相殺し、相殺しきれない分は還付する扱いです。」
+  - 文例は実装時にパターンにかからないことをテストで確かめて決める（上の例は方向を示すもの）
+- **これなら今日 main に入れられる**：12-15 に main の検査が落ちるのも、本番の未来形も、**リリースの日に関係なく**防げる
+- **採らない案と理由**：
+  - `SETTLEMENT_PAYMENT_ON` での出し分け：静的エクスポートなので**文面が決まるのはビルドした日**。リリースが遅れれば本番は古いビルドのまま
+  - 「12-14 の夜に入れる」：手作業の時刻合わせ。1 日ずれると main のデプロイが止まるか、未来の事実を過去形で出す
+  - 過去形（「戻りました」）：精算で戻らなかった人（取りすぎていなかった人）には当てはまらない。検索結果の要約（description）には使わない
+- 同じ PR で [nenkin-gensen-12gatsu-seisan.md](./nenkin-gensen-12gatsu-seisan.md) 162 行目の「12-15 を過ぎたら過去形に切り替わるように」を「時制に依存しない文面にした（2026-12-14、本仕様書の A-2）」に更新する（未実装のまま残っている行を片づける）
+- **優先順**：A-2 → B。B は 12-14 の gsc-audit に間に合わないので、A-2 は B を待たずに出す
 
 - A-2 と A-3 は 2 週間しか離れていないので、**A-1 を出しておけば A-2 は差分が文面 1 か所だけ**になり、テスト環境での確認も短く済む
 - 依頼の書き方（運営者向け）：「テスト環境 `https://test.hasokon.com/tools/ideco/`（Basic 認証）で『いますぐ月6.2万円』が消えているのを見てから、Actions の release.yml を `1.32.0` で起動」
@@ -80,9 +97,14 @@ main との差: feat 51 本
 
 `release-gap.mjs` に次を足す。2026-11-30 仕様書の B（件名・仕様書の優先度）は**そのまま残し、足すだけ**。
 
+0. **ワークフロー**（`.github/workflows/gsc-audit.yml`）：今は `tools/` の依存を入れていないので、「リリースの遅れを数える」の前に次の順のステップを足す。
+   `tools/` で `npm ci` → `node scripts/gen-link-data.mjs tools` → `release-gap.mjs` がタグの worktree で検査。
+   **インストールや検査に失敗しても GSC・GA4・Bing の計測と artifact は落とさない**（既存の GA4・Bing のステップと同じく `|| code=$?` で受けて `::warning::` だけ出す。`if: ${{ !cancelled() }}`）。
+   `release-gap.mjs` は `tools/node_modules` が無ければ施行日の節を「数えられませんでした」とだけ出し、他の節（public-fix ほか）はいつもどおり出す
 1. 最後の `v*` タグのソースを `git worktree add --detach <tmp> <tag>` で取り出し、`tools/` で `post-effective-copy.test.ts` だけを回す
    （依存は main の `tools/node_modules` を使う。`gen-link-data.mjs` を先に回す——今回の確認で、回さないと `generated/*.json` が無くて 0 件で通ってしまった）
-2. 「今日」を外から渡せるように、検査の `todayYmd()` に環境変数 `POST_EFFECTIVE_TODAY`（`YYYY-MM-DD`）を読む 1 行を足す。見張りは**今日と、今日＋7 日**の 2 回回す
+2. 「今日」を外から渡せるように、検査の `todayYmd()` に環境変数 `POST_EFFECTIVE_TODAY`（`YYYY-MM-DD`）を読む 1 行を足す。見張りは**今日と、今日＋7 日**の 2 回回す。
+   **`/^\d{4}-\d{2}-\d{2}$/` に合わない値・実在しない日付は無視して実際の日付に戻す**（`deploy.yml` などで誤って設定されても検査が空振りしないように）。この分岐もテストに入れる
 3. 出力に節を 1 つ足す：
 
 ```
@@ -111,6 +133,6 @@ main との差: feat 51 本
 | 作業 | 見込み |
 |---|---|
 | A-1 | 運営者の判断 1 回（エージェントの作業なし） |
-| A-2 の文面 PR（description・本文 2 か所、`SETTLEMENT_PAYMENT_ON` での出し分け） | 約 3〜5 万トークン |
-| B（worktree で検査を回す・出力の節・slug の添え書き・テスト） | 約 12〜15 万トークン |
-| **合計** | **約 15〜20 万トークン**（A-3・A-4 は既存の仕様書の見積もりに含む） |
+| A-2 の文面 PR（description・本文 2 か所を時制に依存しない書き方に・仕様書 1 行） | 約 3〜5 万トークン |
+| B（ワークフローに依存のインストール・worktree で検査を回す・出力の節・slug の添え書き・日付の形式チェック・テスト） | 約 15〜18 万トークン |
+| **合計** | **約 18〜23 万トークン**（A-3・A-4 は既存の仕様書の見積もりに含む） |
