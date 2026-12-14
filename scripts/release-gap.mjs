@@ -2,6 +2,7 @@
 // 「直したのに本番が古い」を数える。
 //
 // 仕様: docs/features/honban-release-gap-2026-11-16.md の B
+//       docs/features/honban-release-gap-2026-12-11.md の B（本番のタグで施行日の検査を回す）
 //
 //   node scripts/release-gap.mjs
 //
@@ -10,6 +11,10 @@
 // `public-fix` が `--max-days`（既定 3 日）を超えて本番に届いていなければ
 // `::warning::` を出す。**終了コードは 0 のまま**（リリースは運営者の判断で、
 // 監査の成否と混ぜない。仕様書の B-3）。**自動リリースはしない。**
+//
+// あわせて、最後のタグのソースを worktree に取り出して `tools/tests/post-effective-copy.test.ts`
+// を「今日」と「今日＋7日」（JST）で回し、本番で施行日を過ぎた文面を出す。今日で落ちたら
+// `::warning::`。`tools/node_modules` が無ければその節だけ「数えられませんでした」にする。
 //
 // GitHub Actions の中では、本文を $GITHUB_STEP_SUMMARY（Job Summary）にも書く。
 
@@ -20,8 +25,12 @@ import { pathToFileURL } from 'node:url';
 import {
   buildStageIndex,
   DEFAULT_MAX_DAYS,
+  effectiveWarningLine,
+  formatEffectiveSection,
   formatReport,
+  jstDate,
   readHistory,
+  runEffectiveAtTag,
   runGit,
   SHALLOW_WARNING,
   summarize,
@@ -35,6 +44,7 @@ export const EXIT_FAILED = 2;
 export const DEFAULTS = Object.freeze({
   ref: 'origin/main',
   maxDays: DEFAULT_MAX_DAYS,
+  effective: true,
   help: false,
 });
 
@@ -48,6 +58,7 @@ public-fix が --max-days を超えて本番に届いていなければ ::warnin
 オプション:
   --ref <ref>       数える先（既定: ${DEFAULTS.ref}）
   --max-days <n>    public-fix の許容日数（既定: ${DEFAULTS.maxDays}）
+  --no-effective    本番のタグで施行日の検査（post-effective-copy）を回さない
   --help            この説明を出す
 
 履歴が shallow（checkout の fetch-depth: 1 など）のときは数えずに警告だけ出す。
@@ -68,6 +79,9 @@ export function parseArgs(argv) {
       case '--help':
       case '-h':
         options.help = true;
+        break;
+      case '--no-effective':
+        options.effective = false;
         break;
       case '--ref':
       case '--max-days': {
@@ -100,6 +114,7 @@ export function run(options, deps = {}) {
     git = runGit,
     entries = () => [...loadRegistries(), ...loadChapters()],
     now = new Date().toISOString(),
+    effective = (input) => runEffectiveAtTag(input, { git }),
   } = deps;
 
   const history = readHistory(git, options.ref);
@@ -114,8 +129,19 @@ export function run(options, deps = {}) {
   });
   const lines = [formatReport(summary)];
   const warning = warningLine(summary);
+
+  // 本番のタグで施行日の検査（タグが無い＝リリース前なら回さない）
+  let effectiveResult = null;
+  if (options.effective && history.tag) {
+    effectiveResult = effective({ tag: history.tag.name, today: jstDate(now) });
+    const section = formatEffectiveSection(effectiveResult);
+    if (section) lines[0] += `\n\n${section}`;
+  }
+
   if (warning) lines.push(warning);
-  return { code: EXIT_OK, lines, summary };
+  const effectiveWarning = effectiveWarningLine(effectiveResult);
+  if (effectiveWarning) lines.push(effectiveWarning);
+  return { code: EXIT_OK, lines, summary, effective: effectiveResult };
 }
 
 function main() {

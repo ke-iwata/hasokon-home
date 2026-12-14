@@ -2,29 +2,41 @@
 //
 // 仕様: docs/features/honban-release-gap-2026-11-16.md の B-4
 //       docs/features/honban-release-gap-2026-11-30.md の「確かめること」
+//       docs/features/honban-release-gap-2026-12-11.md の B-6
 
 import assert from 'node:assert/strict';
 import { describe, it } from 'node:test';
 
+import { join } from 'node:path';
+
 import {
+  addDaysYmd,
   buildStageIndex,
   classifyCommit,
   DEFAULT_MAX_DAYS,
   displaySubject,
+  EFFECTIVE_TEST_FILE,
+  effectiveWarningLine,
   fileEffect,
+  formatEffectiveSection,
   fixReason,
   formatReport,
   isFixPriority,
   jstDate,
   jstDaysBetween,
+  parseEffectiveFailures,
+  patchTodayOverride,
   prNumberOf,
+  publicSlugsOf,
   readHistory,
   readSpecPriority,
   refLabel,
+  runEffectiveAtTag,
   SHALLOW_WARNING,
   specPathOf,
   specPriorityOf,
   summarize,
+  summarizeEffective,
   warningLine,
 } from '../lib/release-gap.mjs';
 import { DEFAULTS, parseArgs, run } from '../release-gap.mjs';
@@ -38,6 +50,8 @@ const ENTRIES = [
   { kind: 'games', slug: 'daifugo', stage: 'public' },
   { kind: 'games', slug: 'chess', stage: 'wip' },
   { kind: 'learn', slug: 'nisa', stage: 'public' },
+  { kind: 'tools', slug: 'ideco', stage: 'public' },
+  { kind: 'tools', slug: 'komuin-bonus', stage: 'wip' },
 ];
 const index = buildStageIndex(ENTRIES);
 
@@ -277,9 +291,14 @@ describe('仕様書の優先度で「誤りの修正」を見分ける（2026-11
       if (cmd === 'show' && args[1] === '--name-status') return S539.files.map((f) => `M\t${f}`).join('\n');
       throw new Error(`想定外の git ${args.join(' ')}`);
     };
-    const result = run(DEFAULTS, { git, entries: () => ENTRIES, now: '2026-11-30T09:00:00+09:00' });
+    const result = run(DEFAULTS, {
+      git,
+      entries: () => ENTRIES,
+      now: '2026-11-30T09:00:00+09:00',
+      effective: () => null,
+    });
     assert.deepEqual(result.summary.groups['public-fix'].map((f) => f.ref), ['#539']);
-    assert.match(result.lines[0], /#539 2026-11-22 {2}失業保険.*（根拠: 仕様書の優先度）$/m);
+    assert.match(result.lines[0], /#539 2026-11-22 {2}失業保険.*（根拠: 仕様書の優先度） → 公開中: shitsugyo-hoken$/m);
     assert.match(result.lines[1], /^::warning::公開中ページの修正 1 本（#539）/);
   });
 });
@@ -390,7 +409,12 @@ describe('summarize / formatReport（仕様書 B-2）', () => {
     assert.match(text, /^本番の最終リリース: v1\.30\.0（2026-11-03、13 日前）$/m);
     assert.match(text, /^main との差: feat 5 本$/m);
     assert.match(text, /^本番に届いていない公開中ページの修正（public-fix）: 2 本 ← 最長 11 日$/m);
-    assert.match(text, /^ {2}#458 2026-11-05 {2}公開中ツールの正確さの点検（2026-11-04）の実装（根拠: 件名）$/m);
+    assert.match(
+      text,
+      /^ {2}#458 2026-11-05 {2}公開中ツールの正確さの点検（2026-11-04）の実装（根拠: 件名） → 公開中: sozoku-toki-kigen$/m,
+    );
+    // 共通のファイル（lib/rounding.ts）だけなら slug は添えない
+    assert.match(text, /^ {2}#505 2026-11-14 {2}割引の1円のずれ（根拠: 件名）$/m);
     assert.match(text, /^公開中ページの更新（public-update）: 1 本$/m);
     assert.match(text, /^依存の更新（deps）: 1 本$/m);
     assert.match(text, /^公開前のもの（unlisted）: 1 本（本番に出しても一覧には出ない）$/m);
@@ -457,17 +481,22 @@ describe('readHistory / run', () => {
     // docs: のコミットの変更ファイルは読まない
     assert.deepEqual(history.commits[1].files, []);
 
-    const result = run(DEFAULTS, { git, entries: () => ENTRIES, now: NOW });
+    const result = run(DEFAULTS, { git, entries: () => ENTRIES, now: NOW, effective: () => null });
     assert.equal(result.summary.groups.unlisted.length, 1);
     assert.equal(result.lines.length, 1); // public-fix が無いので warning なし
   });
 });
 
 describe('parseArgs', () => {
-  it('既定は origin/main・3 日', () => {
+  it('既定は origin/main・3 日・施行日の検査を回す', () => {
     assert.deepEqual(parseArgs([]), DEFAULTS);
     assert.equal(DEFAULTS.ref, 'origin/main');
     assert.equal(DEFAULTS.maxDays, 3);
+    assert.equal(DEFAULTS.effective, true);
+  });
+
+  it('--no-effective で施行日の検査を止める', () => {
+    assert.equal(parseArgs(['--no-effective']).effective, false);
   });
 
   it('--max-days と --ref を読む', () => {
@@ -481,3 +510,289 @@ describe('parseArgs', () => {
     assert.throws(() => parseArgs(['--unknown']));
   });
 });
+
+describe('publicSlugsOf（public-fix に触った公開中の slug を添える。2026-12-11 仕様書の B-5）', () => {
+  it('#590 の形：件名は wip の追加でも、相乗りした ideco（public）を名指しする', () => {
+    const files = [
+      'tools/app/komuin-bonus/page.tsx',
+      'tools/lib/komuin-bonus.ts',
+      'tools/app/ideco/page.tsx',
+      'tools/app/ideco/Calculator.tsx',
+      'tools/lib/registry.ts',
+      'docs/features/komuin-bonus.md',
+    ];
+    assert.deepEqual(publicSlugsOf(files, index), ['ideco']);
+  });
+
+  it('lib/ の名前が slug で始まるものも数え、games も見る。共通ファイル・learn・home は数えない', () => {
+    assert.deepEqual(
+      publicSlugsOf(
+        [
+          'tools/lib/aircon-denkidai.ts',
+          'games/app/daifugo/Game.tsx',
+          'tools/lib/rounding.ts',
+          'learn/lib/curriculum.ts',
+          'home/index.html',
+          'tools/app/aircon-denkidai/page.tsx',
+        ],
+        index,
+      ),
+      ['aircon-denkidai', 'daifugo'],
+    );
+  });
+
+  it('wip だけなら空', () => {
+    assert.deepEqual(publicSlugsOf(['tools/app/bmi/page.tsx', 'games/lib/chess-puzzles.ts'], index), []);
+  });
+});
+
+describe('本番のタグで施行日の検査（2026-12-11 仕様書の B-1〜B-4）', () => {
+  it('addDaysYmd：月・年をまたいで暦日で足す', () => {
+    assert.equal(addDaysYmd('2026-12-11', 7), '2026-12-18');
+    assert.equal(addDaysYmd('2026-12-28', 7), '2027-01-04');
+    assert.equal(addDaysYmd('2028-02-25', 7), '2028-03-03');
+  });
+
+  it('patchTodayOverride：古いタグの検査は 1 行だけ差し替え、新しい検査はそのまま、どちらでもなければ null', () => {
+    const old = "describe('x', () => {\n  const today = todayYmd();\n});\n";
+    assert.equal(
+      patchTodayOverride(old),
+      "describe('x', () => {\n  const today = process.env.POST_EFFECTIVE_TODAY || todayYmd();\n});\n",
+    );
+    const fresh = 'const today = todayYmd(new Date(), process.env.POST_EFFECTIVE_TODAY);';
+    assert.equal(patchTodayOverride(fresh), fresh);
+    assert.equal(patchTodayOverride('const today = "2026-01-01";'), null);
+  });
+
+  const report = (assertions, extra = {}) => ({
+    testResults: [{ name: 'post-effective-copy.test.ts', status: 'failed', assertionResults: assertions, ...extra }],
+  });
+
+  it('parseEffectiveFailures：落ちた「<slug>（<日付> 施行）」だけを拾い、他の失敗は別にする', () => {
+    const parsed = parseEffectiveFailures(
+      report([
+        { title: '表の施行日は YYYY-MM-DD で、対象のツールが registry にある', status: 'passed' },
+        { title: 'ideco（2026-12-01 施行）', status: 'failed' },
+        { title: 'nenkin-gensen（2026-12-15 施行）', status: 'skipped' },
+        { title: 'kokunen-ikuji-menjo（2026-10-01 施行）', status: 'passed' },
+        { title: 'stripLinks', status: 'failed' },
+      ]),
+    );
+    assert.equal(parsed.total, 5);
+    assert.deepEqual(parsed.failed, [{ slug: 'ideco', effectiveOn: '2026-12-01' }]);
+    assert.deepEqual(parsed.otherFailures, ['stripLinks']);
+  });
+
+  it('parseEffectiveFailures：ファイルごと読めなかったら otherFailures', () => {
+    const parsed = parseEffectiveFailures(report([], { message: 'Cannot find module' }));
+    assert.equal(parsed.total, 0);
+    assert.deepEqual(parsed.otherFailures, ['Cannot find module']);
+  });
+
+  const IDECO = { slug: 'ideco', effectiveOn: '2026-12-01' };
+  const NENKIN = { slug: 'nenkin-gensen', effectiveOn: '2026-12-15' };
+
+  it('落ちた slug の一覧 → 出力の節（7 日以内の欄には今日のぶんを重ねない）', () => {
+    const r = summarizeEffective({
+      tag: 'v1.31.0',
+      today: '2026-12-11',
+      todayFailed: [IDECO],
+      soonFailed: [IDECO, NENKIN],
+    });
+    assert.equal(
+      formatEffectiveSection(r),
+      [
+        '本番で施行日を過ぎた文面（post-effective-copy をタグ v1.31.0 で実行）:',
+        '  今日       ideco（2026-12-01 施行）',
+        '  7日以内    nenkin-gensen（2026-12-15 施行）',
+      ].join('\n'),
+    );
+  });
+
+  it('今日で 1 件でも落ちたら warning', () => {
+    const r = summarizeEffective({ tag: 'v1.31.0', today: '2026-12-11', todayFailed: [IDECO], soonFailed: [IDECO] });
+    assert.equal(r.warn, true);
+    assert.match(effectiveWarningLine(r), /^::warning::本番（v1\.31\.0）で施行日を過ぎた「これから」の文面が残っています：ideco。/);
+  });
+
+  it('7 日以内だけなら warning なし（一覧だけ）', () => {
+    const r = summarizeEffective({ tag: 'v1.33.0', today: '2026-12-14', todayFailed: [], soonFailed: [NENKIN] });
+    assert.equal(r.warn, false);
+    assert.equal(effectiveWarningLine(r), null);
+    assert.match(formatEffectiveSection(r), /^ {2}今日 {7}なし$/m);
+    assert.match(formatEffectiveSection(r), /^ {2}7日以内 {4}nenkin-gensen（2026-12-15 施行）$/m);
+  });
+
+  it('数えられなかったときは理由を 1 行で出し、warning は出さない', () => {
+    const r = { error: 'tools/node_modules がありません（tools で npm ci を先に）' };
+    assert.equal(
+      formatEffectiveSection(r),
+      '本番で施行日を過ぎた文面: 数えられませんでした（tools/node_modules がありません（tools で npm ci を先に））',
+    );
+    assert.equal(effectiveWarningLine(r), null);
+    assert.equal(formatEffectiveSection(null), null);
+  });
+
+  const runGitFor = (show = {}) =>
+    (args) => {
+      const [cmd] = args;
+      if (cmd === 'rev-parse') return 'false\n';
+      if (cmd === 'describe') return 'v1.31.0\n';
+      if (cmd === 'for-each-ref') return '2026-11-18T12:00:00+09:00\n';
+      if (cmd === 'log') return '';
+      if (cmd === 'show') return show[args[1]] ?? '';
+      throw new Error(`想定外の git ${args.join(' ')}`);
+    };
+
+  it('run：タグと JST の今日を渡し、節を本文に、今日で落ちたら warning を最後に足す', () => {
+    const calls = [];
+    const result = run(DEFAULTS, {
+      git: runGitFor(),
+      entries: () => ENTRIES,
+      // UTC では 12-10 でも JST では 12-11
+      now: '2026-12-10T16:00:00Z',
+      effective: (input) => {
+        calls.push(input);
+        return summarizeEffective({ ...input, todayFailed: [IDECO], soonFailed: [IDECO, NENKIN] });
+      },
+    });
+    assert.deepEqual(calls, [{ tag: 'v1.31.0', today: '2026-12-11' }]);
+    assert.match(result.lines[0], /^main との差: feat 0 本$/m);
+    assert.match(result.lines[0], /^本番で施行日を過ぎた文面（post-effective-copy をタグ v1\.31\.0 で実行）:$/m);
+    assert.equal(result.lines.length, 2);
+    assert.match(result.lines[1], /^::warning::本番（v1\.31\.0）で施行日を過ぎた/);
+  });
+
+  it('run：数えられなくても他の節はいつもどおり。--no-effective なら回さない。タグが無ければ回さない', () => {
+    const failed = run(DEFAULTS, {
+      git: runGitFor(),
+      entries: () => ENTRIES,
+      now: NOW,
+      effective: () => ({ error: 'gen-link-data.mjs が失敗しました' }),
+    });
+    assert.match(failed.lines[0], /^本番の最終リリース: v1\.31\.0/m);
+    assert.match(failed.lines[0], /^本番で施行日を過ぎた文面: 数えられませんでした（gen-link-data\.mjs が失敗しました）$/m);
+    assert.equal(failed.lines.length, 1);
+
+    let called = false;
+    const skipped = run({ ...DEFAULTS, effective: false }, {
+      git: runGitFor(),
+      entries: () => ENTRIES,
+      now: NOW,
+      effective: () => {
+        called = true;
+        return null;
+      },
+    });
+    assert.equal(called, false);
+    assert.doesNotMatch(skipped.lines[0], /施行日/);
+
+    const noTag = run(DEFAULTS, {
+      git: fakeGit({ tags: false, log: '' }),
+      entries: () => ENTRIES,
+      now: NOW,
+      effective: () => {
+        called = true;
+        return null;
+      },
+    });
+    assert.equal(called, false);
+    assert.match(noTag.lines[0], /リリース前/);
+  });
+});
+
+describe('runEffectiveAtTag（worktree の部分を差し替えて）', () => {
+  /** メモリ上のファイルと、git・exec の呼び出しを記録する偽物 */
+  function fakeEnv({ hasNodeModules = true, testSource = 'const today = todayYmd();', reports = {}, genExit = 0 } = {}) {
+    const files = new Map();
+    const log = [];
+    const repoRoot = '/repo';
+    if (hasNodeModules) files.set(join(repoRoot, 'tools', 'node_modules', '.bin', 'vitest'), '');
+    let wt;
+    const git = (args) => {
+      log.push(['git', ...args]);
+      if (args[0] === 'worktree' && args[1] === 'add') {
+        wt = args[3];
+        if (testSource !== null) files.set(join(wt, 'tools', EFFECTIVE_TEST_FILE), testSource);
+      }
+      return '';
+    };
+    const exec = (cmd, args, options) => {
+      log.push([cmd, ...args, options.env?.POST_EFFECTIVE_TODAY ?? '']);
+      if (cmd === 'node') return genExit;
+      const day = options.env.POST_EFFECTIVE_TODAY;
+      const out = args.find((a) => a.startsWith('--outputFile=')).slice('--outputFile='.length);
+      if (reports[day]) files.set(out, JSON.stringify(reports[day]));
+      return 1;
+    };
+    const fs = {
+      existsSync: (p) => files.has(p),
+      mkdtempSync: () => '/tmp/rg',
+      readFileSync: (p) => files.get(p),
+      writeFileSync: (p, v) => files.set(p, v),
+      symlinkSync: (target, p) => log.push(['symlink', target, p]),
+      rmSync: (p) => log.push(['rm', p]),
+    };
+    return { deps: { repoRoot, git, exec, fs }, files, log, wtTest: () => files.get(join(wt, 'tools', EFFECTIVE_TEST_FILE)) };
+  }
+
+  const vitestReport = (failedSlugs) => ({
+    testResults: [
+      {
+        status: failedSlugs.length ? 'failed' : 'passed',
+        assertionResults: [
+          { title: '表の施行日は YYYY-MM-DD で、対象のツールが registry にある', status: 'passed' },
+          ...['ideco（2026-12-01 施行）', 'nenkin-gensen（2026-12-15 施行）'].map((title) => ({
+            title,
+            status: failedSlugs.some((s) => title.startsWith(`${s}（`)) ? 'failed' : 'passed',
+          })),
+        ],
+      },
+    ],
+  });
+
+  it('今日と今日＋7日で回し、worktree を片づける（検査は worktree の中だけ差し替える）', () => {
+    const env = fakeEnv({
+      reports: { '2026-12-11': vitestReport(['ideco']), '2026-12-18': vitestReport(['ideco', 'nenkin-gensen']) },
+    });
+    const r = runEffectiveAtTag({ tag: 'v1.31.0', today: '2026-12-11' }, env.deps);
+    assert.deepEqual(r.todayFailed, [IDECO_]);
+    assert.deepEqual(r.soon, [{ slug: 'nenkin-gensen', effectiveOn: '2026-12-15' }]);
+    assert.equal(r.warn, true);
+    assert.equal(env.wtTest(), 'const today = process.env.POST_EFFECTIVE_TODAY || todayYmd();');
+    const cmds = env.log.map((l) => l.slice(0, 3).join(' '));
+    assert.ok(cmds[0].startsWith('git worktree add'));
+    assert.ok(env.log.some((l) => l[0] === 'symlink' && l[1] === '/repo/tools/node_modules'));
+    assert.ok(env.log.some((l) => l[0] === 'node' && l[1] === 'scripts/gen-link-data.mjs'));
+    assert.deepEqual(
+      env.log.filter((l) => l[0].endsWith('vitest')).map((l) => l.at(-1)),
+      ['2026-12-11', '2026-12-18'],
+    );
+    assert.ok(env.log.some((l) => l[0] === 'git' && l[1] === 'worktree' && l[2] === 'remove'));
+  });
+
+  it('tools/node_modules が無ければ worktree を作らずに「数えられませんでした」', () => {
+    const env = fakeEnv({ hasNodeModules: false });
+    const r = runEffectiveAtTag({ tag: 'v1.31.0', today: '2026-12-11' }, env.deps);
+    assert.match(r.error, /tools\/node_modules がありません/);
+    assert.equal(env.log.length, 0);
+  });
+
+  it('gen-link-data が落ちた・結果が 0 件・検査が無い・「今日」を渡せない は error（worktree は片づける）', () => {
+    const cases = [
+      [{ genExit: 1 }, /gen-link-data/],
+      [{ reports: { '2026-12-11': { testResults: [] } } }, /0 件/],
+      [{ testSource: null }, /post-effective-copy\.test\.ts がありません/],
+      [{ testSource: 'const today = "x";' }, /「今日」を渡せません/],
+      [{ reports: {} }, /vitest の結果が出ませんでした/],
+    ];
+    for (const [opts, re] of cases) {
+      const env = fakeEnv(opts);
+      const r = runEffectiveAtTag({ tag: 'v1.31.0', today: '2026-12-11' }, env.deps);
+      assert.match(r.error, re);
+      assert.ok(env.log.some((l) => l[0] === 'git' && l[2] === 'remove'), String(re));
+    }
+  });
+});
+
+const IDECO_ = { slug: 'ideco', effectiveOn: '2026-12-01' };

@@ -2,6 +2,7 @@
 //
 // 仕様: docs/features/honban-release-gap-2026-11-16.md の B
 //       docs/features/honban-release-gap-2026-11-30.md の B（仕様書の優先度で「誤りの修正」を見分ける）
+//       docs/features/honban-release-gap-2026-12-11.md の B（本番のタグで施行日の検査を回す・public の slug を添える）
 //
 // 最後の `v*` タグ以降に main に入った `feat:` のコミットを、
 // 本番で見えるものに効くかどうかで 4 区分（＋どれにも効かない other）に分ける。
@@ -9,6 +10,9 @@
 // 依存パッケージは増やさない（scripts/ の約束）。
 
 import { execFileSync } from 'node:child_process';
+import { existsSync, mkdtempSync, readFileSync, rmSync, symlinkSync, writeFileSync } from 'node:fs';
+import { tmpdir } from 'node:os';
+import { join } from 'node:path';
 
 /** `public-fix` が本番に届かないまま、これを超えたら warning にする（日） */
 export const DEFAULT_MAX_DAYS = 3;
@@ -118,6 +122,28 @@ export function fileEffect(path, index, { added = false } = {}) {
   // 公開中のページを変えられない（変えるなら公開中のファイルも同じコミットで触る）。台帳と同じ扱い
   if (added) return 'ledger';
   return shared();
+}
+
+/**
+ * そのコミットが触った **`public` の**ツール・ゲームの slug（重複なし・出てきた順）。
+ * `app/<slug>/` と、名前が slug で始まる `lib/` のファイル（`fileEffect` と同じ字面の判定）だけを見る。
+ * 共通のファイル・台帳・learn の本文は slug に結びつかないので数えない。
+ *
+ * 件名が「公開前のものの追加」でも、中で公開中のページを直している（相乗り）のを見えるようにする。
+ * 仕様: docs/features/honban-release-gap-2026-12-11.md の B-5
+ */
+export function publicSlugsOf(files, index) {
+  const found = [];
+  for (const path of files) {
+    const [app, dir, seg] = path.split('/');
+    if (!['tools', 'games'].includes(app) || !seg) continue;
+    const slugs = index.slugs[app] ?? new Map();
+    let slug;
+    if (dir === 'app' && slugs.has(seg)) slug = seg;
+    else if (dir === 'lib') slug = slugOfLibName(seg.replace(/\.[^.]+$/, ''), slugs);
+    if (slug && slugs.get(slug) === 'public' && !found.includes(slug)) found.push(slug);
+  }
+  return found;
 }
 
 /** 件名が「誤りの修正」を名乗っているか */
@@ -258,6 +284,7 @@ export function summarize({ tag, commits, index, now, maxDays = DEFAULT_MAX_DAYS
       day: jstDate(c.date),
       category: classifyCommit(c, index),
       fixReason: fixReason(c.subject, c.specPriority ?? null),
+      publicSlugs: publicSlugsOf(c.files ?? [], index),
       ageDays: jstDaysBetween(c.date, now),
     }))
     // 古い順に並べる（いちばん長く止まっているものが上）
@@ -310,7 +337,9 @@ export function formatReport(summary) {
       for (const f of items) {
         // public-fix には根拠（件名か仕様書の優先度か）を添える（2026-11-30 仕様書の B-5）
         const why = cat === 'public-fix' && f.fixReason ? `（根拠: ${f.fixReason}）` : '';
-        lines.push(`  ${f.ref} ${f.day}  ${displaySubject(f.subject)}${why}`);
+        // public-fix には触った公開中の slug も添える（相乗りした修正を見えるように。2026-12-11 仕様書の B-5）
+        const slugs = cat === 'public-fix' && f.publicSlugs?.length ? ` → 公開中: ${f.publicSlugs.join('・')}` : '';
+        lines.push(`  ${f.ref} ${f.day}  ${displaySubject(f.subject)}${why}${slugs}`);
       }
     }
   }
@@ -397,5 +426,187 @@ export function readSpecPriority(git, sha) {
     return specPriorityOf(git(['show', `${sha}:${path}`]));
   } catch {
     return null;
+  }
+}
+
+// ---------------------------------------------------------------------------
+// 本番のタグで施行日の検査（tools/tests/post-effective-copy.test.ts）を回す
+//
+// 仕様: docs/features/honban-release-gap-2026-12-11.md の B-1〜B-4
+//
+// 件名・仕様書の優先度は「どのコミットか」しか見えない。こちらは**本番のソースそのもの**で、
+// 施行日を過ぎたのに「これから」の文面が残っているページを数える（相乗り・件名の書き方に左右されない）。
+// ---------------------------------------------------------------------------
+
+/** 見張りが先回りする日数（今日と、今日＋この日数の 2 回回す） */
+export const EFFECTIVE_LOOKAHEAD_DAYS = 7;
+
+export const EFFECTIVE_TEST_FILE = 'tests/post-effective-copy.test.ts';
+
+/** `YYYY-MM-DD` に日数を足す（暦日。タイムゾーンに依らない） */
+export function addDaysYmd(ymd, days) {
+  const t = Date.parse(`${ymd}T00:00:00Z`) + days * 86_400_000;
+  return new Date(t).toISOString().slice(0, 10);
+}
+
+/**
+ * 検査の「今日」を外から渡せるようにする。
+ *
+ * 環境変数 `POST_EFFECTIVE_TODAY` を読む検査（2026-12-14 以降の main）はそのまま。
+ * それより前のタグの検査は読まないので、`const today = todayYmd();` の 1 行だけを
+ * 環境変数を読む形に差し替える（**worktree の中だけ**。リポジトリは変えない）。
+ * どちらにも当てはまらなければ null（＝数えられない）。
+ */
+export function patchTodayOverride(source) {
+  if (source.includes('POST_EFFECTIVE_TODAY')) return source;
+  const line = 'const today = todayYmd();';
+  if (!source.includes(line)) return null;
+  return source.replace(line, 'const today = process.env.POST_EFFECTIVE_TODAY || todayYmd();');
+}
+
+/**
+ * vitest の JSON レポート（`--reporter=json`）から、落ちた施行日の項目を取り出す。
+ * 項目の名前は `<slug>（<YYYY-MM-DD> 施行）`。
+ *
+ * @returns {{total: number, failed: {slug: string, effectiveOn: string}[], otherFailures: string[]}}
+ */
+export function parseEffectiveFailures(report) {
+  const failed = [];
+  const otherFailures = [];
+  let total = 0;
+  for (const file of report?.testResults ?? []) {
+    // ファイル自体が読めなかった（import の失敗など）
+    if (file.status === 'failed' && (file.assertionResults ?? []).length === 0) {
+      otherFailures.push(file.message || file.name || '（読めないテストファイル）');
+    }
+    for (const a of file.assertionResults ?? []) {
+      total += 1;
+      if (a.status !== 'failed') continue;
+      const m = String(a.title).match(/^(.+)（(\d{4}-\d{2}-\d{2}) 施行）$/u);
+      if (m) failed.push({ slug: m[1], effectiveOn: m[2] });
+      else otherFailures.push(String(a.title));
+    }
+  }
+  return { total, failed, otherFailures };
+}
+
+/**
+ * 今日と、今日＋N 日の結果を並べる。7 日以内の欄には今日すでに落ちているものを重ねて出さない。
+ *
+ * @param {{tag: string, today: string, lookahead?: number,
+ *          todayFailed: {slug: string, effectiveOn: string}[],
+ *          soonFailed: {slug: string, effectiveOn: string}[]}} input
+ */
+export function summarizeEffective({ tag, today, lookahead = EFFECTIVE_LOOKAHEAD_DAYS, todayFailed, soonFailed }) {
+  const now = new Set(todayFailed.map((f) => f.slug));
+  const soon = soonFailed.filter((f) => !now.has(f.slug));
+  return { tag, today, lookahead, todayFailed, soon, warn: todayFailed.length > 0 };
+}
+
+/** 出力の節（本文）。数えられなかったときは理由を 1 行で */
+export function formatEffectiveSection(result) {
+  if (!result) return null;
+  if (result.error) {
+    return `本番で施行日を過ぎた文面: 数えられませんでした（${result.error}）`;
+  }
+  const lines = [`本番で施行日を過ぎた文面（post-effective-copy をタグ ${result.tag} で実行）:`];
+  const fmt = (items) => items.map((f) => `${f.slug}（${f.effectiveOn} 施行）`).join('・');
+  lines.push(`  今日       ${result.todayFailed.length ? fmt(result.todayFailed) : 'なし'}`);
+  lines.push(`  ${result.lookahead}日以内    ${result.soon.length ? fmt(result.soon) : 'なし'}`);
+  return lines.join('\n');
+}
+
+/** 今日の時点で 1 件でも落ちたら warning（public-fix の日数とは別の条件。日数を待たない） */
+export function effectiveWarningLine(result) {
+  if (!result || result.error || !result.warn) return null;
+  const slugs = result.todayFailed.map((f) => f.slug).join('・');
+  return `::warning::本番（${result.tag}）で施行日を過ぎた「これから」の文面が残っています：${slugs}。main で直っていればリリースを、直っていなければ文面の PR を。docs/features/honban-release-gap-2026-12-11.md`;
+}
+
+/** 実際にコマンドを叩く。失敗（終了コード 0 以外）でも投げずに返す */
+function runCommand(cmd, args, options) {
+  try {
+    execFileSync(cmd, args, { stdio: ['ignore', 'pipe', 'pipe'], ...options });
+    return 0;
+  } catch (error) {
+    if (typeof error.status === 'number') return error.status;
+    throw error;
+  }
+}
+
+/**
+ * タグのソースを worktree に取り出し、`tools/` で施行日の検査を「今日」と「今日＋N 日」の 2 回回す。
+ * 依存は main の `tools/node_modules` を使う（シンボリックリンク）。`gen-link-data.mjs` を先に回す
+ * （回さないと `generated/*.json` が無くて 0 件で通ってしまう）。
+ *
+ * 失敗しても投げない：`{error}` を返し、他の節（public-fix ほか）はいつもどおり出す。
+ *
+ * @param {object} input
+ * @param {string} input.tag 本番の最終リリースのタグ
+ * @param {string} input.today JST の今日（YYYY-MM-DD）
+ * @param {object} [deps] テストで差し替える
+ */
+export function runEffectiveAtTag({ tag, today, lookahead = EFFECTIVE_LOOKAHEAD_DAYS }, deps = {}) {
+  const {
+    repoRoot = process.cwd(),
+    git = runGit,
+    exec = runCommand,
+    fs = { existsSync, mkdtempSync, readFileSync, rmSync, symlinkSync, writeFileSync },
+  } = deps;
+
+  const nodeModules = join(repoRoot, 'tools', 'node_modules');
+  if (!fs.existsSync(join(nodeModules, '.bin', 'vitest'))) {
+    return { error: 'tools/node_modules がありません（tools で npm ci を先に）' };
+  }
+
+  const tmp = fs.mkdtempSync(join(tmpdir(), 'release-gap-'));
+  const wt = join(tmp, 'wt');
+  let added = false;
+  try {
+    git(['worktree', 'add', '--detach', wt, tag]);
+    added = true;
+    const testPath = join(wt, 'tools', EFFECTIVE_TEST_FILE);
+    if (!fs.existsSync(testPath)) return { error: `タグ ${tag} に ${EFFECTIVE_TEST_FILE} がありません` };
+    const patched = patchTodayOverride(fs.readFileSync(testPath, 'utf8'));
+    if (patched === null) return { error: `タグ ${tag} の検査に「今日」を渡せません` };
+    fs.writeFileSync(testPath, patched);
+    fs.symlinkSync(nodeModules, join(wt, 'tools', 'node_modules'), 'dir');
+    if (exec('node', ['scripts/gen-link-data.mjs', 'tools'], { cwd: wt }) !== 0) {
+      return { error: 'gen-link-data.mjs が失敗しました' };
+    }
+
+    const runAt = (day, name) => {
+      const out = join(tmp, `${name}.json`);
+      exec(join('node_modules', '.bin', 'vitest'), ['run', EFFECTIVE_TEST_FILE, '--reporter=json', `--outputFile=${out}`], {
+        cwd: join(wt, 'tools'),
+        env: { ...process.env, POST_EFFECTIVE_TODAY: day },
+      });
+      if (!fs.existsSync(out)) throw new Error('vitest の結果が出ませんでした');
+      const parsed = parseEffectiveFailures(JSON.parse(fs.readFileSync(out, 'utf8')));
+      if (parsed.total === 0) throw new Error('検査が 0 件でした');
+      if (parsed.otherFailures.length) throw new Error(`施行日以外の検査が落ちました: ${parsed.otherFailures[0]}`);
+      return parsed.failed;
+    };
+    const todayFailed = runAt(today, 'today');
+    const soonFailed = runAt(addDaysYmd(today, lookahead), 'soon');
+    return summarizeEffective({ tag, today, lookahead, todayFailed, soonFailed });
+  } catch (error) {
+    return { error: error.message.split('\n')[0] };
+  } finally {
+    if (added) {
+      try {
+        git(['worktree', 'remove', '--force', wt]);
+      } catch {
+        // 消せなくても数えた結果は返す（tmp は下で消す）
+      }
+    }
+    fs.rmSync(tmp, { recursive: true, force: true });
+    if (added) {
+      try {
+        git(['worktree', 'prune']);
+      } catch {
+        // 同上
+      }
+    }
   }
 }
