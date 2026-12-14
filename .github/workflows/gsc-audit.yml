@@ -108,13 +108,30 @@ jobs:
             echo "::warning::Bing の計測に失敗しました（終了コード $code）。API キーの期限を確認してください。docs/features/bing-search-performance-audit.md を参照"
           fi
 
+      - name: 本番のタグで施行日の検査を回す準備（tools の依存）
+        # release-gap.mjs が最後の v* タグの worktree で tools/tests/post-effective-copy.test.ts を回すのに、
+        # main の tools/node_modules を借りる。**失敗しても他の計測・artifact は落とさない**
+        # （release-gap.mjs は node_modules が無ければ施行日の節を「数えられませんでした」とだけ出す）。
+        # 仕様: docs/features/honban-release-gap-2026-12-11.md の B-0
+        if: ${{ !cancelled() }}
+        run: |
+          code=0
+          (cd tools && npm ci --no-audit --no-fund) || code=$?
+          if [ "$code" -eq 0 ]; then
+            node scripts/gen-link-data.mjs tools || code=$?
+          fi
+          if [ "$code" -ne 0 ]; then
+            echo "::warning::tools の依存を入れられませんでした（終了コード $code）。本番のタグでの施行日の検査は飛ばします。docs/features/honban-release-gap-2026-12-11.md を参照"
+          fi
+
       - name: リリースの遅れを数える
         # Secret を使わないので、GSC・Bing が飛ばされた週でも数える
         if: ${{ !cancelled() }}
         run: |
           # public-fix が 3 日を超えて本番に届いていなければ ::warning::（スクリプトが出す）。
           # **失敗にはしない**：リリースは運営者の判断で、監査の成否と混ぜない。
-          # 自動リリースもしない。本文は Job Summary に出る
+          # 自動リリースもしない。本文は Job Summary に出る。
+          # 本番のタグで施行日の検査（今日・今日＋7日）も回し、今日で落ちたら ::warning::（2026-12-11 仕様書の B）
           code=0
           node scripts/release-gap.mjs || code=$?
           if [ "$code" -ne 0 ]; then
