@@ -147,7 +147,8 @@ const ENTRIES: Entry[] = [
     description: String(iryohiMeta.description),
   },
   {
-    // 12月の精算（2026-12-15 の年金支払）を過ぎたら「戻ります」「差し引かれます」を過去形に直す。
+    // 12月の精算（2026-12-15 の年金支払）を過ぎても「戻ります」「差し引かれます」の未来形が残っていないか。
+    // 2026-12-14 に時制に依存しない文面（「精算する仕組み」「相殺し…還付する扱い」）にした（honban-release-gap-2026-12-11.md の A-2）。
     // FAQ の「精算します」は仕組みの説明なので見ない。仕様: docs/features/nenkin-gensen-12gatsu-seisan.md
     slug: 'nenkin-gensen',
     effectiveOn: SETTLEMENT_PAYMENT_ON,
@@ -179,8 +180,27 @@ const ENTRIES: Entry[] = [
   },
 ];
 
-/** 実行環境のローカル日付 'YYYY-MM-DD'（各ツールの Calculator と同じ判定。UTC の CI では 09:00 JST から） */
-function todayYmd(now: Date = new Date()): string {
+/**
+ * 「今日」を外から渡すための環境変数の値を検める。`YYYY-MM-DD` の形で実在する日付だけを返し、
+ * それ以外（空・形が違う・2026-02-30 のような日付）は undefined（＝実際の日付に戻す）。
+ * `deploy.yml` などで誤って設定されても検査が空振りしないように。
+ * 仕様: docs/features/honban-release-gap-2026-12-11.md の B-2（見張りが本番のタグで「今日＋7日」を回す）
+ */
+export function parseTodayOverride(value: string | undefined): string | undefined {
+  if (value === undefined || !/^\d{4}-\d{2}-\d{2}$/.test(value)) return undefined;
+  const [y, m, d] = value.split('-').map(Number);
+  const date = new Date(Date.UTC(y, m - 1, d));
+  if (date.getUTCFullYear() !== y || date.getUTCMonth() !== m - 1 || date.getUTCDate() !== d) return undefined;
+  return value;
+}
+
+/**
+ * 実行環境のローカル日付 'YYYY-MM-DD'（各ツールの Calculator と同じ判定。UTC の CI では 09:00 JST から）。
+ * 環境変数 `POST_EFFECTIVE_TODAY` に正しい日付があればそちらを使う（`parseTodayOverride`）
+ */
+export function todayYmd(now: Date = new Date(), override?: string): string {
+  const fixed = parseTodayOverride(override);
+  if (fixed !== undefined) return fixed;
   const y = now.getFullYear();
   const m = String(now.getMonth() + 1).padStart(2, '0');
   const d = String(now.getDate()).padStart(2, '0');
@@ -216,8 +236,27 @@ describe('stripLinks（出典の題名を検査から外す）', () => {
   });
 });
 
+describe('todayYmd（「今日」を POST_EFFECTIVE_TODAY で差し替える）', () => {
+  const now = new Date(2026, 11, 14, 12, 0, 0);
+
+  it('未設定なら実行環境のローカル日付', () => {
+    expect(todayYmd(now, undefined)).toBe('2026-12-14');
+  });
+
+  it('YYYY-MM-DD の実在する日付ならそれを使う', () => {
+    expect(todayYmd(now, '2026-12-21')).toBe('2026-12-21');
+    expect(todayYmd(now, '2028-02-29')).toBe('2028-02-29');
+  });
+
+  it('形が違う・実在しない日付は無視して実際の日付に戻す', () => {
+    for (const bad of ['', '2026-12-1', '2026/12/21', '20261221', ' 2026-12-21', '2026-12-21x', '2026-02-30', '2027-02-29', '2026-13-01', '2026-00-10']) {
+      expect(todayYmd(now, bad), JSON.stringify(bad)).toBe('2026-12-14');
+    }
+  });
+});
+
 describe('施行日を過ぎたら「これから」の文面が残っていない', () => {
-  const today = todayYmd();
+  const today = todayYmd(new Date(), process.env.POST_EFFECTIVE_TODAY);
 
   it('表の施行日は YYYY-MM-DD で、対象のツールが registry にある', () => {
     for (const e of ENTRIES) {
