@@ -223,6 +223,23 @@ export const tools: ToolDef[] = [
     updatedAt: '2026-11-08',
   },
   {
+    // 仕様: docs/features/entaizei-entaikin-keisan.md
+    slug: 'entaizei',
+    // 納期限を過ぎた日の計算なので CalendarX
+    icon: 'CalendarX',
+    name: '延滞税・延滞金 計算機（国税／住民税・自動車税ほか地方税）',
+    description:
+      '本税・納期限・納付日から、延滞税（国税）・延滞金（地方税）の見込み額を計算。2027年1月からの割合 3.2%／9.5% と、国税2か月・地方税1か月の境目、年またぎ、端数処理（本税と延滞金の切り捨て）を自動で区切って内訳を出します。',
+    category: 'お金・社会保険',
+    // 公開は 2027-01-15 まで（仕様書の「いつ public にするか」。年明けに 2027 年の割合が効き始める）。
+    // 間に合わなければ 2027-04（自動車税の納税通知の前）。
+    // `public` にする PR で home/index.html・home/404.html のカードと ToolArt.tsx・ToolPreview.tsx の絵を足し、
+    // jidosha-zei・juminzei-hikazei・kakutei-shinkoku-hantei・shokyaku-shisanzei の related に entaizei を足す
+    stage: 'preview',
+    updatedAt: '2026-12-14',
+    related: ['jidosha-zei', 'kakutei-shinkoku-hantei', 'juminzei-hikazei', 'shokyaku-shisanzei'],
+  },
+  {
     // 仕様: docs/features/hotei-chosho-teishutsu-hantei.md
     slug: 'hotei-chosho',
     // 何種類もの調書の束なので Files（Receipt は源泉徴収票ほかで使用済み）
