@@ -136,3 +136,25 @@ describe('リリースの遅れ（相乗り）', () => {
     assert.doesNotMatch(yaml, /release\.yml|git tag|gh release/);
   });
 });
+
+describe('本番のタグで施行日の検査（相乗り）', () => {
+  // 仕様: docs/features/honban-release-gap-2026-12-11.md の B-0
+  const start = yaml.indexOf('- name: 本番のタグで施行日の検査を回す準備');
+  const step = yaml.slice(start, yaml.indexOf('- name: リリースの遅れを数える'));
+
+  it('リリースの遅れを数える直前に、tools の依存と gen-link-data を入れる（この順で）', () => {
+    assert.ok(start > 0);
+    assert.ok(start < yaml.indexOf('- name: リリースの遅れを数える'));
+    const ci = step.indexOf('cd tools && npm ci');
+    const gen = step.indexOf('node scripts/gen-link-data.mjs tools');
+    assert.ok(ci > 0 && gen > ci);
+  });
+
+  it('失敗しても他の計測・artifact を落とさない（警告どまり・!cancelled）', () => {
+    assert.match(step, /if: \$\{\{ !cancelled\(\) \}\}/);
+    assert.match(step, /\|\| code=\$\?/);
+    assert.match(step, /::warning::/);
+    assert.doesNotMatch(step, /exit "\$code"/);
+    assert.doesNotMatch(step, /secrets\./);
+  });
+});

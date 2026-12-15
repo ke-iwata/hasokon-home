@@ -219,8 +219,25 @@ export const tools: ToolDef[] = [
     category: 'お金・社会保険',
     // 運営者がテスト環境で検算ケースを画面でも確かめたら public（遅くとも 2026-12-20）。
     // `public` にする PR で home/index.html・home/404.html のカードと ToolArt.tsx・ToolPreview.tsx の絵を足す
-    stage: 'preview',
+    stage: 'public',
     updatedAt: '2026-11-08',
+  },
+  {
+    // 仕様: docs/features/entaizei-entaikin-keisan.md
+    slug: 'entaizei',
+    // 納期限を過ぎた日の計算なので CalendarX
+    icon: 'CalendarX',
+    name: '延滞税・延滞金 計算機（国税／住民税・自動車税ほか地方税）',
+    description:
+      '本税・納期限・納付日から、延滞税（国税）・延滞金（地方税）の見込み額を計算。2027年1月からの割合 3.2%／9.5% と、国税2か月・地方税1か月の境目、年またぎ、端数処理（本税と延滞金の切り捨て）を自動で区切って内訳を出します。',
+    category: 'お金・社会保険',
+    // 公開は 2027-01-15 まで（仕様書の「いつ public にするか」。年明けに 2027 年の割合が効き始める）。
+    // 間に合わなければ 2027-04（自動車税の納税通知の前）。
+    // `public` にする PR で home/index.html・home/404.html のカードと ToolArt.tsx・ToolPreview.tsx の絵を足し、
+    // jidosha-zei・juminzei-hikazei・kakutei-shinkoku-hantei・shokyaku-shisanzei の related に entaizei を足す
+    stage: 'preview',
+    updatedAt: '2026-12-14',
+    related: ['jidosha-zei', 'kakutei-shinkoku-hantei', 'juminzei-hikazei', 'shokyaku-shisanzei'],
   },
   {
     // 仕様: docs/features/hotei-chosho-teishutsu-hantei.md
@@ -279,7 +296,7 @@ export const tools: ToolDef[] = [
     category: 'お金・社会保険',
     // 2026-11 中に preview、12-01 までに public（仕様書の「状態」。年末の取得調整が 11〜12 月に集中する）。
     // `public` にする PR で home/index.html・home/404.html のカードと ToolArt.tsx・ToolPreview.tsx の絵を足す
-    stage: 'preview',
+    stage: 'public',
     updatedAt: '2026-11-03',
   },
   {
@@ -353,7 +370,7 @@ export const tools: ToolDef[] = [
     description:
       '事業用の資産の取得価額・取得年月・耐用年数から、1月1日時点の評価額・課税標準・税額（1.4%）を計算。令和9年度から免税点が150万円→180万円に上がる改正の前後で「かかる／かからない」を並べ、40万円未満の特例で経費にした資産の申告と申告期限も出します。',
     category: 'お金・社会保険',
-    stage: 'preview',
+    stage: 'public',
     updatedAt: '2026-11-15',
   },
   {
@@ -375,12 +392,12 @@ export const tools: ToolDef[] = [
     icon: 'ArrowCounterClockwise',
     name: '年金の源泉徴収税額 計算機',
     description:
-      '年金から引かれる所得税を、2026年2〜10月・12月の精算・2027年以後の3つで計算。令和8年度改正で12月の年金支払時に1年分が精算され、取りすぎた分が戻ります。2027年からは年金214万円未満（65歳未満164万円未満）なら源泉徴収されません。',
+      '年金から引かれる所得税を、2026年2〜10月・12月の精算・2027年以後の3つで計算。令和8年度改正で、12月の年金支払時に1年分を精算する仕組みです（取りすぎた分は12月の所得税と相殺し、相殺しきれない分は還付）。2027年からは年金214万円未満（65歳未満164万円未満）なら源泉徴収されません。',
     category: 'お金・社会保険',
     // 公開は遅くとも 2026-12-01 まで（仕様書の「公開条件」。12月の支払通知書が届く前）。
     // `public` にする PR で home/index.html・home/404.html のカードと ToolArt.tsx・ToolPreview.tsx の絵を足す
     stage: 'public',
-    updatedAt: '2026-10-12',
+    updatedAt: '2026-12-14',
   },
   {
     // 仕様: docs/features/nenkin-seikatsusha-shien-kyufukin.md
@@ -991,7 +1008,7 @@ export const tools: ToolDef[] = [
     description:
       '食材を選ぶと大さじ・小さじ・カップ・合・mL・gを相互に換算。「大さじ1と小さじ1と1/2」の量れる形、人数の変更、海外レシピのUSカップ（約237mL）・oz・lb・バター1本・°Fにも対応。重さは国の重量目安表に合わせています。入力は送信しません。',
     category: '生活・健康',
-    stage: 'preview',
+    stage: 'public',
     updatedAt: '2026-12-03',
     related: ['tanka-hikaku', 'warikan', 'interval-timer', 'tsubo-heibei'],
   },
