@@ -268,6 +268,7 @@ node scripts/check-sources.mjs   # 最低賃金チェッカーの出典URLの生
 | 毎年10月（厄年）・11-16以降（七五三） | `lib/toshi-iwai.ts` の `YAKUDOSHI_YEAR`（10月に翌年へ）と `SHICHIGOSAN_YEAR`（11-16以降、年内に翌年へ）を1つ上げ、registry の `yakudoshi` / `shichigosan` の `updatedAt` を直す。title・description・早見表はこの定数だけから作られる。`tests/toshi-iwai.test.ts` が「今年か来年」から外れると落とす（[仕様](../docs/features/shichigosan-yakudoshi-hayamihyo.md)の「年の定数と年またぎ」） |
 | 宿泊税の新設・改正時（2027-02・2027-04 の施行後と、以後は毎年4月に見直す） | `lib/shukuhakuzei.ts` の `AREAS` の `periods` に施行日つきの期間を1つ足し、`DATA_CHECKED_AT` を進める（確認しただけでも進める）。東京 3% の端数処理・上限を条例で確かめたら `TOKYO_2027` の値と `TOKYO_RATE_DETAILS_CONFIRMED`、沖縄の併課を確かめたら `OKINAWA_SPLIT_CONFIRMED` を直し、`tests/shukuhakuzei.test.ts` の `test.todo` を本テストにする |
 | 毎年2月（償却資産税の申告期限の翌日以降） | `lib/shokyaku-shisanzei.ts` の `TITLE_NENDO` を1つ上げ、registry の `shokyaku-shisanzei` の `updatedAt` と `DATA_CHECKED_AT` を直す（期限の翌日以降の CI を `tests/shokyaku-shisanzei.test.ts` が落として知らせる）。免税点（`MENZEITEN`）・標準税率（`STANDARD_RATE_PERMIL`）の改正がないかもこのとき確かめる。[仕様](../docs/features/shokyaku-shisanzei.md) |
+| 毎年12月（財務大臣が翌年の平均貸付割合を告示したら） | 延滞税・延滞金：`lib/entaizei.ts` の `AVERAGE_LENDING_RATE` に翌年の1行を足す（次回は 2027-12 に 2028 年）。割合（+1%・+7.3% と本則との低い方）は `ratesFor()` が出すので平均貸付割合だけを書く。国税庁 No.9205 の表で照合する。足し忘れは `tests/entaizei.test.ts` が 12-20 以降に落とす（[仕様](../docs/features/entaizei-entaikin-keisan.md)） |
 | 毎年8月末（年賀はがきの発行の報道発表が出たら）・11-01 まで | 郵便料金：`lib/yubin-ryokin.ts` に翌年用の `NENGA_{YYYY}`（販売開始・引受開始・元日に届ける目安・販売終了）を足して `NENGA_SCHEDULES` に並べる。足し忘れたまま 11-01 を迎えると `tests/yubin-ryokin.test.ts` が落ちる（関係のない PR の CI も赤くなる）。料金の値上げの認可が出たら `RATE_TABLES` に `effectiveFrom` つきの表を1つ足し、`tests/post-effective-copy.test.ts` にその日を登録する（[仕様](../docs/features/yubin-ryokin-keisan.md)） |
 | 労働基準法の改正案が国会に提出・成立・施行されたとき | 有給休暇 付与日数：`lib/yukyu-fuyo.ts` の `LAW_REFORM`（`status` と `checkedAt`）を進める。FAQ「法改正で変わりますか」の文面はここから組み立てる。付与日数・時効・年5日の義務が変わるなら `GRANT_TABLE` などの定数とテストも直す（[仕様](../docs/features/yukyu-fuyo-nissu.md)） |
 | 毎年2月（国立天文台の暦要項が出たら） | 喪中・忌引き・法要 早見：`lib/mochu-kibiki.ts` の `RISSHUN` に翌々年の立春の日を1行足す（寒中見舞いの終わり＝立春の前日）。年賀の日付は郵便料金の `NENGA_SCHEDULES` を使うので、ここには持たない。`NENGA_SCHEDULES` に年を足したのに `RISSHUN` が無いと `tests/mochu-kibiki.test.ts` が落ちる。`NENGA_2028` を足す PR で `tests/post-effective-copy.test.ts` の `mochu-kibiki` の行も `NENGA_2028` に差し替える（[仕様](../docs/features/mochu-kibiki-hayami.md)） |
@@ -279,13 +280,13 @@ node scripts/check-sources.mjs   # 最低賃金チェッカーの出典URLの生
 ## 現在の状態と次の一手
 
 - 公開済み: https://hasokon.com/tools/ （S3 + CloudFront。hasokon-home のバケットの tools/ 配下に同期）
-- **ツール99本（`kosei-nenkin-jogen`・`kodomo-nisa`・`shukuhakuzei`・`yukyu-fuyo`・`shokyaku-shisanzei`・`jidosha-zei`・`gensen-choshuhyo`・`ryori-keiryo` が `preview`、`jutaku-loan-kojo`・`shussan-yoteibi`・`otc-ruijiyaku`・`json-seikei`・`unix-jikan`・`gasoline-dai`・`text-hikaku`・`url-decode`・`bingo`・`base64`・`hinode-hinoiri`・`seiki-hyogen`・`hash-keisan`・`cron-shiki`・`mahjong-tensu`・`uuid`・`komuin-bonus`・`kaden-denkidai`・`jido-teate` が `wip`。ほかの72本は `public`。
-  `ryori-keiryo`（料理の計量 換算）はテスト環境で仕様書の「確かめること」を通したら 2026-12-15 までに `public` にする（カードの絵・`home/index.html` のカードも同じPRで）。
+- **ツール122本（`kosei-nenkin-jogen`・`kodomo-nisa`・`shukuhakuzei`・`jidosha-zei`・`hotei-chosho`・`entaizei` が `preview`、40本が `wip`（一覧は `lib/registry.ts` の `stage`）。ほかの76本は `public`。
   `mahjong-tensu`（麻雀 点数計算）は年末年始に卓を囲む時期の前、2026-12-20 までに `public` にする（カードの絵・`home/index.html` のカードも同じPRで）。
   `jido-teate`（児童手当）は次の支給日 2027-02-10 の前、2027-01-31 までに `public` にする（カードの絵・`home/index.html` のカードも同じPRで）。
   `gensen-choshuhyo`（源泉徴収票の見方と検算）は運営者がテスト環境で検算ケースを確かめたら、遅くとも 12-20 までに `public` にする。
   `yukyu-fuyo`（有給休暇 付与日数）は年末の取得調整に間に合うよう 12-01 までに `public` にする。
   `yubin-ryokin`（郵便料金）は年賀状の受付開始 12-20 より前に Bing に拾わせるため、11 月中に `public` にする。
+  `entaizei`（延滞税・延滞金）は 2027 年の割合が効き始める年明け、2027-01-15 までに `public` にする（カードの絵・`home/index.html` のカード・既存4ツールの related も同じPRで）。
   `shukuhakuzei`（宿泊税）は東京 3% の端数処理・上限と沖縄の県＋市町村の内訳を確かめ、運営者の確認後 2027-01-15 までに、
   `kosei-nenkin-jogen` は上限額の施行日つきへの置き換えを済ませてから 2027-08-31 までに、`kodomo-nisa` は運営者の J-PlatPat の商標確認のあと 2026-12-15 までに、`shokyaku-shisanzei`（償却資産税）は運営者が柏市・東京都・神戸市の例と同じ額が出ることを確かめたら12月中旬に `public` にする）** /
   用途別ルーレット10本 / 使い方の記事6本
@@ -296,7 +297,7 @@ node scripts/check-sources.mjs   # 最低賃金チェッカーの出典URLの生
   `shohizei-keisan`・`zangyodai-keisan`・`ikuji-kyugyo-kyufu` — をまとめて公開した。
   2026-10-04に、公開条件のそろった8本 — `kokunen-ikuji-menjo`・`ikuji-jitan-kyufu`・`zoyozei-keisan`・
   `jutaku-shutoku-shikin`・`sozoku-toki-kigen`・`jusho-henko-toki`・`shoyo-tedori`・`tsukin-teate-hikazei` — を公開した。
-  2026-10-15に、運営者の確認だけが残っていた15本をまとめて公開した。2026-10-17に `genka-shokyaku`・`sokudo-ihan-hansokukin` を公開した。2026-11-03に `yubin-ryokin`・`taishokugo-kenko-hoken`・`shokuji-hojo-hikazei` を公開した。2026-11-15に `mochu-kibiki` を公開した（喪中はがきの検索の山の前。[kokai-tool-seikaku-2026-11-15.md](../docs/features/kokai-tool-seikaku-2026-11-15.md) の E）。`docs/DECISIONS.md`）
+  2026-10-15に、運営者の確認だけが残っていた15本をまとめて公開した。2026-10-17に `genka-shokyaku`・`sokudo-ihan-hansokukin` を公開した。2026-11-03に `yubin-ryokin`・`taishokugo-kenko-hoken`・`shokuji-hojo-hikazei` を公開した。2026-11-15に `mochu-kibiki` を公開した。2026-12-12に `gensen-choshuhyo`・`yukyu-fuyo`・`shokyaku-shisanzei`・`ryori-keiryo` を公開した（喪中はがきの検索の山の前。[kokai-tool-seikaku-2026-11-15.md](../docs/features/kokai-tool-seikaku-2026-11-15.md) の E）。`docs/DECISIONS.md`）
 - AdSenseは旧サイトから引き継いだアカウントで配信中（自動広告のみ）
 - GA4は計測中（`lib/analytics.ts` に測定ID設定済み。games と同じプロパティ）
 - 残り: Search Consoleでのサイトマップ送信、AdSense管理画面へのサイト追加、

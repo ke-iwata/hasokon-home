@@ -769,6 +769,71 @@ const PREVIEW: Record<string, ReactNode> = {
       <T x={24} y={124} s={11} c="muted">課税なら給与に足す額 ［◯円］</T>
     </>
   ),
+  // 票の4つの数字と、それぞれの検算の結果
+  'gensen-choshuhyo': (
+    <>
+      {['支払金額', '給与所得控除後の金額', '所得控除の額の合計額', '源泉徴収税額'].map((label, i) => {
+        const x = 24 + (i % 2) * 150;
+        const y = 16 + Math.floor(i / 2) * 54;
+        return (
+          <g key={label}>
+            <rect x={x} y={y} width="142" height="46" rx="6" {...TINT} />
+            <T x={x + 8} y={y + 16} s={9} c="muted">{label}</T>
+            <T x={x + 8} y={y + 36} s={13} w={800} c="ink">［◯円］</T>
+            <circle cx={x + 124} cy={y + 30} r="9" {...(i === 3 ? MARK : INK)} />
+            <path d={`M${x + 119} ${y + 30} l3.5 3.5 l6 -7`} fill="none" style={{ stroke: 'var(--surface)' }} strokeWidth={2.4} strokeLinecap="round" strokeLinejoin="round" />
+          </g>
+        );
+      })}
+      <T x={24} y={136} s={10} c="muted">令和8年分：基礎控除104万円・給与所得控除74万円</T>
+    </>
+  ),
+  // 勤続年数ごとの付与日数（週5日以上の場合の法定の日数）と、次の付与日・時効
+  'yukyu-fuyo': (
+    <>
+      {[
+        ['6か月', 10],
+        ['1年半', 11],
+        ['2年半', 12],
+        ['3年半', 14],
+        ['4年半', 16],
+      ].map(([label, d], i) => (
+        <g key={label as string}>
+          <rect x={26 + i * 32} y={120 - (d as number) * 5} width="24" height={(d as number) * 5} rx="3" {...(i === 2 ? INK : MID)} />
+          <T x={38 + i * 32} y={114 - (d as number) * 5} s={10} w={700} c="ink" a="middle">{`${d}日`}</T>
+          <T x={38 + i * 32} y={134} s={9} c="muted" a="middle">{label as string}</T>
+        </g>
+      ))}
+      <T x={200} y={44} s={11} c="muted">次の付与</T>
+      <T x={200} y={66} s={15} w={900} c="ink">［月日］</T>
+      <T x={200} y={98} s={11} c="muted">時効で消える</T>
+      <T x={200} y={120} s={15} w={900} c="mark">［◯日］</T>
+    </>
+  ),
+  // 同じ課税標準でも、令和9年度は免税点180万円の下に入る
+  'shokyaku-shisanzei': (
+    <>
+      {[
+        ['令和8年度', 150, true],
+        ['令和9年度', 180, false],
+      ].map(([label, line, taxed], i) => {
+        const y = 24 + i * 50;
+        const lx = 92 + ((line as number) - 100) * 1.6;
+        return (
+          <g key={label as string}>
+            <T x={24} y={y + 14} s={11} w={700}>{label as string}</T>
+            <rect x="92" y={y + 4} width="160" height="14" rx="7" {...TINT} />
+            <path d={`M${lx} ${y - 2} V${y + 24}`} stroke="currentColor" strokeWidth={2.5} strokeDasharray="4 3" />
+            <T x={lx} y={y + 36} s={9} c="muted" a="middle">{`免税点${line}万円`}</T>
+            <circle cx={92 + 66 * 1.6} cy={y + 11} r="7" {...MARK} />
+            <rect x="262" y={y} width="56" height="22" rx="11" {...(taxed ? INK : TINT)} />
+            <T x={290} y={y + 15} s={10} w={700} c={taxed ? 'bg' : 'ink'} a="middle">{taxed ? 'かかる' : 'かからない'}</T>
+          </g>
+        );
+      })}
+      <T x={24} y={136} s={10} c="muted">申告期限 2027年2月1日</T>
+    </>
+  ),
   // ---- 生活・健康 ----
   'bosai-bichiku-keisan': (
     <>
@@ -900,6 +965,24 @@ const PREVIEW: Record<string, ReactNode> = {
       <T x={204} y={76} s={14} w={800} c="ink">［◯］日</T>
       <T x={136} y={108} s={11} c="muted">四十九日</T>
       <T x={204} y={110} s={14} w={800} c="ink">［◯月◯日］</T>
+    </>
+  ),
+  // 計量スプーンとカップ（大さじ15mL・小さじ5mL・1カップ200mL）と、食材ごとのグラム
+  'ryori-keiryo': (
+    <>
+      <ellipse cx="52" cy="54" rx="22" ry="15" {...INK} />
+      <path d="M72 58 L122 76" {...LINE} strokeWidth={6} />
+      <T x={52} y={92} s={11} w={700} c="ink" a="middle">大さじ1</T>
+      <T x={52} y={108} s={10} c="muted" a="middle">15mL</T>
+      <ellipse cx="146" cy="58" rx="13" ry="9" {...MID} />
+      <path d="M158 61 L190 72" {...LINE} strokeWidth={4.5} strokeOpacity={0.5} />
+      <T x={146} y={92} s={11} w={700} c="ink" a="middle">小さじ1</T>
+      <T x={146} y={108} s={10} c="muted" a="middle">5mL</T>
+      <path d="M212 34 H262 L256 84 H218 Z" {...TINT} stroke="currentColor" strokeWidth={2.5} strokeLinejoin="round" />
+      <path d="M222 50 h10 M222 62 h14 M222 74 h10" {...LINE} strokeWidth={2} strokeOpacity={0.6} />
+      <T x={237} y={104} s={11} w={700} c="ink" a="middle">1カップ 200mL</T>
+      <T x={24} y={134} s={11} c="muted">しょうゆ 大さじ1 ＝</T>
+      <T x={132} y={134} s={13} w={800} c="mark">［◯g］</T>
     </>
   ),
   // ---- 計算・変換 ----

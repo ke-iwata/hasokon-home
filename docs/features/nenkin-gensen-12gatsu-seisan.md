@@ -159,8 +159,9 @@ https://www.nenkin.go.jp/section/faq/jukyu/jukyushatodoke/rourei/fuyoushinkoku/t
 - FAQ（5 問）：「12 月の年金の所得税が 0 円なのはなぜ？」「戻ったお金はいつ・どこに？」「扶養親族等申告書を出し忘れたら？」
   「住民税も変わる？（→ juminzei-hikazei）」「確定申告は必要？」
 - `metadata.robots: robotsFor('nenkin-gensen')`、JSON-LD は既存ツールと同じ（WebApplication・FAQPage・BreadcrumbList）
-- 「期日後に未来形が残る」事故を避けるため、本文の「12 月に精算されます」は **2026-12-15 を過ぎたら過去形に切り替わる**ように
-  `tests/post-effective-copy.test.ts` の対象に足す（[r8-10gatsu-shikogo-copy-sweep.md](./r8-10gatsu-shikogo-copy-sweep.md) と同じ仕組み）
+- 「期日後に未来形が残る」事故を避けるため、本文・description の 12 月の精算は**時制に依存しない文面にした**
+  （2026-12-14、[honban-release-gap-2026-12-11.md](./honban-release-gap-2026-12-11.md) の A-2。「精算する仕組みです」「相殺し、相殺しきれない分は還付する扱いです」）。
+  `tests/post-effective-copy.test.ts` の対象のまま（[r8-10gatsu-shikogo-copy-sweep.md](./r8-10gatsu-shikogo-copy-sweep.md) と同じ仕組み）
 
 ### テスト（`tools/tests/nenkin-gensen.test.ts`）
 
