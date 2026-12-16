@@ -405,6 +405,22 @@ export const games: GameDef[] = [
     updatedAt: '2026-11-03',
   },
   {
+    // 将棋（本将棋・CPU 対戦。docs/features/game-shogi.md）。伝統ゲームの一般名称で、ルールに権利は無い。
+    // **名称と slug の J-PlatPat 確認（第9類・第28類・第41類）は運営者のタスク**で、済むまで `wip`
+    // （slug は公開後に動かせないので、確認してから `preview` に上げる。仕様書の着手条件 1。チェスと同じ順）。
+    // アプリ・サービスの名称は表示名にも title にも使わない。駒は自作の SVG（五角形に漢字。着手条件 2）。
+    // 盤と駒は詰将棋・はさみ将棋と共通（app/_shogi/ShogiBoard.tsx）。カードの絵は `public` にするPRで描く
+    slug: 'shogi',
+    icon: 'Shogi',
+    name: '将棋',
+    description:
+      'CPUは かんたん・ふつう・つよい の3段階。先手・後手と駒落ち（香・角・飛車・二枚）を選べる将棋。駒をタップすると動ける先が光り、二歩や打ち歩詰めは理由つきで止めます。棋譜はKIF形式でコピー。',
+    keywords: ['駒落ち', '二歩', '打ち歩詰め', '千日手', '持将棋', '棋譜', 'KIF', '1手もどす', '投了'],
+    genre: 'board',
+    stage: 'wip',
+    updatedAt: '2026-12-16',
+  },
+  {
     // バックギャモン（docs/features/game-backgammon.md）。数千年前からある盤上遊戯の一般名で、ルールに権利は無い。
     // **名称と slug の J-PlatPat 確認（第9類・第28類・第41類）は運営者のタスク**で、済むまで `wip`
     // （支障があれば name を「すごろく（盤双六）」、slug を `ban-sugoroku` にする。`wip` のうちに確定させる）。

@@ -9,9 +9,17 @@
  *
  * ここは描画と入力だけを持つ。どのマスを選んでいるか・どこへ動けるかは呼ぶ側が決めて渡す。
  * 操作は「マスを押す（`onCell`）」と、キーボードの矢印でカーソルを動かして Enter で押す、の 2 通り。
+ *
+ * 本将棋（docs/features/game-shogi.md）のために足したものは、**どれも省略すると無効**で、
+ * 詰将棋・はさみ将棋の見た目と操作は変わらない：
+ * - `flip`：盤を 180 度回して描く（後手を持ったとき）。添字は盤の添字のまま受け渡す
+ * - `pentagon`：駒の字の下に五角形の駒を描く（自作の SVG。書体はシステムのもの）
+ * - `canDrag` / `onDrop`：駒のドラッグ（押して 6px 以上動かしたらドラッグ。未満はタップのまま。
+ *   `lib/card-drag.ts` の閾値）。落とした先が盤の外なら `onDrop(from, null)`
  */
 
-import { useCallback, useRef, type KeyboardEvent, type MouseEvent, type ReactNode } from 'react';
+import { useCallback, useRef, useState, type KeyboardEvent, type MouseEvent, type PointerEvent, type ReactNode } from 'react';
+import { isDragDistance } from '@/lib/card-drag';
 
 export const SHOGI_SIZE = 9;
 
@@ -48,6 +56,10 @@ export function ShogiBoard({
   className,
   coords = true,
   children,
+  flip = false,
+  pentagon = false,
+  canDrag,
+  onDrop,
 }: {
   /** 81 マスぶん。添字は `行 * 9 + 列`（行 0 が上） */
   cells: readonly (ShogiPiece | null)[];
@@ -67,25 +79,98 @@ export function ShogiBoard({
   coords?: boolean;
   /** 駒の上に重ねる SVG（はさみ将棋の取られた駒の残像など） */
   children?: ReactNode;
+  /** 盤を 180 度回して描く */
+  flip?: boolean;
+  /** 駒を五角形の形で描く */
+  pentagon?: boolean;
+  /** このマスの駒をドラッグしてよいか */
+  canDrag?: (i: number) => boolean;
+  /** ドラッグして落とした（盤の外なら to は null） */
+  onDrop?: (from: number, to: number | null) => void;
 }) {
   const svgRef = useRef<SVGSVGElement>(null);
   const pad = coords ? PAD : 0;
   const view = SHOGI_SIZE + pad;
   const size = SHOGI_SIZE;
+  const last = size * size - 1;
+  /** 盤の添字 ↔ 画面の位置（回しているときは 80 - i。どちら向きにも同じ式） */
+  const toView = useCallback((i: number) => (flip ? last - i : i), [flip, last]);
+
+  const pointToSvg = useCallback(
+    (clientX: number, clientY: number) => {
+      const svg = svgRef.current;
+      if (!svg) return null;
+      const rect = svg.getBoundingClientRect();
+      return { x: ((clientX - rect.left) / rect.width) * view, y: ((clientY - rect.top) / rect.height) * view - pad };
+    },
+    [view, pad],
+  );
+
+  const cellAt = useCallback(
+    (clientX: number, clientY: number): number | null => {
+      const p = pointToSvg(clientX, clientY);
+      if (!p) return null;
+      const c = Math.floor(p.x);
+      const r = Math.floor(p.y);
+      if (r < 0 || c < 0 || r >= size || c >= size) return null;
+      return toView(r * size + c);
+    },
+    [pointToSvg, size, toView],
+  );
+
+  // ドラッグ（canDrag を渡したときだけ）
+  const press = useRef<{ from: number; x: number; y: number; id: number; dragging: boolean } | null>(null);
+  /** ドラッグの直後に来る click を 1 回だけ捨てる（落とした先を「押した」ことにしない） */
+  const swallowClick = useRef(false);
+  const [drag, setDrag] = useState<{ from: number; x: number; y: number } | null>(null);
+
+  const onPointerDown = (e: PointerEvent<SVGSVGElement>) => {
+    if (!canDrag || e.button !== 0) return;
+    const i = cellAt(e.clientX, e.clientY);
+    if (i === null || !canDrag(i)) return;
+    press.current = { from: i, x: e.clientX, y: e.clientY, id: e.pointerId, dragging: false };
+  };
+
+  const onPointerMove = (e: PointerEvent<SVGSVGElement>) => {
+    const p = press.current;
+    if (!p || p.id !== e.pointerId) return;
+    if (!p.dragging) {
+      if (!isDragDistance(e.clientX - p.x, e.clientY - p.y)) return;
+      p.dragging = true;
+      try {
+        e.currentTarget.setPointerCapture(e.pointerId);
+      } catch {
+        // 捕まえられなくても盤の上なら動く
+      }
+    }
+    const pt = pointToSvg(e.clientX, e.clientY);
+    if (pt) setDrag({ from: p.from, x: pt.x, y: pt.y });
+  };
+
+  const onPointerUp = (e: PointerEvent<SVGSVGElement>) => {
+    const p = press.current;
+    press.current = null;
+    if (!p || p.id !== e.pointerId || !p.dragging) return;
+    setDrag(null);
+    swallowClick.current = true;
+    onDrop?.(p.from, cellAt(e.clientX, e.clientY));
+  };
+
+  const onPointerCancel = () => {
+    press.current = null;
+    setDrag(null);
+  };
 
   const onClick = useCallback(
     (e: MouseEvent<SVGSVGElement>) => {
-      const svg = svgRef.current;
-      if (!svg) return;
-      const rect = svg.getBoundingClientRect();
-      const x = ((e.clientX - rect.left) / rect.width) * view;
-      const y = ((e.clientY - rect.top) / rect.height) * view - pad;
-      const c = Math.floor(x);
-      const r = Math.floor(y);
-      if (r < 0 || c < 0 || r >= size || c >= size) return;
-      onCell(r * size + c);
+      if (swallowClick.current) {
+        swallowClick.current = false;
+        return;
+      }
+      const i = cellAt(e.clientX, e.clientY);
+      if (i !== null) onCell(i);
     },
-    [onCell, view, pad, size],
+    [onCell, cellAt],
   );
 
   const onKeyDown = useCallback(
@@ -93,9 +178,11 @@ export function ShogiBoard({
       const dir = KEY_DIR[e.key];
       if (dir) {
         e.preventDefault();
-        const r = Math.min(size - 1, Math.max(0, Math.floor(cursor / size) + dir[0]));
-        const c = Math.min(size - 1, Math.max(0, (cursor % size) + dir[1]));
-        onCursor(r * size + c);
+        // 見た目の向きで動かす（回しているときは添字の向きが逆になる）
+        const v = toView(cursor);
+        const r = Math.min(size - 1, Math.max(0, Math.floor(v / size) + dir[0]));
+        const c = Math.min(size - 1, Math.max(0, (v % size) + dir[1]));
+        onCursor(toView(r * size + c));
         return;
       }
       if (e.key === 'Enter' || e.key === ' ') {
@@ -105,7 +192,7 @@ export function ShogiBoard({
       }
       if (e.key === 'Escape') onEscape?.();
     },
-    [cursor, onCell, onCursor, onEscape, size],
+    [cursor, onCell, onCursor, onEscape, size, toView],
   );
 
   return (
@@ -118,46 +205,82 @@ export function ShogiBoard({
       tabIndex={0}
       onClick={onClick}
       onKeyDown={onKeyDown}
+      onPointerDown={canDrag ? onPointerDown : undefined}
+      onPointerMove={canDrag ? onPointerMove : undefined}
+      onPointerUp={canDrag ? onPointerUp : undefined}
+      onPointerCancel={canDrag ? onPointerCancel : undefined}
       onContextMenu={(e) => e.preventDefault()}
     >
       {coords
         ? Array.from({ length: size }, (_, c) => (
             <text key={`f${c}`} className="ts-coord" x={c + 0.5} y={PAD * 0.62}>
-              {FILE_LABELS[c]}
+              {FILE_LABELS[flip ? size - 1 - c : c]}
             </text>
           ))
         : null}
       {coords
         ? Array.from({ length: size }, (_, r) => (
             <text key={`r${r}`} className="ts-coord" x={size + PAD / 2} y={PAD + r + 0.62}>
-              {RANK_LABELS[r]}
+              {RANK_LABELS[flip ? size - 1 - r : r]}
             </text>
           ))
         : null}
       <rect className="ts-ground" x={0} y={pad} width={size} height={size} />
-      {cells.map((s, i) => {
-        const x = i % size;
-        const y = Math.floor(i / size) + pad;
+      {cells.map((_, v) => {
+        const i = toView(v);
+        const s = cells[i];
+        const x = v % size;
+        const y = Math.floor(v / size) + pad;
         const extra = cellClass?.(i);
+        const lifted = drag !== null && drag.from === i;
         return (
           <g key={i}>
             <rect className={extra ? `ts-cell ${extra}` : 'ts-cell'} x={x} y={y} width={1} height={1} />
             {dots?.has(i) && !s ? <circle className="ts-dot" cx={x + 0.5} cy={y + 0.5} r={0.12} /> : null}
-            {s ? (
-              <text
-                className={`ts-piece${s.className ? ` ${s.className}` : ''}`}
-                x={x + 0.5}
-                y={y + 0.5}
-                transform={s.flip ? `rotate(180 ${x + 0.5} ${y + 0.5})` : undefined}
-              >
-                {s.char}
-              </text>
-            ) : null}
+            {s && !lifted ? <PieceGlyph piece={s} cx={x + 0.5} cy={y + 0.5} pentagon={pentagon} /> : null}
           </g>
         );
       })}
       {children}
-      <rect className="ts-cursor" x={cursor % size} y={Math.floor(cursor / size) + pad} width={1} height={1} />
+      {drag && cells[drag.from] ? (
+        <g className="ts-drag">
+          <PieceGlyph piece={cells[drag.from]!} cx={drag.x} cy={drag.y + pad} pentagon={pentagon} />
+        </g>
+      ) : null}
+      <rect
+        className="ts-cursor"
+        x={toView(cursor) % size}
+        y={Math.floor(toView(cursor) / size) + pad}
+        width={1}
+        height={1}
+      />
     </svg>
+  );
+}
+
+/** 五角形の駒の輪郭（マスの中心を原点に、幅 0.78・高さ 0.88。先が細くなる将棋の駒の形） */
+const KOMA_PATH = 'M0,-0.44 L0.3,-0.3 L0.39,0.42 L-0.39,0.42 L-0.3,-0.3 Z';
+
+/** 駒 1 つ（字と、`pentagon` のときは五角形）。相手の駒は 180 度回す */
+function PieceGlyph({ piece, cx, cy, pentagon }: { piece: ShogiPiece; cx: number; cy: number; pentagon: boolean }) {
+  const rotate = piece.flip ? `rotate(180 ${cx} ${cy})` : undefined;
+  if (!pentagon) {
+    return (
+      <text className={`ts-piece${piece.className ? ` ${piece.className}` : ''}`} x={cx} y={cy} transform={rotate}>
+        {piece.char}
+      </text>
+    );
+  }
+  return (
+    <g transform={rotate}>
+      <path className="ts-koma" d={KOMA_PATH} transform={`translate(${cx} ${cy})`} />
+      <text
+        className={`ts-piece ts-piece-koma${piece.className ? ` ${piece.className}` : ''}`}
+        x={cx}
+        y={cy + 0.04}
+      >
+        {piece.char}
+      </text>
+    </g>
   );
 }
