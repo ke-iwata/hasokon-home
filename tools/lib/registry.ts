@@ -1571,6 +1571,21 @@ export const tools: ToolDef[] = [
     category: '計算・変換',
     stage: 'public',
     updatedAt: '2026-11-06',
+    related: ['pdf-ketsugo', 'aspect-ratio', 'qr-code'],
+  },
+  {
+    // 仕様: docs/features/pdf-ketsugo-bunkatsu.md
+    slug: 'pdf-ketsugo',
+    // PDF を扱う初めてのツールなので FilePdf。ほかで使っていない
+    icon: 'FilePdf',
+    name: 'PDF 結合・分割（送信なし）',
+    description:
+      '複数の PDF を1つにまとめる、ページを抜き出す・消す・回す・並べ替える。処理はブラウザの中だけで、ファイルはどこにも送りません。e-Tax の添付（1回 14MB まで）に合わせた自動分割にも対応。登録不要。',
+    category: '計算・変換',
+    // 2027-02-05 までに public（確定申告の受付 2027-02-16 の前。仕様書の状態行）
+    stage: 'wip',
+    updatedAt: '2026-12-16',
+    related: ['gazo-resize', 'kakutei-shinkoku-hantei', 'iryohi-kojo'],
   },
   {
     slug: 'tsubo-heibei',
