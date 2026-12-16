@@ -16,6 +16,7 @@ import chapterStagesJson from './generated/chapter-stages.json';
 export const LEARN_LINKS: Record<string, readonly string[]> = {
   ideco: ['ideco', 'hoken-nenkin'],
   'kakutei-shinkoku-hantei': ['tokutei-koza', 'zeikin', 'ango-zeikin'],
+  'kabu-sonshitsu-kurikoshi': ['zeikin'],
   'loan-hensai': ['fudosan'],
   'tsubo-heibei': ['fudosan'],
   'seimei-hokenryo-kojo': ['hoken-nenkin'],

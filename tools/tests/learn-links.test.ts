@@ -39,11 +39,13 @@ describe('learnLinksFor', () => {
   });
 });
 
-describe('実際の対応（初回の8本）', () => {
-  it('対象は仕様書の8本', () => {
+// 初回の8本＋株の損失 繰越控除（docs/features/kabu-sonshitsu-kurikoshi.md の「学ぶの章 zeikin の tools に足す」）
+describe('実際の対応（初回の8本＋1本）', () => {
+  it('対象は仕様書の8本と、あとから足したツール', () => {
     expect(Object.keys(LEARN_LINKS).sort()).toEqual(
       [
         'ideco',
+        'kabu-sonshitsu-kurikoshi',
         'kakutei-shinkoku-hantei',
         'kyuyo-nenkin-kojo',
         'loan-hensai',
@@ -55,7 +57,7 @@ describe('実際の対応（初回の8本）', () => {
     );
   });
 
-  it('8本すべてに1本以上の章が出る（章はすべて public）', () => {
+  it('すべてに1本以上の章が出る（章はすべて public）', () => {
     for (const slug of Object.keys(LEARN_LINKS)) {
       expect(learnLinksFor(slug).length, slug).toBeGreaterThan(0);
     }
