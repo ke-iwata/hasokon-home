@@ -2115,6 +2115,142 @@ ol {
   margin-top: 6px;
 }
 
+/* ---- 将棋（本将棋・CPU 対戦） ----
+   仕様: docs/features/game-shogi.md「操作と画面」。盤と駒は詰将棋と共通の部品（app/_shogi/ShogiBoard.tsx）で、
+   `.ts-board` ほかの規則をそのまま使う。大きさは「盤を画面の高さに合わせる」節の共通指定に任せる
+   （ここで max-width を書き直さないこと）。`--chrome` は盤以外が使う高さ（パンくず・見出し・リード文・
+   設定の段・記録の帯・相手の駒台・自分の駒台・知らせの行・理由の1行・ボタンの行まで）。
+   1366×768 で盤の入れ物（.card）を画面の上端に合わせたとき、ボタンの行までが収まる値（2026-12-16 実測：
+   盤以外が約 400px）。棋譜はボタンの下に置き、1画面の勘定には入れない */
+.shg-game {
+  --chrome: 430px;
+  --board-max: 560px;
+}
+
+/* 五角形の駒（自作の SVG。書体はシステムのもの）。`pentagon` を渡したときだけ描かれる */
+.ts-koma {
+  fill: #f3dfb0;
+  stroke: color-mix(in srgb, #1a1a1a 60%, transparent);
+  stroke-width: 0.025;
+  pointer-events: none;
+}
+
+.ts-piece.ts-piece-koma {
+  font-size: 0.56px;
+}
+
+.ts-drag {
+  pointer-events: none;
+  opacity: 0.85;
+}
+
+.shg-board {
+  touch-action: none; /* ドラッグとスクロールを取り合わない（盤の上だけ） */
+}
+
+.ts-cell.shg-check {
+  fill: color-mix(in srgb, var(--danger, #c0261b) 30%, transparent);
+  stroke: var(--danger, #c0261b);
+  stroke-width: 0.06;
+}
+
+.shg-handicap {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  font-size: 0.9rem;
+}
+
+.shg-handicap select {
+  width: 9.5em;
+  min-height: 44px;
+  font-size: 0.95rem;
+}
+
+/* 相手の駒台。1 行の高さを固定（盤を動かさない） */
+.shg-stand {
+  height: 1.8rem;
+  line-height: 1.8rem;
+  margin: 4px 0;
+  overflow: hidden;
+  white-space: nowrap;
+  text-overflow: ellipsis;
+  text-align: center;
+  font-size: 1rem;
+  font-weight: 700;
+}
+
+/* 自分の駒台は 7 種そろっても 1 行のまま（あふれたら横にスクロール。押す先は 44px を割らない） */
+.shg-stand-me {
+  overflow-x: auto;
+  justify-content: flex-start;
+  padding-inline: 4px;
+}
+
+.shg-stand-me .ts-hand-btn {
+  flex: 0 0 auto;
+  min-width: 44px;
+  min-height: 44px;
+}
+
+.shg-kifu-box {
+  margin-top: 10px;
+  border-top: 1px solid var(--border);
+  padding-top: 8px;
+}
+
+.shg-kifu-head {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
+  flex-wrap: wrap;
+  font-size: 0.9rem;
+  color: var(--muted);
+}
+
+/* 棋譜。高さを固定して中でスクロール（手が増えても下がずれない） */
+.shg-kifu {
+  height: 6.6rem;
+  overflow-y: auto;
+  margin: 6px 0 0;
+  padding: 4px 6px;
+  list-style: none;
+  display: flex;
+  flex-wrap: wrap;
+  align-content: flex-start;
+  gap: 2px 12px;
+  font-size: 0.9rem;
+  line-height: 1.5rem;
+  border: 1px solid var(--border);
+  border-radius: 6px;
+}
+
+.shg-kifu-n {
+  display: inline-block;
+  min-width: 1.8em;
+  color: var(--muted);
+  font-size: 0.75rem;
+}
+
+.shg-kifu-empty {
+  color: var(--muted);
+}
+
+.shg-table {
+  width: 100%;
+  border-collapse: collapse;
+  font-size: 0.9rem;
+}
+
+.shg-table th,
+.shg-table td {
+  border: 1px solid var(--border);
+  padding: 6px 8px;
+  text-align: left;
+  vertical-align: top;
+}
+
 /* ---- はさみ将棋 ----
    仕様: docs/features/game-hasami-shogi.md「画面」。盤と駒は詰将棋と共通の部品（app/_shogi/ShogiBoard.tsx）で、
    `.ts-board` ほかの規則をそのまま使う。大きさは「盤を画面の高さに合わせる」節の共通指定に任せる
@@ -13667,6 +13803,17 @@ button.hf-card {
 }
 
 
+/* 将棋（本将棋）：狭い画面では設定の段を詰める（押す先は 44px のまま） */
+@media (max-width: 600px) {
+  .shg-game {
+    --chrome: 470px;
+  }
+
+  .shg-handicap > span {
+    display: none;
+  }
+}
+
 /* ---- ゲーム一覧（/games/）のジャンル見出し・目次・列 ----
    仕様: docs/features/games-ichiran-genre.md の B。
    **このブロックだけで閉じる**（スマホ2列が悪かったときに戻せるように）。
@@ -13761,4 +13908,5 @@ button.hf-card {
     display: none;
   }
 }
+
 
