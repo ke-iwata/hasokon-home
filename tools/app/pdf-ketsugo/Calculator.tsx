@@ -8,6 +8,7 @@ import {
   ETAX_LIMIT_BYTES,
   ETAX_MAX_FILES,
   ETAX_MAX_SENDS,
+  ETAX_MAX_TOTAL_BYTES,
   formatBytes,
   MAX_TOTAL_BYTES,
   MAX_TOTAL_PAGES,
@@ -16,6 +17,7 @@ import {
   outputFileName,
   parseLimitMb,
   parsePageSpec,
+  planEtaxSends,
   type OutputKind,
   type PageSpecIssue,
 } from '@/lib/pdf-pages';
@@ -363,11 +365,6 @@ export default function Calculator() {
             pages: part.pages.length,
           })),
         );
-        if (result.overFileLimit) {
-          setOutputNote(
-            `1回の送信では出せません（${ETAX_MAX_FILES} ファイルまで）。送信を分けるか、スキャンの設定を見直してください。1つの申告等への送信は ${ETAX_MAX_SENDS} 回までです。`,
-          );
-        }
       }
       trackToolUse(SLUG, mode);
     } catch {
@@ -402,6 +399,10 @@ export default function Calculator() {
 
   const accepting = libState !== 'failed';
   const overEtax = totalBytes > ETAX_LIMIT_BYTES;
+  // 分けた結果を e-Tax で送るときの送信回数の目安（14.0MB は1回の送信の合計。1ファイルの上限ではない）
+  const sendPlan = outputs.length > 1 ? planEtaxSends(outputs.map((o) => o.blob.size)) : null;
+  const rangeLabel = (send: number[]) =>
+    send.length === 1 ? `${send[0] + 1}` : `${send[0] + 1}〜${send[send.length - 1] + 1}`;
 
   return (
     <div className="card">
@@ -464,9 +465,11 @@ export default function Calculator() {
           <h3 style={{ marginTop: 20 }}>ファイル（{files.length}）</h3>
           <p className="hint">
             全 {pages.length} ページ・元のファイルの合計 {formatBytes(totalBytes)}
-            {overEtax
-              ? `。e-Tax の1回の上限（${formatBytes(ETAX_LIMIT_BYTES)}）を超えています。下の「上限サイズで分割」で分けられます。`
-              : `（e-Tax の1回の上限 ${formatBytes(ETAX_LIMIT_BYTES)} 以内）`}
+            {totalBytes > ETAX_MAX_TOTAL_BYTES
+              ? `。e-Tax の1つの申告等で送れる合計（${formatBytes(ETAX_MAX_TOTAL_BYTES)}・${ETAX_MAX_SENDS} 回）を超えています。スキャンの解像度やカラーの設定を見直してください。`
+              : overEtax
+                ? `。e-Tax の1回の送信の上限（PDF 合計 ${formatBytes(ETAX_LIMIT_BYTES)}）を超えています。下の「上限サイズで分割」で分けて、送信を分けて添付します。`
+                : `（e-Tax の1回の送信の上限 ${formatBytes(ETAX_LIMIT_BYTES)} 以内）`}
           </p>
           <ol style={{ listStyle: 'none', padding: 0, margin: 0, display: 'grid', gap: 8 }}>
             {files.map((f, i) => (
@@ -738,6 +741,34 @@ export default function Calculator() {
               </li>
             ))}
           </ul>
+
+          {sendPlan && (
+            <div className="note" style={{ marginTop: 12 }}>
+              <strong>e-Tax に添付するとき</strong>：1回の送信は PDF 合計 {formatBytes(ETAX_LIMIT_BYTES)}・{ETAX_MAX_FILES}{' '}
+              ファイルまでなので、分けたファイルは別々の送信に分けて添付します。目安は
+              <strong> {sendPlan.sends.length} 回の送信</strong>
+              {sendPlan.sends.length > 1 && (
+                <>（{sendPlan.sends.map((send, i) => `${i + 1}回目：${rangeLabel(send)}`).join('、')} 番目のファイル）</>
+              )}
+              です（1つの申告等への送信は {ETAX_MAX_SENDS} 回・{formatBytes(ETAX_MAX_TOTAL_BYTES)} まで）。
+              {sendPlan.oversizedFiles.length > 0 && (
+                <>
+                  {' '}
+                  {sendPlan.oversizedFiles.map((i) => i + 1).join('・')} 番目のファイルは1つで{' '}
+                  {formatBytes(ETAX_LIMIT_BYTES)} を超えるため、e-Tax では送れません（上限を 14.0MB 以下にして分け直してください）。
+                </>
+              )}
+              {sendPlan.overSendLimit && (
+                <>
+                  {' '}
+                  <strong>
+                    1つの申告等では送れません（{ETAX_MAX_SENDS} 回・{formatBytes(ETAX_MAX_TOTAL_BYTES)} まで）。
+                  </strong>
+                  スキャンの解像度やカラーの設定を見直してください。
+                </>
+              )}
+            </div>
+          )}
         </div>
       )}
     </div>

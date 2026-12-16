@@ -22,7 +22,10 @@
 // 判断は tools/docs/DECISIONS.md の 2026-12-16 の項にも残した。
 // ───────────────────────────────────────────────────────────────
 
-/** e-Tax の1回の送信で添付できる PDF の合計（バイト）。14.0MB を 10進で数えた小さいほう */
+/**
+ * e-Tax の**1回の送信**で添付できる PDF の**合計**（バイト）。14.0MB を 10進で数えた小さいほう。
+ * 1ファイルの上限ではない。分けたファイルは、合計がこれ以下の組ごとに別々の送信で出す（`planEtaxSends`）
+ */
 export const ETAX_LIMIT_BYTES = 14_000_000;
 
 /** e-Tax の1回の送信で添付できるファイル数 */
@@ -30,6 +33,9 @@ export const ETAX_MAX_FILES = 136;
 
 /** 1つの申告等に対して送信できる回数（2つの提出方法の併用で 10＋1 回） */
 export const ETAX_MAX_SENDS = 11;
+
+/** 1つの申告等で送れる合計（154.0MB ＝ 14.0MB × 11 回） */
+export const ETAX_MAX_TOTAL_BYTES = ETAX_LIMIT_BYTES * ETAX_MAX_SENDS;
 
 /**
  * 読み込める合計サイズとページ数の上限（端末が固まらないための止め札。仕様「脆弱性の観点」）。
@@ -171,13 +177,11 @@ export interface SizeSplitPlan {
   groups: number[][];
   /** 1ページだけで上限を超えるページ（0 始まり）。無ければ null */
   oversizedPage: number | null;
-  /** 分けた数が e-Tax の1回の上限（136 ファイル）を超えるか */
-  overFileLimit: boolean;
 }
 
 function finish(groups: number[][], oversizedPage: number | null): SizeSplitPlan {
-  if (oversizedPage !== null) return { groups: [], oversizedPage, overFileLimit: false };
-  return { groups, oversizedPage: null, overFileLimit: groups.length > ETAX_MAX_FILES };
+  if (oversizedPage !== null) return { groups: [], oversizedPage };
+  return { groups, oversizedPage: null };
 }
 
 /**
@@ -251,6 +255,63 @@ export function refineSizeSplit(
 }
 
 // ───────────────────────────────────────────────────────────────
+// e-Tax の送信回数の目安
+// ───────────────────────────────────────────────────────────────
+
+export interface EtaxSendPlan {
+  /** 送信ごとのファイル（0 始まりの添字。ファイルの順を保つ） */
+  sends: number[][];
+  /** 1ファイルだけで1回の送信の上限（14.0MB）を超えるファイル。あれば e-Tax には出せない */
+  oversizedFiles: number[];
+  /** 合計（バイト） */
+  totalBytes: number;
+  /** 1つの申告等の送信回数（11 回）または合計（154.0MB）を超えるか */
+  overSendLimit: boolean;
+}
+
+/**
+ * 分けたファイルを e-Tax で送るときの、送信回数の目安。
+ *
+ * e-Tax の上限は「**1回の送信**あたり PDF **合計** 14.0MB・136 ファイル」で、1つの申告等に送信は 11 回まで
+ * （国税庁「添付書類のイメージデータによる提出について」）。ファイルの順を保ったまま、
+ * 合計 14.0MB・136 ファイルに収まるところまで1回の送信に詰める（貪欲）。
+ *
+ * @param fileSizes 書き出したファイルの実サイズ（バイト）。並びは添付する順
+ */
+export function planEtaxSends(
+  fileSizes: readonly number[],
+  limit: number = ETAX_LIMIT_BYTES,
+  maxFiles: number = ETAX_MAX_FILES,
+): EtaxSendPlan {
+  const sends: number[][] = [];
+  const oversizedFiles: number[] = [];
+  let current: number[] = [];
+  let currentBytes = 0;
+  let totalBytes = 0;
+  fileSizes.forEach((size, i) => {
+    totalBytes += size;
+    if (size > limit) {
+      oversizedFiles.push(i);
+      return;
+    }
+    if (current.length > 0 && (currentBytes + size > limit || current.length >= maxFiles)) {
+      sends.push(current);
+      current = [];
+      currentBytes = 0;
+    }
+    current.push(i);
+    currentBytes += size;
+  });
+  if (current.length > 0) sends.push(current);
+  return {
+    sends,
+    oversizedFiles,
+    totalBytes,
+    overSendLimit: sends.length > ETAX_MAX_SENDS || totalBytes > ETAX_MAX_TOTAL_BYTES,
+  };
+}
+
+// ───────────────────────────────────────────────────────────────
 // 並べ替え
 // ───────────────────────────────────────────────────────────────
 
@@ -294,7 +355,7 @@ export function ymd(date: Date): string {
  * 出力ファイル名。
  *
  * - 1ファイルにまとめるとき（結合・抜き出し）：`結合_2026-12-12.pdf`
- * - 複数に分けるとき：`分割_1of3.pdf`（番号は 1 始まり）
+ * - 複数に分けるとき：`分割_2026-12-12_1of3.pdf`（番号は 1 始まり。日付を付けて、2回分けても名前がぶつからないように）
  */
 export function outputFileName(
   kind: OutputKind,
@@ -302,7 +363,7 @@ export function outputFileName(
   part?: { index: number; total: number },
 ): string {
   const label = KIND_LABEL[kind];
-  if (part && part.total > 1) return `${label}_${part.index + 1}of${part.total}.pdf`;
+  if (part && part.total > 1) return `${label}_${ymd(date)}_${part.index + 1}of${part.total}.pdf`;
   return `${label}_${ymd(date)}.pdf`;
 }
 

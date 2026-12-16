@@ -216,7 +216,7 @@ export interface SizedPart {
 }
 
 export type SplitBySizeResult =
-  | { ok: true; parts: SizedPart[]; overFileLimit: boolean; initialGroups: number[][] }
+  | { ok: true; parts: SizedPart[]; initialGroups: number[][] }
   | { ok: false; oversizedPage: number };
 
 /**
@@ -265,7 +265,6 @@ export async function splitBySize(
       return {
         ok: true,
         parts: plan.groups.map((pages, i) => ({ pages, bytes: written[i] })),
-        overFileLimit: refined.overFileLimit,
         initialGroups,
       };
     }

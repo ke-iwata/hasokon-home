@@ -6,12 +6,15 @@ import {
   chunkEvery,
   ETAX_LIMIT_BYTES,
   ETAX_MAX_FILES,
+  ETAX_MAX_SENDS,
+  ETAX_MAX_TOTAL_BYTES,
   formatBytes,
   moveItem,
   normalizeRotation,
   outputFileName,
   parseLimitMb,
   parsePageSpec,
+  planEtaxSends,
   planSizeSplit,
   refineSizeSplit,
 } from '@/lib/pdf-pages';
@@ -85,7 +88,6 @@ describe('planSizeSplit（上限サイズの切り分け）', () => {
     const plan = planSizeSplit([5 * MB, 5 * MB, 5 * MB, 3 * MB, 9 * MB], ETAX_LIMIT_BYTES, 0);
     expect(plan.groups).toEqual([[0, 1], [2, 3], [4]]);
     expect(plan.oversizedPage).toBeNull();
-    expect(plan.overFileLimit).toBe(false);
   });
 
   it('上限を引数で変えられる。ファイルごとの固定分も足す', () => {
@@ -103,10 +105,6 @@ describe('planSizeSplit（上限サイズの切り分け）', () => {
     expect(plan.groups).toEqual([]);
   });
 
-  it('分けた数が 136 を超えると overFileLimit', () => {
-    expect(planSizeSplit(new Array(136).fill(60), 100, 0).overFileLimit).toBe(false);
-    expect(planSizeSplit(new Array(137).fill(60), 100, 0).overFileLimit).toBe(true);
-  });
 });
 
 describe('refineSizeSplit（書き出した実サイズで確かめ直す）', () => {
@@ -132,14 +130,55 @@ describe('refineSizeSplit（書き出した実サイズで確かめ直す）', (
     expect(refined.oversizedPage).toBe(2);
   });
 
-  it('分けて 136 を超えたら overFileLimit', () => {
-    const groups = Array.from({ length: 136 }, (_, i) => [i * 2, i * 2 + 1]);
-    const sizes = groups.map((_, i) => (i === 0 ? 200 : 50));
-    expect(refineSizeSplit(groups, sizes, 100).overFileLimit).toBe(true);
-  });
 
   it('区切りと実サイズの数が違えば投げる', () => {
     expect(() => refineSizeSplit([[0]], [], 100)).toThrow();
+  });
+});
+
+describe('planEtaxSends（e-Tax の送信回数の目安）', () => {
+  // 国税庁：「１送信当たりのデータ容量はPDFファイル合計で最大14.0MB、ファイル数は最大136ファイル」
+  // 14.0MB は1ファイルの上限ではなく、1回の送信の合計。分けたファイルは別々の送信に分ける
+  const MB = 1_000_000;
+
+  it('13MB×3 は 3 回（13＋13 は 14 を超える）', () => {
+    const plan = planEtaxSends([13 * MB, 13 * MB, 13 * MB]);
+    expect(plan.sends).toEqual([[0], [1], [2]]);
+    expect(plan.overSendLimit).toBe(false);
+  });
+
+  it('5MB×4 は 2 回（5＋5 で 10、＋5 は 15 で超える）', () => {
+    expect(planEtaxSends([5 * MB, 5 * MB, 5 * MB, 5 * MB]).sends).toEqual([[0, 1], [2, 3]]);
+  });
+
+  it('ちょうど 14.0MB は1回に入る', () => {
+    expect(planEtaxSends([7 * MB, 7 * MB]).sends).toEqual([[0, 1]]);
+  });
+
+  it('15 回分は 11 回を超える（1つの申告等では送れない）', () => {
+    const plan = planEtaxSends(new Array(15).fill(10 * MB));
+    expect(plan.sends.length).toBe(15);
+    expect(ETAX_MAX_SENDS).toBe(11);
+    expect(plan.overSendLimit).toBe(true);
+  });
+
+  it('11 回ちょうどは送れる', () => {
+    expect(planEtaxSends(new Array(11).fill(14 * MB)).overSendLimit).toBe(false);
+  });
+
+  it('合計が 154.0MB を超えれば回数にかかわらず超え', () => {
+    expect(ETAX_MAX_TOTAL_BYTES).toBe(154_000_000);
+  });
+
+  it('小さいファイルでも1回に 136 ファイルまで', () => {
+    const plan = planEtaxSends(new Array(137).fill(1_000));
+    expect(plan.sends.map((s) => s.length)).toEqual([136, 1]);
+  });
+
+  it('1ファイルで 14.0MB を超えるものは oversizedFiles（上限を変えて分割したとき）', () => {
+    const plan = planEtaxSends([5 * MB, 20 * MB, 5 * MB]);
+    expect(plan.oversizedFiles).toEqual([1]);
+    expect(plan.sends).toEqual([[0, 2]]);
   });
 });
 
@@ -149,9 +188,9 @@ describe('出力ファイル名・表示', () => {
     expect(outputFileName('merge', date)).toBe('結合_2026-12-12.pdf');
     expect(outputFileName('extract', date)).toBe('抜き出し_2026-12-12.pdf');
   });
-  it('分割は番号（1 始まり）', () => {
-    expect(outputFileName('split', date, { index: 0, total: 3 })).toBe('分割_1of3.pdf');
-    expect(outputFileName('split', date, { index: 2, total: 3 })).toBe('分割_3of3.pdf');
+  it('分割は日付と番号（1 始まり。2回分けても名前がぶつからない）', () => {
+    expect(outputFileName('split', date, { index: 0, total: 3 })).toBe('分割_2026-12-12_1of3.pdf');
+    expect(outputFileName('split', date, { index: 2, total: 3 })).toBe('分割_2026-12-12_3of3.pdf');
   });
   it('分けた結果が1つだけなら日付', () => {
     expect(outputFileName('split', date, { index: 0, total: 1 })).toBe('分割_2026-12-12.pdf');
