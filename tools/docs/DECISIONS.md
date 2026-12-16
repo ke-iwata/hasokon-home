@@ -8,6 +8,27 @@
 
 ---
 
+## 2026-12-16：PDF 結合・分割（`pdf-ketsugo`）を `wip` で実装し、依存に `@cantoo/pdf-lib` を足した
+
+仕様は [docs/features/pdf-ketsugo-bunkatsu.md](../../docs/features/pdf-ketsugo-bunkatsu.md)。`tools/package.json` の依存が 5 本 → 6 本になる。
+
+- **ライブラリは `@cantoo/pdf-lib`（2.11.1、MIT）。** `pdf-lib` 1.17.1 は 2022-05 から更新が止まっていて、保守フォークのほうは 2026-09 に更新がある。
+  どちらも `/Encrypt` のある PDF を `EncryptedPDFError` で止めるが、フォークは `encrypt()` を持つので、
+  **開くパスワードあり・オーナーパスワードだけの2種の暗号化 PDF をテストの中で作れる**（リポジトリにバイナリを置かずに済む）。これが決め手
+- **バンドル**：ライブラリの塊は 538KB（gzip 231KB）。`culori`・`node-html-better-parser` も `PDFDocument` から import されていて、tree shaking では落ちない。
+  **`app/pdf-ketsugo/Calculator.tsx` が `import('@/lib/pdf-ops')` で動的 import するだけ**なので、ほかのページの HTML からは参照されない（`out/` で確認。参照しているのは `pdf-ketsugo/index.html` の読み込み用の小さな塊だけ）。
+  静的 import が紛れ込むと `tests/pdf-pages.test.ts` が落とす
+- **先読み**：表示直後のアイドル時（`requestIdleCallback`、無ければ `setTimeout`）に読み込み、終わったら「準備ができました」を出す。FAQ の「通信を切っても動く」はこれが前提
+- **暗号化は種類を問わず止める**：`ignoreEncryption: true` で読んでから `isEncrypted` を見る（オーナーパスワードだけの PDF も、組み替えると壊れた出力になることがあるため。仕様どおり）
+- **14.0MB は 14,000,000 バイト**：国税庁「添付書類のイメージデータによる提出について」（2026-12-16 取得）に「最大14.0MB」とだけあり、1,048,576 系の定義は無い。仕様書の約束どおり小さいほう。表示の MB も 10進にそろえた
+- **区切りの見積もり**：ページから辿れる間接オブジェクトの大きさを足し、ページ同士で共有するもの（フォント・画像）は共有ページ数で按分する。
+  分けた先にはそれぞれ丸ごと入るので見積もりは小さく出がち → 書き出した実サイズで超えた区切りだけ半分に分け直す（`refineSizeSplit`）。共有リソースで見積もりが外れる例は `tests/pdf-ops.test.ts` で再現している
+- **サムネイルは入れない（初版）**：描画ライブラリ（pdf.js）をもう1本足すことになり、スクリプト実行の無効化の確認も要る。カードにはページの縦横比と回転を示す枠とページ番号だけを出す
+- **読み込みの上限**は合計 200MB・2,000 ページ（仕様の目安のまま。`lib/pdf-pages.ts` の `MAX_TOTAL_*`）。スマホの実測は公開前にテスト環境で取る
+- `gazo-resize` の `related` に `pdf-ketsugo` を足した（両向き）。`wip` の間は出ず、`public` にした日から出る
+
+---
+
 ## 2026-12-16：婚姻費用 計算機（`konin-hiyo-keisan`）を `wip` で実装
 
 仕様は [docs/features/konin-hiyo-keisan.md](../../docs/features/konin-hiyo-keisan.md)。
