@@ -443,7 +443,7 @@ export const chapters: ChapterDef[] = [
     volatility: 'annual',
     updatedAt: '2026-09-07',
     shikaku: ['gaimuin2', 'fp3', 'fp2'],
-    tools: ['kakutei-shinkoku-hantei'],
+    tools: ['kakutei-shinkoku-hantei', 'kabu-sonshitsu-kurikoshi'],
   },
   {
     subject: 'toshi',

@@ -842,6 +842,7 @@ export const tools: ToolDef[] = [
     // テスト環境で運営者が仕様書の11ケースを確認したら public（遅くとも 2026-12-25）
     stage: 'public',
     updatedAt: '2026-10-11',
+    related: ['kabu-sonshitsu-kurikoshi', 'haito-kazei', 'iryohi-kojo'],
   },
   {
     // 仕様: docs/features/haito-kazei-hoshiki-hikaku.md
@@ -855,7 +856,21 @@ export const tools: ToolDef[] = [
     // 2027-01-31 までに public（令和8年分の確定申告 2027-02-16〜03-15 の前。仕様書の状態行）
     stage: 'wip',
     updatedAt: '2026-12-05',
-    related: ['kakutei-shinkoku-hantei', 'juminzei-hikazei', 'kogaku-ryoyohi', 'furusato-nozei', 'nenkin-gensen'],
+    related: ['kakutei-shinkoku-hantei', 'kabu-sonshitsu-kurikoshi', 'juminzei-hikazei', 'kogaku-ryoyohi', 'furusato-nozei'],
+  },
+  {
+    // 仕様: docs/features/kabu-sonshitsu-kurikoshi.md
+    slug: 'kabu-sonshitsu-kurikoshi',
+    // 値下がりの損を扱うので ChartLineDown。ほかで使っていない（TrendDown は使用中）
+    icon: 'ChartLineDown',
+    name: '株・投資信託の損失 繰越控除 計算機（損益通算／令和8年分）',
+    description:
+      '証券口座ごとの譲渡損益と配当、過去3年の繰越損失から、確定申告で戻る所得税（15.315%）・住民税（5%）と、来年へ繰り越す損失を「何年分の申告まで使えるか」つきで出します。複数の証券会社にまたがる損益通算、扶養・国民健康保険への影響の警告も。',
+    category: 'お金・社会保険',
+    // 2027-01-31 までに public（令和8年分の確定申告 2027-02-16〜03-15 の前。仕様書の状態行）
+    stage: 'preview',
+    updatedAt: '2026-12-16',
+    related: ['haito-kazei', 'kakutei-shinkoku-hantei', 'iryohi-kojo', 'ideco'],
   },
   {
     // 仕様: docs/features/shusseki-teishi-keisan.md
