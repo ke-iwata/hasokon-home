@@ -6,6 +6,7 @@ import { breadcrumbFor, breadcrumbList, PUBLISHER_REF, toolUpdatedAt } from '@/l
 import Breadcrumb from '@/app/Breadcrumb';
 import RelatedTools from '@/app/RelatedTools';
 import ToolMeta from '@/app/ToolMeta';
+import PublicToolLink, { ToolLink } from '@/app/PublicToolLink';
 import Calculator from './Calculator';
 
 const title = '養育費 計算ツール｜裁判所の算定表・2026年4月の法定養育費に対応';
@@ -228,7 +229,12 @@ export default function Page() {
 
       <div className="note">
         このツールは<strong>婚姻費用</strong>
-        （別居中の生活費）を計算しません。婚姻費用は権利者本人の生活費も含むため、別の算定表（表10〜表19）を使います。また、私立学校の学費・持病の医療費・住宅ローンの負担といった個別の事情による増減も織り込んでいません。
+        （別居中の生活費）を計算しません。
+        {/* 婚姻費用 計算機が public になった時点でリンクが現れる（docs/features/konin-hiyo-keisan.md） */}
+        <PublicToolLink slug="konin-hiyo-keisan">
+          別居中の生活費は<ToolLink slug="konin-hiyo-keisan">婚姻費用 計算機</ToolLink>へ。
+        </PublicToolLink>
+        婚姻費用は権利者本人の生活費も含むため、別の算定表（表10〜表19）を使います。また、私立学校の学費・持病の医療費・住宅ローンの負担といった個別の事情による増減も織り込んでいません。
       </div>
 
       <h2>よくある質問</h2>

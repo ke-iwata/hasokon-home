@@ -463,13 +463,28 @@ export const tools: ToolDef[] = [
     category: 'お金・社会保険',
     stage: 'public',
     related: [
+      'konin-hiyo-keisan',
       'kosodate-shienkin',
       'koko-jugyoryo',
       'tedori-keisan',
       'nenshu-kabe',
-      'nenrei-keisan',
     ],
-    updatedAt: '2026-10-06',
+    updatedAt: '2026-12-16',
+  },
+  {
+    // 仕様: docs/features/konin-hiyo-keisan.md。テスト環境で算定表の升目との突き合わせを
+    // 確かめたら wip → public（2027-01-31 まで）。public にする PR でカードの絵
+    // （ToolPreview / ToolArt）と home/index.html・404.html のカードを足す
+    slug: 'konin-hiyo-keisan',
+    // HandHeart は養育費。別居中の2つの世帯の生活費なので「家」の絵
+    icon: 'HouseSimple',
+    name: '婚姻費用 計算ツール',
+    description:
+      '別居中の配偶者に払う・もらう生活費（婚姻費用）の月額の目安を、裁判所の標準算定方式（表10〜19）で計算。算定表の欄、子が双方に分かれて住む場合、離婚後の養育費との比較まで出ます。',
+    category: 'お金・社会保険',
+    stage: 'wip',
+    related: ['yoikuhi-keisan', 'tedori-keisan', 'juminzei-hikazei'],
+    updatedAt: '2026-12-16',
   },
   {
     slug: 'tabako-zei-neage',
