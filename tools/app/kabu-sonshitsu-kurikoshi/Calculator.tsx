@@ -141,7 +141,7 @@ export default function Calculator() {
             const w = accountWithholding(acc);
             return (
               <div key={row.id} className="panel quiet" style={{ margin: 0, position: 'relative', minWidth: 0 }}>
-                <p style={{ margin: '0 0 6px', fontWeight: 700, paddingRight: 56 }}>
+                <p style={{ margin: '0 0 6px', fontWeight: 700, paddingRight: 64 }}>
                   口座{i + 1}
                   {acc.kind === 'gensen' && (
                     <span className="chip" style={{ marginLeft: 6 }}>
@@ -153,7 +153,7 @@ export default function Calculator() {
                   <button
                     type="button"
                     aria-label={`口座${i + 1}を消す`}
-                    style={{ ...small, position: 'absolute', top: 8, right: 8, padding: '0 8px', minHeight: 32 }}
+                    style={{ ...small, position: 'absolute', top: 8, right: 8, padding: '0 10px', minHeight: 44 }}
                     onClick={() => setRows((rs) => rs.filter((x) => x.id !== row.id))}
                   >
                     消す
@@ -231,12 +231,12 @@ export default function Calculator() {
         </div>
         <div style={{ display: 'flex', flexWrap: 'wrap', gap: 8, marginTop: 10 }}>
           {rows.length < MAX_ACCOUNTS && (
-            <button type="button" onClick={addRow}>
+            <button type="button" onClick={addRow} style={{ minHeight: 44 }}>
               口座の行を足す
             </button>
           )}
           {anyManual && (
-            <button type="button" onClick={() => setRows((rs) => rs.map((x) => ({ ...x, include: null })))}>
+            <button type="button" style={{ minHeight: 44 }} onClick={() => setRows((rs) => rs.map((x) => ({ ...x, include: null })))}>
               申告に含める口座を自動で選び直す
             </button>
           )}

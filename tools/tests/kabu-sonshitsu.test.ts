@@ -226,6 +226,26 @@ describe('口座の選択と判定', () => {
     expect(r.scenario.refundTotal).toBe(0);
   });
 
+  it('利益だけの源泉徴収あり口座（1,000円未満の端数あり）→ 端数の「還付」で含めない・申告不要（#626 のレビュー）', () => {
+    const acc = gensen(300_999);
+    // 含めたときの申告の計算では、1,000円未満の切り捨てで端数ぶん戻ることになる
+    const withIt = computeScenario(input([acc]), [0]);
+    expect(withIt.refundTotal).toBeGreaterThan(0);
+    expect(withIt.choiceRefund).toBe(0);
+    const r = calculate(input([acc], { otherIncome: 480_000 }));
+    expect(r.scenario.included).toEqual([]);
+    expect(r.verdict).toBe('none');
+    expect(r.warnings.familyLimitExceeded).toBe(false);
+    // 利益だけの口座が複数でも含めない
+    const many = calculate(input([gensen(300_999), gensen(123_456, null, null, 7_890), gensen(55_555)]));
+    expect(many.scenario.included).toEqual([]);
+    expect(many.verdict).toBe('none');
+    // 損の口座と組み合わせたとき（テスト1）は変わらない
+    const t1 = calculate(input([gensen(-500_000, 0, 0), gensen(300_999)]));
+    expect(t1.scenario.included).toEqual([0, 1]);
+    expect(t1.verdict).toBe('refund');
+  });
+
   it('利益の口座だけ（源泉徴収あり）→ 申告不要', () => {
     const r = calculate(input([gensen(300_000, 45_945, 15_000)]));
     expect(r.scenario.included).toEqual([]);

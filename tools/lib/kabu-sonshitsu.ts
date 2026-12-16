@@ -93,8 +93,8 @@ export const DOCUMENTS: readonly { label: string; when: 'always' | 'nonGensen' }
 export type AccountKind = 'gensen' | 'other';
 
 export const ACCOUNT_KIND_LABEL: Record<AccountKind, string> = {
-  gensen: '特定口座（源泉徴収あり）',
-  other: '特定口座（源泉徴収なし）・一般口座',
+  gensen: '特定口座・源泉徴収あり',
+  other: '源泉徴収なし・一般口座',
 };
 
 export interface Account {
@@ -276,6 +276,13 @@ export interface Scenario {
   residentDiffRounded: number;
   /** 戻る見込みの合計（所得税＋住民税。マイナスは追加で納める） */
   refundTotal: number;
+  /**
+   * 口座の自動選択の比較に使う戻る額。課税額を1,000円未満で切り捨てず、源泉徴収と同じ
+   * 「額 × 15.315%・5% の円未満切り捨て」で出した税との差。
+   * refundTotal で比べると、利益だけの口座でも切り捨ての端数ぶん（数十〜数百円）「戻る」ことになり、
+   * 合計所得を増やす選択が自動で選ばれてしまう（#626 のレビュー）。
+   */
+  choiceRefund: number;
   /** 来年以後へ繰り越す損失（年ごと・古い年から） */
   carryOut: CarryOut[];
   carryOutTotal: number;
@@ -378,15 +385,23 @@ export function computeScenario(raw: KabuInput, includedSet: readonly number[]):
     incomeTaxDiffRounded,
     residentDiffRounded,
     refundTotal: incomeTaxDiffRounded + residentDiffRounded,
+    choiceRefund:
+      withheldIncomeTax -
+      Math.floor((taxable * WITHHOLD_INCOME_TAX_PER_100K) / 100_000) +
+      withheldResident -
+      Math.floor((taxable * WITHHOLD_RESIDENT_PER_100K) / 100_000),
     carryOut,
     carryOutTotal: carryOut.reduce((s, c) => s + c.amount, 0),
     expired,
   };
 }
 
-/** a のほうが b より良い組み合わせか（還付最大 → 合計所得最小 → 繰越最大 → 口座が少ない） */
+/**
+ * a のほうが b より良い組み合わせか（還付最大 → 合計所得最小 → 繰越最大 → 口座が少ない）。
+ * 還付は 1,000円未満の切り捨ての端数を含まない choiceRefund で比べる
+ */
 function better(a: Scenario, b: Scenario): boolean {
-  if (a.refundTotal !== b.refundTotal) return a.refundTotal > b.refundTotal;
+  if (a.choiceRefund !== b.choiceRefund) return a.choiceRefund > b.choiceRefund;
   if (a.includedIncome !== b.includedIncome) return a.includedIncome < b.includedIncome;
   if (a.carryOutTotal !== b.carryOutTotal) return a.carryOutTotal > b.carryOutTotal;
   return a.included.length < b.included.length;
