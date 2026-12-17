@@ -111,6 +111,7 @@ import {
   UsersThreeIcon,
   WallIcon,
   WalletIcon,
+  TableIcon,
 } from '@phosphor-icons/react/dist/ssr';
 
 /**
@@ -142,6 +143,7 @@ const ICONS: Record<string, PhosphorIcon> = {
   BeerStein: BeerSteinIcon,
   Bicycle: BicycleIcon,
   BracketsCurly: BracketsCurlyIcon,
+  Table: TableIcon,
   FileCsv: FileCsvIcon,
   Files: FilesIcon,
   FilePdf: FilePdfIcon,

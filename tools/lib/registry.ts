@@ -1327,6 +1327,19 @@ export const tools: ToolDef[] = [
     related: ['csv-json', 'url-decode', 'base64'],
   },
   {
+    // 仕様: docs/features/markdown-table.md（csv-json を public にした後で public。期日なし）
+    slug: 'markdown-table',
+    // 表の絵。Table はほかで使っていない
+    icon: 'Table',
+    name: 'Markdown の表 作成・変換',
+    description:
+      'Excelやスプレッドシートから貼った表・CSVをMarkdownのテーブルに。数値列は右寄せ、| のエスケープ、全角＝2で列の幅をそろえる整形つき。Markdownの表をCSV・TSVに戻すことも。データはブラウザの外に送りません。',
+    category: '計算・変換',
+    stage: 'wip',
+    updatedAt: '2026-12-17',
+    related: ['csv-json', 'json-seikei', 'text-hikaku', 'hankaku-zenkaku'],
+  },
+  {
     // 仕様: docs/features/csv-json-henkan.md（json-seikei と同じリリースで public。遅くとも 2027-02-26 まで）
     slug: 'csv-json',
     // 表計算ファイルの絵。FileCsv はほかで使っていない
