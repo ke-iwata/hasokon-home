@@ -866,6 +866,22 @@ export const games: GameDef[] = [
     updatedAt: '2026-12-06',
   },
   {
+    // 六角形のマスに色タイルの山を置き、隣の同じ色が1つの山に寄って10枚で消えるスコアアタック
+    // （docs/features/game-rokkaku-kasane.md）。仕組みだけを借り、製品名・アート・レベルは使わない。
+    // **名称の J-PlatPat 確認（「六角タイル」「タイル重ね」。第9類・第28類・第41類）は運営者のタスク**で、
+    // 済むまで `wip`。使えない区分があれば `wip` のうちに name と slug を変える（公開後はURLを動かせない）。
+    // `public` にする PR で home のカード・GamePreview / GameIcon の絵を足す
+    slug: 'rokkaku-kasane',
+    icon: 'HexaStack',
+    name: '六角タイル重ね',
+    description:
+      '六角形のマスに色タイルの山を置くと、隣の同じ色が集まり、10枚そろうと消えるパズル。連鎖で高得点。毎日の盤つき。',
+    keywords: ['19マス', '10枚で消える', '連鎖', '毎日の盤'],
+    genre: 'puzzle',
+    stage: 'wip',
+    updatedAt: '2026-12-17',
+  },
+  {
     // タングラムは19世紀から広まった七巧板で、型そのものは誰のものでもない。お題は自前
     // （lib/tangram-puzzles.ts。docs/features/game-tangram.md）。
     // **「タングラム」「TANGRAM」の J-PlatPat 確認（第9類・第28類・第41類）は `public` の前に運営者が済ませる**
