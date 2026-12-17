@@ -348,6 +348,22 @@ export const tools: ToolDef[] = [
     updatedAt: '2026-10-16',
   },
   {
+    // 仕様: docs/features/kaji-anbun-keisan.md
+    // 公開条件：通達 45-2 の改正の適用年分（lib/kaji-anbun.ts の KAISEI_TEKIYO_NENBUN）を一次資料で確かめ、
+    // テスト環境で「確かめること」1〜3 を通したら、確定申告の受付（2027-02-16）の前、2027-02-05 までに public に。
+    // public にする PR でホームのカードと ToolPreview・ToolArt の絵を足す
+    slug: 'kaji-anbun',
+    // 自宅兼事務所の按分なので HouseLine（家の間取り）
+    icon: 'HouseLine',
+    name: '家事按分 計算機（家賃・電気代・通信費）',
+    description:
+      '自宅兼事務所の家賃・電気代・通信費を、費目ごとに面積・時間・日数などの基準で按分し、経費にする額と事業主貸の額を計算。根拠のメモもコピーできます。50% 以下でも明らかに区分できれば経費にできる（所得税基本通達 45-2）ことも。',
+    category: 'お金・社会保険',
+    stage: 'wip',
+    updatedAt: '2026-12-17',
+    related: ['genka-shokyaku', 'aoiro-shinkoku-kojo', 'kakutei-shinkoku-hantei', 'tsubo-heibei'],
+  },
+  {
     // 仕様: docs/features/inshi-zei-keisan.md
     // 公開条件：テスト環境で境目（5万円・10万円・100万円・2027-04-01）を確かめたら public に
     // （2026-12 第3週の令和9年度税制改正大綱までに本番へ）。public にする PR でホームのカードと ToolPreview・ToolArt の絵を足す
