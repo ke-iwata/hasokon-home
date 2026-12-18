@@ -44,7 +44,7 @@
 
 import {
   BASIC_DEDUCTION_DIFF,
-  adjustmentDeduction,
+  adjustmentBase,
   basicDeductionIncomeTax,
   basicDeductionResidentTax,
   incomeTaxAmount,
@@ -312,10 +312,13 @@ export function calcResidentTax(
   const taxable = floorTo1000(
     totalIncome - socialInsurance - rules.basicDeductionResidentTax(totalIncome),
   );
-  const levy = Math.max(
-    0,
-    Math.floor(taxable * 0.1) - adjustmentDeduction(taxable, BASIC_DEDUCTION_DIFF, totalIncome),
-  );
+  // 市町村分（6%・調整控除3%）と道府県分（4%・2%）を別々に計算し、それぞれ100円未満を切り捨てる
+  // （地方税法 314条の3・314条の6。lib/juminzei-keisan.ts と同じ端数処理。
+  // 10%を一度に掛けると最大200円弱高く出ていた。docs/features/juminzei-keisan.md）
+  const adjBase = adjustmentBase(taxable, BASIC_DEDUCTION_DIFF, totalIncome);
+  const part = (rate: number, adjRate: number) =>
+    Math.max(0, Math.floor((Math.floor((taxable * rate) / 100) - Math.floor((adjBase * adjRate) / 100)) / 100) * 100);
+  const levy = part(6, 3) + part(4, 2);
   return levy + RESIDENT_PER_CAPITA;
 }
 

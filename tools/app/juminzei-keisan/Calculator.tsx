@@ -366,8 +366,9 @@ export default function Calculator() {
             <option value="hitorioyaFather">ひとり親（父）</option>
           </select>
         </div>
+        <p className="hint">寡婦・ひとり親は本人の合計所得500万円以下が条件です。</p>
         <Checkbox checked={student} onChange={setStudent}>
-          勤労学生
+          勤労学生（合計所得85万円以下で、給与など勤労による所得以外が10万円以下）
         </Checkbox>
       </Section>
 
@@ -377,7 +378,9 @@ export default function Calculator() {
         <YenField id="lifeKaigo" label="介護医療保険料" value={d.lifeKaigo} onChange={set('lifeKaigo')} />
         <YenField id="lifeNenkin" label="個人年金保険料（新契約）" value={d.lifeNenkin} onChange={set('lifeNenkin')} />
         <YenField id="lifeNenkinOld" label="個人年金保険料（旧契約）" value={d.lifeNenkinOld} onChange={set('lifeNenkinOld')} />
-        <p className="hint">住民税の生命保険料控除は合計7万円まで（所得税は12万円）。</p>
+        <p className="hint">
+          住民税の生命保険料控除は合計7万円まで（所得税は12万円）。所得税側の23歳未満の扶養親族がいる場合の特例は、16歳未満・19〜22歳の子を入れたときだけ当てています（16〜18歳の子だけのときは「扶養親族（16〜18歳・23〜69歳）」と区別できないため、所得税の比較が少し高めに出ます）。
+        </p>
         <YenField
           id="earthquake"
           label="地震保険料（年間の支払額）"
@@ -496,7 +499,8 @@ function Result({ r }: { r: JuminzeiResult }) {
         {label}
         {ran && <Ran>{ran}</Ran>}
       </dt>
-      <dd>{value}</dd>
+      {/* 金額と「円」が別の行に割れないように。長い行（普通徴収の内訳など）は折り返してよい（#638 レビュー） */}
+      <dd style={value.length <= 16 ? { whiteSpace: 'nowrap' } : undefined}>{value}</dd>
     </div>
   );
   const income = r.income;
@@ -537,6 +541,12 @@ function Result({ r }: { r: JuminzeiResult }) {
       </dl>
       {r.annual > 0 && (
         <p className="hint">普通徴収の端数の寄せ方は自治体で違います（ここでは第2〜4期を千円単位にしています）。</p>
+      )}
+      {r.ineligible.includes('hitorioya') && (
+        <p className="hint">合計所得が500万円を超えるので、寡婦控除・ひとり親控除は入れていません。</p>
+      )}
+      {r.ineligible.includes('student') && (
+        <p className="hint">所得の要件（合計所得85万円以下・勤労による所得以外が10万円以下）を満たさないので、勤労学生控除は入れていません。</p>
       )}
       {income.chosei > 0 && <p className="hint">給与と年金の両方があるので、所得金額調整控除 {fmtYen(income.chosei)} を給与所得から引いています。</p>}
 
