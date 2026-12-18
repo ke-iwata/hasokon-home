@@ -563,6 +563,20 @@ export const tools: ToolDef[] = [
     updatedAt: '2026-10-17',
   },
   {
+    // 仕様: docs/features/juminzei-keisan.md（2027-02-10 までに本番へ。確定申告の前に）
+    // `public` にする PR で home/index.html・home/404.html のカードと ToolArt.tsx・ToolPreview.tsx の絵を足す
+    slug: 'juminzei-keisan',
+    // 住民税を課す市区町村。City はほかで使っていない
+    icon: 'City',
+    name: '住民税 計算機（令和8年度・令和9年度）',
+    description:
+      '給与・年金・副業の収入と控除から、住民税の所得割と均等割を決定通知書の欄と同じ内訳で計算。令和8年度と令和9年度を並べて差と理由を出し、6月からの月々の額、所得税0円でも住民税がかかる帯、ふるさと納税（ワンストップ）・住宅ローン控除・指定都市にも対応。',
+    category: 'お金・社会保険',
+    stage: 'preview',
+    related: ['juminzei-hikazei', 'furusato-nozei', 'tedori-keisan', 'iryohi-kojo', 'kakutei-shinkoku-hantei'],
+    updatedAt: '2026-12-18',
+  },
+  {
     slug: 'jutaku-loan-kojo',
     icon: 'House',
     name: '住宅ローン控除 計算機',
