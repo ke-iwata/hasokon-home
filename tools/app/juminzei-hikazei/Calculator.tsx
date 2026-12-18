@@ -20,6 +20,8 @@ import {
   type PersonInput,
   type Status,
 } from '@/lib/juminzei-hikazei';
+import { buildQuery } from '@/lib/juminzei-keisan';
+import PublicToolLink from '@/app/PublicToolLink';
 
 const fmtYen = (yen: number) => `${yen.toLocaleString('ja-JP')}円`;
 const fmtMan = (yen: number) => `${(yen / 10_000).toLocaleString('ja-JP')}万円`;
@@ -305,6 +307,16 @@ export default function Calculator() {
         <p className="hint">所得割は給与{fmtYen(r.maxSalaryShotokuwari)}までかかりません。</p>
       )}
       {r.status !== 'none' && <KintowariNote />}
+      {r.status === 'taxed' && (
+        // 住民税計算機が public になった日から出る（docs/features/juminzei-keisan.md）。同じ入力をクエリで渡す
+        <PublicToolLink slug="juminzei-keisan">
+          <p className="hint" style={{ margin: '6px 0 0' }}>
+            <Link href={`/juminzei-keisan/${buildQuery({ nendo, salary: self.salary, pension: self.pension, over65 })}`}>
+              いくらかかるか計算する（住民税 計算機）
+            </Link>
+          </p>
+        </PublicToolLink>
+      )}
 
       {all && (all[2].status !== all[1].status || all[3].status !== all[1].status) && (
         <div className="panel quiet">

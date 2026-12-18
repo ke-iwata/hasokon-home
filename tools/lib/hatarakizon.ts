@@ -122,7 +122,11 @@ export function choseiShare(standardMonthly: number, stage: ChoseiStage): number
  */
 export const PENSION_ACCRUAL_RATE = 5.481 / 1000;
 
-/** 住民税の均等割（市町村民税3,500円 + 道府県民税1,500円 + 森林環境税1,000円） */
+/**
+ * 住民税の均等割（市町村民税3,000円 + 道府県民税1,000円 + 森林環境税1,000円。令和6年度から）。
+ * 令和5年度までの500円ずつの加算（東日本大震災の復興財源）は終わっている。
+ * 内訳は lib/juminzei-keisan.ts の KINTOWARI が持つ
+ */
 export const RESIDENT_PER_CAPITA = 5_000;
 
 /**

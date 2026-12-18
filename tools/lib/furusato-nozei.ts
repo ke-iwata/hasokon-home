@@ -325,6 +325,94 @@ export const DEPENDENT_DEDUCTION: Record<'general' | 'specific' | 'elderly', Per
 /** 基礎控除の人的控除の差。地方税法上は5万円で固定（実際の差額とは一致しない） */
 export const BASIC_DEDUCTION_DIFF = 50_000;
 
+/*
+ * ---- ここから住民税計算機（lib/juminzei-keisan.ts）が使う人的控除 ----
+ * 仕様: docs/features/juminzei-keisan.md
+ * 住民税の額は地方税法 314条の2（e-Gov 法令API の現行版で確認。2026-12-18）、
+ * 人的控除の差（diff）は同 314条の6 第1号イの表、所得税の額は所得税法 79〜82条・84条。
+ * 条文の表は**ここだけ**に置く（新しいファイルに写して二重管理にしない）。
+ * 【データ更新箇所】金額が変わったらここ。
+ */
+
+/**
+ * 障害者控除（1人あたり）。本人・同一生計配偶者・扶養親族のどれでも1人につき。
+ * - general：障害者（所得税27万・住民税26万。差は1万）
+ * - special：特別障害者（40万・30万。差は10万）
+ * - specialCohabiting：同居特別障害者（75万・53万。差は22万。314条の2 第3項）
+ */
+export const DISABILITY_DEDUCTION: Record<'general' | 'special' | 'specialCohabiting', PersonalDeduction> = {
+  general: { incomeTax: 270_000, residentTax: 260_000, diff: 10_000 },
+  special: { incomeTax: 400_000, residentTax: 300_000, diff: 100_000 },
+  specialCohabiting: { incomeTax: 750_000, residentTax: 530_000, diff: 220_000 },
+};
+
+/**
+ * 寡婦控除・ひとり親控除・勤労学生控除。
+ * ひとり親の差は母が5万・父が1万（314条の6 第1号イ（3）（4））
+ */
+export const STATUS_DEDUCTION: Record<'kafu' | 'hitorioyaMother' | 'hitorioyaFather' | 'student', PersonalDeduction> = {
+  kafu: { incomeTax: 270_000, residentTax: 260_000, diff: 10_000 },
+  hitorioyaMother: { incomeTax: 350_000, residentTax: 300_000, diff: 50_000 },
+  hitorioyaFather: { incomeTax: 350_000, residentTax: 300_000, diff: 10_000 },
+  student: { incomeTax: 270_000, residentTax: 260_000, diff: 10_000 },
+};
+
+/** 同居老親等（老人扶養親族のうち同居の直系尊属。1人あたり。314条の2 第4項・314条の6 （9）） */
+export const DOKYO_ROSHIN_DEDUCTION: PersonalDeduction = {
+  incomeTax: 580_000,
+  residentTax: 450_000,
+  diff: 130_000,
+};
+
+/**
+ * 住民税の配偶者特別控除（314条の2 第1項10号の2）。
+ * 配偶者の合計所得金額が控除対象配偶者の上限（令和8年度 58万円・令和9年度 62万円）を超え133万円以下、
+ * 本人の合計所得金額1,000万円以下のとき。
+ * - 配偶者100万円以下：33万円
+ * - 100万円超130万円以下：38万円 −（配偶者の合計所得のうち 93万1円を超える部分を「5万円の整数倍 − 3万円」に切り下げた額）
+ * - 130万円超：3万円
+ * 本人が900万円超950万円以下なら 2/3、950万円超なら 1/3（1万円未満切り上げ）。
+ *
+ * 人的控除の差（調整控除）は 314条の6 （7）で「配偶者の合計所得55万円未満」に限られる。
+ * 控除対象配偶者の上限が58万円に上がったので、配偶者特別控除の帯（58万円超）では**差は0**。
+ */
+export function spouseSpecialDeductionResident(spouseTotal: number, selfTotal: number): number {
+  if (selfTotal > 10_000_000 || spouseTotal > 1_330_000) return 0;
+  let base: number;
+  if (spouseTotal <= 1_000_000) base = 330_000;
+  else if (spouseTotal <= 1_300_000) {
+    const over = spouseTotal - 930_001;
+    // 5万円の整数倍 − 3万円 のうち over 以下で最大のもの
+    const step = Math.floor((over + 30_000) / 50_000) * 50_000 - 30_000;
+    base = 380_000 - step;
+  } else base = 30_000;
+  if (selfTotal <= 9_000_000) return base;
+  const frac = selfTotal <= 9_500_000 ? 2 / 3 : 1 / 3;
+  return Math.ceil((base * frac) / 10_000) * 10_000;
+}
+
+/**
+ * 住民税の特定親族特別控除（19〜22歳の親族1人分。314条の2 第1項12号。令和8年度から）。
+ * lowerLimit（控除対象扶養親族の所得要件。令和8年度 58万円・令和9年度 62万円）以下なら扶養控除のほうなので0。
+ * - 95万円以下：45万円
+ * - 95万円超115万円以下：63万円 −（84万1円を超える部分 × 2 を「10万円の整数倍 − 8万円」に切り下げた額）
+ * - 115万円超120万円以下：6万円
+ * - 120万円超123万円以下：3万円
+ * 所得税側の表は lib/nenmatsu-chosei.ts の SPECIAL_RELATIVE_TABLE。
+ * 人的控除の差（314条の6）には特定親族特別控除の行が無いので、調整控除には効かない（diff 0）。
+ */
+export function specialRelativeDeductionResident(total: number, lowerLimit: number): number {
+  if (total <= lowerLimit || total > 1_230_000) return 0;
+  if (total <= 950_000) return 450_000;
+  if (total <= 1_150_000) {
+    const twice = (total - 840_001) * 2;
+    const step = Math.floor((twice + 80_000) / 100_000) * 100_000 - 80_000;
+    return 630_000 - step;
+  }
+  if (total <= 1_200_000) return 60_000;
+  return 30_000;
+}
+
 /**
  * 住民税の調整控除。
  *
@@ -343,6 +431,18 @@ export function adjustmentDeduction(
   }
   const value = (humanDiff - (taxableResident - 2_000_000)) * 0.05;
   return Math.max(2_500, Math.floor(value));
+}
+
+/**
+ * 調整控除の「率を掛ける前の額」（地方税法 314条の6・37条）。
+ * adjustmentDeduction() は合計5%を一度に掛けた額だが、実際の税額は市町村分（3%。指定都市は4%）と
+ * 道府県分（2%。指定都市は1%）を別々に計算して端数を切り捨てる。住民税計算機（lib/juminzei-keisan.ts）は
+ * こちらを使って内訳ごとに率を掛ける。
+ */
+export function adjustmentBase(taxableResident: number, humanDiff: number, totalIncome: number): number {
+  if (totalIncome > 25_000_000 || taxableResident <= 0) return 0;
+  if (taxableResident <= 2_000_000) return Math.min(humanDiff, taxableResident);
+  return Math.max(50_000, humanDiff - (taxableResident - 2_000_000));
 }
 
 /**
