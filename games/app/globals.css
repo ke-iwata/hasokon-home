@@ -1250,9 +1250,7 @@ ol {
    マス（div）はクリックを受けない（盤が座標からマスを決める）。
    **なぞる操作とスクロールを取り合わない**ように、盤の上だけ `touch-action: none` */
 .sw-game {
-  /* 実測 422px（390×720、盤の上端 317px ＋ 手元の山と案内の1行 105px）に少し余裕を足した値。
-     390×720 で盤 290px・案内の下端 712px（1 画面に収まる）。375×667 は下限 272px に当たって 27px はみ出す */
-  --chrome: 430px;
+  --chrome: 470px;
   --board-max: 460px;
 }
 
@@ -13823,7 +13821,9 @@ button.hf-card {
    SVG の中の font-size は CSS の px がユーザー単位になる（0.5 ＝ 盤 320px 幅で約 18px）。
    `--chrome` は盤以外が使う高さの実測値（パンくず・見出し・リード文・段・上段の数字・手元の山・案内の1行） */
 .rk-game {
-  --chrome: 470px;
+  /* 実測 422px（390×720、盤の上端 317px ＋ 手元の山と案内の1行 105px）に少し余裕を足した値。
+     390×720 で盤 290px・案内の下端 712px（1 画面に収まる）。375×667 は下限 272px に当たって 27px はみ出す */
+  --chrome: 430px;
   --board-max: 460px;
 }
 
@@ -13851,6 +13851,11 @@ button.hf-card {
 .rk-board:focus-visible {
   outline: 2px solid var(--text);
   outline-offset: 2px;
+}
+
+/* タップで盤にフォーカスが移っても枠を残さない（キーボード操作の枠は :focus-visible で出す） */
+.rk-board:focus:not(:focus-visible) {
+  outline: none;
 }
 
 .rk-board.done {

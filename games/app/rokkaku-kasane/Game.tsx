@@ -303,10 +303,12 @@ export default function Game() {
   const pickHand = useCallback(
     (i: number) => {
       if (!state || busy || result || state.hand[i] === null) return;
-      setSelected(i === selected ? null : i);
+      // 手元の山のタップは「選ぶ」だけ（同じ山をもう一度押しても外さない）。
+      // 置いたあとは次の山を自動で選んでいるので、トグルにすると選ぼうとしたタップで外れてしまう
+      setSelected(i);
       setNote('');
     },
-    [state, busy, result, selected],
+    [state, busy, result],
   );
 
   // ---- ドラッグで置く ----
