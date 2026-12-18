@@ -117,6 +117,20 @@ export const NENDOS: readonly Nendo[] = ['R9', 'R8'];
  */
 export const R8_SELECTABLE_UNTIL = '2027-06-30';
 
+/**
+ * 寡婦控除・ひとり親控除の所得要件（本人の合計所得金額。地方税法 292条1項11号・12号、所得税法 2条1項30号・31号）
+ * 【データ更新箇所】
+ */
+export const HITORIOYA_INCOME_MAX = 5_000_000;
+
+/**
+ * 勤労学生控除の所得要件（合計所得金額 85万円以下〔令和7年分・令和8年度から。それまでは75万円〕、
+ * かつ給与所得等〔勤労による所得〕以外の所得が10万円以下。地方税法 292条1項13号、所得税法 2条1項32号）
+ * 【データ更新箇所】
+ */
+export const STUDENT_INCOME_MAX = 850_000;
+export const STUDENT_OTHER_INCOME_MAX = 100_000;
+
 /** 所得税の年分ごとの控除（年度 → 所得の年の YearRules） */
 const INCOME_TAX_RULES: Record<Nendo, YearRules> = { R8: RULES_R7, R9: RULES_R8 };
 
@@ -337,6 +351,8 @@ export interface JuminzeiResult {
   /** 所得税は0円なのに住民税はかかる帯か */
   incomeTaxZeroBand: boolean;
   children: ChildResult[];
+  /** 選ばれたが所得要件を満たさず、控除を入れなかったもの */
+  ineligible: ('hitorioya' | 'student')[];
   /** 特別徴収：6月分と7月〜翌5月の各月 */
   tokucho: { june: number; monthly: number };
   /** 普通徴収の目安：第1期と第2〜4期の各期 */
@@ -445,7 +461,14 @@ export function calcJuminzei(raw: JuminzeiInput): JuminzeiResult {
     input.dependentsDokyoRoshin +
     input.childrenUnder16 +
     specificCount;
-  const special = input.selfDisability !== 'none' || input.hitorioya !== 'none';
+  // 寡婦・ひとり親・勤労学生は所得要件を満たさなければ控除も非課税の扱いも無い（#638 レビュー）
+  const hitorioyaOk = input.hitorioya !== 'none' && total <= HITORIOYA_INCOME_MAX;
+  // 勤労による所得以外（年金・その他の所得）が10万円以下。副業の雑所得も「その他」に入るので保守側に倒す
+  const studentOk = input.student && total <= STUDENT_INCOME_MAX && nenkin + other <= STUDENT_OTHER_INCOME_MAX;
+  const ineligible: ('hitorioya' | 'student')[] = [];
+  if (input.hitorioya !== 'none' && !hitorioyaOk) ineligible.push('hitorioya');
+  if (input.student && !studentOk) ineligible.push('student');
+  const special = input.selfDisability !== 'none' || hitorioyaOk;
   const st = statusByTotal(total, { dependents: hikazeiDependents, kyuchi: input.kyuchi, special });
 
   // ---- 所得控除
@@ -525,14 +548,14 @@ export function calcJuminzei(raw: JuminzeiInput): JuminzeiResult {
     DISABILITY_DEDUCTION.specialCohabiting,
     input.familyDisabledSpecialCohabiting,
   );
-  if (input.hitorioya !== 'none') {
+  if (hitorioyaOk && input.hitorioya !== 'none') {
     addPersonal(
       'hitorioya',
       input.hitorioya === 'kafu' ? '寡婦控除' : 'ひとり親控除',
       STATUS_DEDUCTION[input.hitorioya],
     );
   }
-  if (input.student) addPersonal('student', '勤労学生控除', STATUS_DEDUCTION.student);
+  if (studentOk) addPersonal('student', '勤労学生控除', STATUS_DEDUCTION.student);
 
   const basicResident = basicDeductionResidentTax(total);
   const basicIncomeTax = itRules.basicDeduction(total);
@@ -651,6 +674,7 @@ export function calcJuminzei(raw: JuminzeiInput): JuminzeiResult {
     },
     incomeTaxZeroBand: incomeTaxAmt === 0 && shotokuwari > 0,
     children,
+    ineligible,
     tokucho: tokuchoSplit(annual),
     futsu: futsuSplit(annual),
   };

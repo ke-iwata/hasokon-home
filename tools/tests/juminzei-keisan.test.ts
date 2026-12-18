@@ -158,9 +158,9 @@ describe('自治体の計算例と一致する', () => {
 });
 
 describe('hatarakizon.ts（手取り計算機の住民税）との突き合わせ', () => {
-  // 単身・給与のみ・社会保険料のみ。hatarakizon は給与所得を式で出し（別表第五の4,000円刻みを使わない）、
-  // 所得割を一度に10%掛けて100円未満を切り捨てない。4,000円の倍数の年収なら給与所得は一致し、
-  // 差は内訳ごとの100円未満切り捨て（0〜200円未満）だけになる
+  // 単身・給与のみ・社会保険料のみ。hatarakizon は給与所得を式で出す（別表第五の4,000円刻みを使わない）ので、
+  // 4,000円の倍数の年収で比べる。所得割の端数処理（市町村分・道府県分を別々に100円未満切り捨て）は
+  // hatarakizon も同じにした（#638 レビュー後の修正）ので、ぴったり一致する
   const grosses = Array.from({ length: 70 }, (_, i) => 1_300_000 + i * 100_000);
   it.each([
     ['R9', TAX_RULES_R8],
@@ -170,8 +170,7 @@ describe('hatarakizon.ts（手取り計算機の住民税）との突き合わ�
       const si = Math.round(gross * 0.15);
       const ours = calcJuminzei(base({ nendo, salary: gross, socialInsurance: si })).annual;
       const theirs = calcResidentTax(gross, si, rules);
-      expect(theirs - ours, `年収 ${gross}`).toBeGreaterThanOrEqual(0);
-      expect(theirs - ours, `年収 ${gross}`).toBeLessThan(200);
+      expect(theirs, `年収 ${gross}`).toBe(ours);
     }
   });
   it('年収300万・400万・500万円ではぴったり一致する', () => {
@@ -391,6 +390,30 @@ describe('月割り', () => {
   it('普通徴収の目安：第2〜4期は千円未満切り捨ての同額、端数は第1期', () => {
     expect(futsuSplit(100_000)).toEqual({ first: 25_000, rest: 25_000 });
     expect(futsuSplit(101_500)).toEqual({ first: 26_500, rest: 25_000 });
+  });
+});
+
+describe('寡婦・ひとり親・勤労学生の所得要件（#638 レビュー）', () => {
+  it('合計所得500万円を超えると寡婦控除・ひとり親控除は入らない', () => {
+    const ok = calcJuminzei(base({ salary: 6_000_000, hitorioya: 'hitorioyaMother' }));
+    expect(ok.income.total).toBeLessThanOrEqual(5_000_000);
+    expect(ok.deductions.some((d) => d.key === 'hitorioya')).toBe(true);
+    const ng = calcJuminzei(base({ salary: 7_500_000, hitorioya: 'hitorioyaMother' }));
+    expect(ng.income.total).toBeGreaterThan(5_000_000);
+    expect(ng.deductions.some((d) => d.key === 'hitorioya')).toBe(false);
+    expect(ng.ineligible).toContain('hitorioya');
+    expect(ng.annual).toBe(calcJuminzei(base({ salary: 7_500_000 })).annual);
+  });
+  it('勤労学生は合計所得85万円以下・勤労による所得以外10万円以下のときだけ', () => {
+    // 令和9年度：給与159万円 → 合計所得85万円
+    const ok = calcJuminzei(base({ salary: 1_590_000, student: true }));
+    expect(ok.income.total).toBe(850_000);
+    expect(ok.deductions.some((d) => d.key === 'student')).toBe(true);
+    const over = calcJuminzei(base({ salary: 1_600_000, student: true }));
+    expect(over.deductions.some((d) => d.key === 'student')).toBe(false);
+    expect(over.ineligible).toContain('student');
+    const side = calcJuminzei(base({ salary: 1_200_000, otherIncome: 150_000, student: true }));
+    expect(side.ineligible).toContain('student');
   });
 });
 
