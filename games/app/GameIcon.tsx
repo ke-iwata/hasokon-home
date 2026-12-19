@@ -16,6 +16,7 @@ import {
   GraphIcon,
   GridFourIcon,
   GridNineIcon,
+  HexagonIcon,
   KeyboardIcon,
   LayoutIcon,
   NumberCircleNineIcon,
@@ -1262,6 +1263,8 @@ const ICONS: Record<string, ComponentType<IconProps>> = {
   Fukuwarai: SmileyIcon,
   // すごろく。ゴールの旗で表す（盤面の絵は `public` にするPRで描く）
   Sugoroku: FlagCheckeredIcon,
+  // 六角タイル重ね。同型アプリの絵柄はまねず、六角形で表す（盤面の絵は `public` にするPRで描く）
+  HexaStack: HexagonIcon,
 };
 
 export default function GameIcon({ name, size = 26 }: { name: string; size?: number }) {
