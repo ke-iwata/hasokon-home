@@ -1,6 +1,6 @@
 # 新ツール「Markdown の表 作成・変換」— Excel・スプレッドシートからの貼り付け（タブ区切り）や CSV を Markdown の表に、Markdown の表を CSV／TSV に戻す。列の寄せ（左・中央・右）、`|` のエスケープ、全角文字の幅をそろえた整形つき。ブラウザ内で完結
 
-**状態**：提案（2026-12-17 起票。セッション `session_012RoU2FmnRDC34zvyjav8GY`。定期の企画ルーティン。**このPRは仕様書だけで、コードは触っていない**）。
+**状態**：実装済み・`stage: 'wip'`（2026-12-17 実装。セッション `session_012RoU2GNoq1Mmj5rngKQ9wv`。`public` にするのは下の「いつ `public` にするか」のとおり `csv-json` の後）。起票：提案（2026-12-17 起票。セッション `session_012RoU2FmnRDC34zvyjav8GY`。定期の企画ルーティン。**このPRは仕様書だけで、コードは触っていない**）。
 2026-12-18 に企画レビュー（#630 のコメント。レビュアー `session_012RoU2E1wfEu1cJdTS5pf8v`）の必須 1〜4 と任意 3 点を反映：幅は `hankaku-zenkaku` を流用せず別に持つ（A は既定 1）／CSV・TSV の文字コードと数式対策の既定・往復の条件／期待効果は実測なしと書き直し、`public` は `csv-json` の後／Excel 貼り付けの末尾改行とセル内改行／Notion は確かめてから・`<` `*` はエスケープしない・出力欄は横スクロール
 **着手条件**：なし（区切り文字の判定と CSV の読み書きは `tools/lib/csv-json.ts` の部品を**そのまま使う**。新しいライブラリは足さない）
 **いつ `public` にするか**：期日なし（通年の定番）。**`csv-json` を `public` にした後**（2026-12-17 時点で `csv-json`・`json-seikei`・`text-hikaku` はどれも `stage: 'wip'`。`related` が wip のツールを指す期間をつくらない。`public` にする PR で、その時点で公開済みのものだけを `related` に入れる）。法改正もの・期日のある提案の後ろで、`wip` → テスト環境で下の「確かめること」 → `public` にする PR で home のカードと ToolPreview の絵

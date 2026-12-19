@@ -1038,6 +1038,24 @@ export const games: GameDef[] = [
     updatedAt: '2026-11-23',
   },
   {
+    // 仕様: docs/features/game-mini-crossword.md。問題とカギはすべて自前で書いてデータで持つ
+    // （lib/crossword-puzzles.ts・lib/crossword-words.ts。盤の整合は tests/crossword-puzzles.test.ts）。
+    // 名前は一般名の「クロスワード」に「ミニ」を付けたもの。特定のアプリ名・海外紙の名前は使わない。
+    // **J-PlatPat（第9類・第28類・第41類で「ミニクロスワード」）の確認は運営者のタスク**で、
+    // 済むまで `wip`。そのあと運営者が問題のうち10問を解いて確かめたら `preview` → `public`。
+    // `public` にする PR で `CROSSWORD_EPOCH`（lib/crossword.ts）を公開日に直し、
+    // home のカード・GamePreview・GameIcon の BOARD を描く
+    slug: 'mini-crossword',
+    icon: 'Crossword',
+    name: 'ミニ・クロスワード',
+    description:
+      'カギ（ヒント）を読んで5×5のマスをカタカナで埋める、毎日1問のクロスワード。PCはローマ字、スマホはかなキーボードで入力。ヒント3種・印刷つき。',
+    keywords: ['5×5', '毎日1問', 'カタカナ', 'ローマ字', 'かなキーボード', 'ヒント', '印刷'],
+    genre: 'puzzle',
+    stage: 'wip',
+    updatedAt: '2026-12-19',
+  },
+  {
     // 仕様: docs/features/game-nakama-wake.md。**問題を 90 日分（3段 × 90 = 270 問）そろえたら public**。
     // それまでは wip（日替わりが数日で尽きると、毎日来る客が離れる）
     slug: 'nakama-wake',

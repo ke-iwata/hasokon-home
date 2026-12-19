@@ -546,7 +546,8 @@ ol {
 .y4-board,
 .ig-board,
 .sk-stage,
-.mz-board {
+.mz-board,
+.cw-board {
   max-width: min(var(--board-max, 100%), max(200px, calc(100dvh - var(--chrome, 400px))));
   margin-inline: auto;
 }
@@ -13814,6 +13815,393 @@ button.hf-card {
   }
 }
 
+/* ---- ミニ・クロスワード（docs/features/game-mini-crossword.md） ----
+
+   上から：日付と難易度・タイムの段／記録の帯／今のカギ 1 行（40px 固定）／盤／
+   かなキーボード（3 段 × 44px ＋ 隙間 ≒ 150px）／ヒントのボタン。
+   盤の大きさは「盤を画面の高さに合わせる」節の共通指定（.cw-board を足してある）で決め、
+   **1マス 44px（盤 220px）を下限**にする（押す先は 44px を割らない）。
+   `--chrome` は盤以外が使う高さ。盤の下のボタン・カギの一覧はスクロールして見る前提で、
+   「今のカギ・盤・かなキーボード」が1画面に収まる値にする */
+.cw-game {
+  --chrome: 400px;
+  --board-max: 360px;
+}
+
+.cw-top {
+  align-items: center;
+  gap: 8px 12px;
+}
+
+.cw-date select {
+  min-height: 44px;
+  padding: 0 10px;
+  font-size: 0.95rem;
+  border: 1px solid var(--border);
+  border-radius: 6px;
+  background: var(--surface);
+  color: var(--text);
+}
+
+.cw-level {
+  font-size: 0.85rem;
+  color: var(--muted);
+}
+
+.cw-time {
+  margin-left: auto;
+  font-variant-numeric: tabular-nums;
+}
+
+/* 今のカギ。**高さを固定**して、カギの長さで盤を動かさない（画面の約束1）。2行まで */
+.cw-current {
+  height: 2.8em;
+  line-height: 1.4;
+  margin: 6px 0;
+  overflow: hidden;
+  font-size: 0.95rem;
+  display: -webkit-box;
+  -webkit-line-clamp: 2;
+  -webkit-box-orient: vertical;
+}
+
+.cw-clear {
+  color: var(--ok);
+  font-weight: 700;
+}
+
+.cw-board {
+  display: grid;
+  grid-template-columns: repeat(5, 1fr);
+  aspect-ratio: 1;
+  width: 100%;
+  min-width: 220px;
+  border: 2px solid var(--text);
+  user-select: none;
+  -webkit-user-select: none;
+  touch-action: manipulation;
+}
+
+.cw-empty {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  color: var(--muted);
+  border-style: dashed;
+}
+
+.cw-cell {
+  position: relative;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  min-width: 0;
+  padding: 0;
+  border: 1px solid var(--muted);
+  background: var(--surface);
+  color: var(--text);
+  font-size: clamp(1.1rem, 6vw, 1.8rem);
+  font-weight: 700;
+  line-height: 1;
+  cursor: pointer;
+}
+
+.cw-cell.block {
+  background: var(--text);
+  cursor: default;
+}
+
+.cw-cell.word {
+  background: color-mix(in srgb, var(--brand) 14%, var(--surface));
+}
+
+.cw-cell.cursor {
+  background: color-mix(in srgb, var(--brand) 38%, var(--surface));
+  box-shadow: inset 0 0 0 3px var(--brand);
+}
+
+/* 答え合わせで違うマス。**色だけに頼らず**、隅に「×」も付ける */
+.cw-cell.wrong .cw-ch {
+  color: var(--danger);
+}
+
+.cw-x {
+  position: absolute;
+  right: 3px;
+  bottom: 2px;
+  font-size: 0.75rem;
+  color: var(--danger);
+}
+
+.cw-num {
+  position: absolute;
+  top: 2px;
+  left: 3px;
+  font-size: 0.65rem;
+  font-weight: 400;
+  color: var(--muted);
+}
+
+/* 打っている途中のローマ字（未確定）。マスの下に小さく */
+.cw-pending {
+  position: absolute;
+  left: 0;
+  right: 0;
+  bottom: 2px;
+  font-size: 0.7rem;
+  font-weight: 400;
+  color: var(--brand);
+}
+
+.cw-actions {
+  margin-top: 10px;
+  justify-content: center;
+}
+
+.cw-note {
+  height: 2.8em;
+  line-height: 1.4;
+  margin: 6px 0 0;
+  overflow: hidden;
+  text-align: center;
+  font-size: 0.9rem;
+  color: var(--muted);
+}
+
+.cw-share {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: center;
+  gap: 8px 12px;
+  margin: 8px 0 0;
+}
+
+.cw-share-note {
+  font-size: 0.8rem;
+  color: var(--muted);
+}
+
+.cw-clues {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  gap: 4px 16px;
+  margin-top: 12px;
+}
+
+.cw-clues h3 {
+  margin: 8px 0 4px;
+  font-size: 0.95rem;
+}
+
+.cw-clues ol {
+  list-style: none;
+  margin: 0;
+  padding: 0;
+}
+
+.cw-clues button {
+  display: block;
+  width: 100%;
+  min-height: 44px;
+  padding: 6px 8px;
+  border: none;
+  border-radius: 6px;
+  background: none;
+  color: var(--text);
+  font: inherit;
+  font-size: 0.9rem;
+  text-align: left;
+  cursor: pointer;
+}
+
+.cw-clues li.active button {
+  background: color-mix(in srgb, var(--brand) 14%, var(--surface));
+}
+
+/* 画面のかなキーボード（app/KanaKeyboard.tsx。ことば当てと共有）。
+   5 列なので 320px 幅でも 1 キー約 54px、高さは 44px（押す先は 44px を割らない） */
+.kana-kb {
+  max-width: 420px;
+  margin: 10px auto 0;
+}
+
+.kana-kb-grid,
+.kana-kb-fn {
+  display: grid;
+  grid-template-columns: repeat(5, 1fr);
+  gap: 4px;
+}
+
+.kana-kb-fn {
+  margin-top: 4px;
+}
+
+.kana-kb-key {
+  height: 44px;
+  min-width: 0;
+  padding: 0;
+  border: 1px solid var(--border);
+  border-radius: 6px;
+  background: var(--surface);
+  color: var(--text);
+  font-size: 1.1rem;
+  cursor: pointer;
+}
+
+.kana-kb-key.col {
+  border-color: var(--brand);
+  font-weight: 700;
+}
+
+.kana-kb-key.blank {
+  background: none;
+  border-style: dashed;
+}
+
+.kana-kb-key.fn {
+  background: color-mix(in srgb, var(--muted) 12%, var(--surface));
+  font-size: 1.4rem;
+}
+
+.kana-kb-key:disabled {
+  opacity: 0.5;
+  cursor: default;
+}
+
+/* 印刷用の紙は画面では出さない */
+.cw-sheet {
+  display: none;
+}
+
+/* 印刷（A4縦・1枚）。迷路の @media print と同じ書き方で、セレクタはクロスワード専用（cw-sheet）。
+   `@page` は書かない（games の全ページの印刷に効いてしまう）。答えは天地逆で下に小さく */
+@media print {
+  body:has([data-print='cw-sheet'])
+    *:not(:has([data-print='cw-sheet'])):not([data-print='cw-sheet'], [data-print='cw-sheet'] *) {
+    display: none !important;
+  }
+
+  body:has([data-print='cw-sheet']) {
+    background: #fff;
+  }
+
+  body:has([data-print='cw-sheet']) main,
+  body:has([data-print='cw-sheet']) .card {
+    margin: 0;
+    padding: 0;
+    border: none;
+    border-radius: 0;
+    box-shadow: none;
+    background: none;
+    max-width: none;
+  }
+
+  [data-print='cw-sheet'] {
+    display: block;
+    color: #000;
+  }
+
+  .cw-sheet-head {
+    display: flex;
+    justify-content: space-between;
+    margin: 0 0 4mm;
+    font-size: 12pt;
+  }
+
+  .cw-sheet-board {
+    display: grid;
+    grid-template-columns: repeat(5, 22mm);
+    grid-auto-rows: 22mm;
+    width: max-content;
+    margin: 0 auto 6mm;
+    border: 0.6mm solid #000;
+  }
+
+  .cw-sheet-board > div {
+    position: relative;
+    border: 0.3mm solid #000;
+  }
+
+  .cw-sheet-board > div.block {
+    background: #000;
+  }
+
+  .cw-sheet-board span {
+    position: absolute;
+    top: 1mm;
+    left: 1.5mm;
+    font-size: 9pt;
+  }
+
+  .cw-sheet-clues {
+    display: grid;
+    grid-template-columns: 1fr 1fr;
+    gap: 6mm;
+    font-size: 11pt;
+  }
+
+  .cw-sheet-clues ol {
+    list-style: none;
+    margin: 0;
+    padding: 0;
+  }
+
+  .cw-sheet-clues li {
+    margin: 0 0 2mm;
+  }
+
+  .cw-sheet-title {
+    margin: 0 0 2mm;
+    font-weight: 700;
+  }
+
+  .cw-sheet-note {
+    margin: 4mm 0 0;
+    font-size: 9pt;
+  }
+
+  .cw-sheet-answer {
+    display: flex;
+    gap: 2mm;
+    justify-content: center;
+    margin-top: 8mm;
+    font-size: 8pt;
+    letter-spacing: 0.5mm;
+    transform: rotate(180deg);
+  }
+
+  .cw-sheet-foot {
+    margin: 4mm 0 0;
+    font-size: 8pt;
+    text-align: right;
+    color: #444;
+  }
+}
+
+/* 狭い画面（ミニ・クロスワード）。`.cw-*` に効く規則のうちいちばん後ろに置く。
+   320×568 の配分：ヘッダー約48px＋今のカギ約40px＋盤約220〜280px＋かなキーボード約150px */
+@media (max-width: 600px) {
+  .cw-game {
+    --chrome: 330px;
+    padding: 8px 6px;
+  }
+
+  .cw-current {
+    margin: 4px 0;
+    font-size: 0.85rem;
+  }
+
+  .cw-clues {
+    grid-template-columns: 1fr;
+  }
+
+  .kana-kb {
+    margin-top: 6px;
+  }
+}
+
+
 /* ---- 六角タイル重ね ----
    仕様: docs/features/game-rokkaku-kasane.md。
    盤は SVG（viewBox の幅 8.9 単位、六角 1 マスの幅は √3 単位）。**1 マス 56px 以上**を守るため、
@@ -14166,5 +14554,6 @@ button.hf-card {
     display: none;
   }
 }
+
 
 

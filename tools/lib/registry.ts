@@ -348,6 +348,22 @@ export const tools: ToolDef[] = [
     updatedAt: '2026-10-16',
   },
   {
+    // 仕様: docs/features/kaji-anbun-keisan.md
+    // 公開条件：通達 45-2 の改正の適用年分（lib/kaji-anbun.ts の KAISEI_TEKIYO_NENBUN）を一次資料で確かめ、
+    // テスト環境で「確かめること」1〜3 を通したら、確定申告の受付（2027-02-16）の前、2027-02-05 までに public に。
+    // public にする PR でホームのカードと ToolPreview・ToolArt の絵を足す
+    slug: 'kaji-anbun',
+    // 自宅兼事務所の按分なので HouseLine（家の間取り）
+    icon: 'HouseLine',
+    name: '家事按分 計算機（家賃・電気代・通信費）',
+    description:
+      '自宅兼事務所の家賃・電気代・通信費を、費目ごとに面積・時間・日数などの基準で按分し、経費にする額と事業主貸の額を計算。根拠のメモもコピーできます。50% 以下でも明らかに区分できれば経費にできる（所得税基本通達 45-2）ことも。',
+    category: 'お金・社会保険',
+    stage: 'wip',
+    updatedAt: '2026-12-17',
+    related: ['genka-shokyaku', 'aoiro-shinkoku-kojo', 'kakutei-shinkoku-hantei', 'tsubo-heibei'],
+  },
+  {
     // 仕様: docs/features/inshi-zei-keisan.md
     // 公開条件：テスト環境で境目（5万円・10万円・100万円・2027-04-01）を確かめたら public に
     // （2026-12 第3週の令和9年度税制改正大綱までに本番へ）。public にする PR でホームのカードと ToolPreview・ToolArt の絵を足す
@@ -545,6 +561,20 @@ export const tools: ToolDef[] = [
     stage: 'public',
     related: ['nenkin-shien-kyufukin', 'nenshu-kabe', 'furusato-nozei', 'kogaku-ryoyohi'],
     updatedAt: '2026-10-17',
+  },
+  {
+    // 仕様: docs/features/juminzei-keisan.md（2027-02-10 までに本番へ。確定申告の前に）
+    // `public` にする PR で home/index.html・home/404.html のカードと ToolArt.tsx・ToolPreview.tsx の絵を足す
+    slug: 'juminzei-keisan',
+    // 住民税を課す市区町村。City はほかで使っていない
+    icon: 'City',
+    name: '住民税 計算機（令和8年度・令和9年度）',
+    description:
+      '給与・年金・副業の収入と控除から、住民税の所得割と均等割を決定通知書の欄と同じ内訳で計算。令和8年度と令和9年度を並べて差と理由を出し、6月からの月々の額、所得税0円でも住民税がかかる帯、ふるさと納税（ワンストップ）・住宅ローン控除・指定都市にも対応。',
+    category: 'お金・社会保険',
+    stage: 'preview',
+    related: ['juminzei-hikazei', 'furusato-nozei', 'tedori-keisan', 'iryohi-kojo', 'kakutei-shinkoku-hantei'],
+    updatedAt: '2026-12-18',
   },
   {
     slug: 'jutaku-loan-kojo',
@@ -1309,6 +1339,19 @@ export const tools: ToolDef[] = [
     stage: 'wip',
     updatedAt: '2026-12-09',
     related: ['csv-json', 'url-decode', 'base64'],
+  },
+  {
+    // 仕様: docs/features/markdown-table.md（csv-json を public にした後で public。期日なし）
+    slug: 'markdown-table',
+    // 表の絵。Table はほかで使っていない
+    icon: 'Table',
+    name: 'Markdown の表 作成・変換',
+    description:
+      'Excelやスプレッドシートから貼った表・CSVをMarkdownのテーブルに。数値列は右寄せ、| のエスケープ、全角＝2で列の幅をそろえる整形つき。Markdownの表をCSV・TSVに戻すことも。データはブラウザの外に送りません。',
+    category: '計算・変換',
+    stage: 'wip',
+    updatedAt: '2026-12-17',
+    related: ['csv-json', 'json-seikei', 'text-hikaku', 'hankaku-zenkaku'],
   },
   {
     // 仕様: docs/features/csv-json-henkan.md（json-seikei と同じリリースで public。遅くとも 2027-02-26 まで）

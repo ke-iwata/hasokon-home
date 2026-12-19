@@ -121,7 +121,13 @@ export interface NendoRule {
   dependentSalaryMax: number;
 }
 
-/** 【データ更新箇所】年度ごとの定数 */
+/**
+ * 【データ更新箇所】年度ごとの定数
+ * - 令和10年度（2027年の所得）は、令和10年度の税制改正の地方税法が成立し自治体の案内が出たら
+ *   （例年4〜5月）足す。住民税計算機（lib/juminzei-keisan.ts）も同じ行を使う
+ * - 令和8年度は、令和9年度の通知書が届き終わる 2027-07-01 に住民税計算機の選択肢から下ろす
+ *   （lib/juminzei-keisan.ts の R8_SELECTABLE_UNTIL。docs/features/juminzei-keisan.md）
+ */
 export const NENDO_RULES: Record<Nendo, NendoRule> = {
   R8: {
     label: '令和8年度',
@@ -152,6 +158,21 @@ export const NENDO_RULES: Record<Nendo, NendoRule> = {
 
 /** 既定の年度（2026年の収入で決まる、来年6月からの住民税） */
 export const DEFAULT_NENDO: Nendo = 'R9';
+
+/**
+ * 年度 ⇔ 所得の年（＝所得税の年分・lib/furusato-nozei.ts の TaxYear）の変換。
+ * 「2026年の所得＝令和9年度」の取り違えを防ぐため、変換は**ここだけ**で行う
+ * （lib/juminzei-keisan.ts はこれだけを使う。docs/features/juminzei-keisan.md）。
+ */
+export function incomeYearOfNendo(nendo: Nendo): number {
+  return NENDO_RULES[nendo].incomeYear;
+}
+
+/** 所得の年 → 年度。まだ NENDO_RULES に無い年なら null */
+export function nendoOfIncomeYear(incomeYear: number): Nendo | null {
+  const hit = (Object.keys(NENDO_RULES) as Nendo[]).find((n) => NENDO_RULES[n].incomeYear === incomeYear);
+  return hit ?? null;
+}
 
 // ---------------------------------------------------------------- 所得
 
@@ -295,6 +316,17 @@ export function totalIncomeOf(input: PersonInput, nendo: Nendo) {
   const chosei = shotokuChoseiKojo(kyuyoRaw, nenkin);
   const kyuyo = kyuyoRaw - chosei;
   return { kyuyo, nenkin, chosei, total: kyuyo + nenkin };
+}
+
+/**
+ * 合計所得金額（＝総所得金額等）から非課税かどうかを出す。judge() と同じ判定を、
+ * 給与・年金以外の所得（副業の雑所得など）もある人に使うための入口（lib/juminzei-keisan.ts）。
+ */
+export function statusByTotal(
+  total: number,
+  { dependents, kyuchi, special }: { dependents: number; kyuchi: Kyuchi; special: boolean },
+) {
+  return statusOf(Math.max(0, total), limits({ dependents, kyuchi }), special);
 }
 
 function statusOf(total: number, lim: Limits, special: boolean) {
