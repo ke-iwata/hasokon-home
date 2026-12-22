@@ -1068,6 +1068,23 @@ export const games: GameDef[] = [
     stage: 'wip',
     updatedAt: '2026-11-29',
   },
+  {
+    // 仕様: docs/features/game-shiritori.md。日本の一般名の遊びで、ことばの一覧（lib/shiritori-words.ts・4,000語超）は
+    // すべて自前で書いた（案 A）。判定の順番・CPU の3段・ヒント・時計は lib/shiritori.ts の純関数。
+    // **J-PlatPat（第9類・第28類・第41類で「しりとり」）の確認は運営者のタスク**で、済むまで `wip`
+    // （登録があれば「ことばつなぎ」`kotoba-tsunagi` に変える）。
+    // genre は `puzzle`（ことば系の `public` が3本を超えたら、別の PR で新しい見出しへ移す）。
+    // 目標は 2027-03-15 までに `public`。そのPRで home のカード・GamePreview・GameIcon の BOARD を描く
+    slug: 'shiritori',
+    icon: 'Shiritori',
+    name: 'しりとり',
+    description:
+      'CPU（よわい・ふつう・つよい）と対戦、または1台を回して2〜4人で遊べるしりとり。「ー」・小さい字・濁点のルールを選べ、テーマや文字数のしばり、「◯ではじまることば」のヒントつき。',
+    keywords: ['CPU と対戦', 'みんなで', 'よわい', 'ふつう', 'つよい', 'ヒント', 'テーマしばり', '3文字しばり', '制限時間', '読み上げ'],
+    genre: 'puzzle',
+    stage: 'wip',
+    updatedAt: '2026-12-22',
+  },
 ];
 
 /**

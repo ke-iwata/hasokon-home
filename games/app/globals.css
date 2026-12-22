@@ -14460,6 +14460,258 @@ button.hf-card {
   }
 }
 
+/* ---- しりとり（docs/features/game-shiritori.md） ----
+   伸び縮みする行（直前の3手・文言・ヒント）は `height` で行数ぶんを確保する（画面の約束 1） */
+.st-row {
+  display: flex;
+  align-items: center;
+  gap: 8px 12px;
+  flex-wrap: wrap;
+  margin: 0 0 10px;
+}
+
+.st-label {
+  font-size: 0.85rem;
+  color: var(--muted);
+  min-width: 4.5em;
+}
+
+.st-row .seg button {
+  min-height: 44px;
+  min-width: 44px;
+}
+
+.st-names {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 8px;
+  margin: 0 0 10px;
+}
+
+.st-name,
+.st-select,
+.st-input {
+  min-height: 44px;
+  padding: 8px 10px;
+  border: 1px solid var(--border);
+  border-radius: var(--radius-sm);
+  background: var(--surface);
+  color: var(--text);
+  font-size: 1rem;
+}
+
+.st-note {
+  margin: 0 0 10px;
+  height: 1.5em;
+  line-height: 1.5;
+  overflow: hidden;
+  font-size: 0.8rem;
+  color: var(--muted);
+}
+
+.st-rules {
+  margin: 4px 0 8px;
+}
+
+.st-rules summary {
+  cursor: pointer;
+  min-height: 44px;
+  line-height: 44px;
+  font-size: 0.9rem;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.st-status {
+  display: flex;
+  justify-content: space-between;
+  gap: 8px;
+  height: 1.5rem;
+  line-height: 1.5rem;
+  font-size: 0.85rem;
+  color: var(--muted);
+  white-space: nowrap;
+  overflow: hidden;
+}
+
+.st-time {
+  color: var(--text);
+}
+
+.st-time-low {
+  color: var(--danger);
+}
+
+.st-older {
+  height: 1.6rem;
+  line-height: 1.6rem;
+  font-size: 0.8rem;
+  color: var(--muted);
+  overflow: hidden;
+}
+
+/* 開いたときだけは中身を見せる（盤より上の行なので、閉じれば元の高さに戻る） */
+.st-older[open] {
+  height: auto;
+  max-height: 8rem;
+  overflow-y: auto;
+}
+
+.st-older p {
+  margin: 0;
+  line-height: 1.5;
+}
+
+.st-recent {
+  list-style: none;
+  margin: 4px 0;
+  padding: 0;
+  display: grid;
+  grid-template-rows: repeat(3, 2rem);
+  gap: 4px;
+}
+
+.st-recent li {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  height: 2rem;
+  padding: 0 10px;
+  border-radius: var(--radius-sm);
+  background: var(--surface-2);
+  overflow: hidden;
+  white-space: nowrap;
+}
+
+.st-recent li.st-empty {
+  background: transparent;
+}
+
+.st-recent li.st-cpu {
+  background: var(--accent-soft);
+}
+
+.st-who {
+  flex: none;
+  width: 4.5em;
+  font-size: 0.75rem;
+  color: var(--muted);
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+
+.st-word {
+  font-size: 1.05rem;
+  font-weight: 600;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+
+.st-head {
+  display: flex;
+  align-items: baseline;
+  justify-content: center;
+  gap: 8px;
+  height: 4.2rem;
+  line-height: 4.2rem;
+  overflow: hidden;
+}
+
+.st-head-char {
+  font-size: 3.2rem;
+  font-weight: 700;
+  color: var(--accent-strong);
+}
+
+.st-head-text {
+  font-size: 0.95rem;
+  color: var(--muted);
+}
+
+.st-head-result {
+  font-size: 1.6rem;
+  font-weight: 700;
+}
+
+.st-message {
+  margin: 0;
+  height: 3em;
+  line-height: 1.5;
+  overflow: hidden;
+  text-align: center;
+  font-size: 0.9rem;
+}
+
+.st-form {
+  display: flex;
+  gap: 8px;
+}
+
+.st-input {
+  flex: 1;
+  min-width: 0;
+  font-size: 1.2rem;
+}
+
+.st-submit {
+  flex: none;
+  min-height: 44px;
+}
+
+.st-actions {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  margin: 8px 0 0;
+  height: 44px;
+}
+
+.st-actions .btn {
+  min-height: 44px;
+  padding: 8px 14px;
+  flex: none;
+}
+
+.st-hint {
+  flex: 1;
+  min-width: 0;
+  font-size: 1rem;
+  font-weight: 600;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.st-result p,
+.st-confirm p {
+  margin: 0 0 6px;
+}
+
+.st-confirm,
+.st-result {
+  min-height: calc(44px * 2 + 8px);
+}
+
+@media (max-width: 600px) {
+  .st-head-char {
+    font-size: 2.6rem;
+  }
+
+  .st-head {
+    height: 3.6rem;
+    line-height: 3.6rem;
+  }
+
+  .st-actions .btn {
+    padding: 8px 10px;
+  }
+
+  .st-hint {
+    font-size: 0.9rem;
+  }
+}
+
 /* ---- ゲーム一覧（/games/）のジャンル見出し・目次・列 ----
    仕様: docs/features/games-ichiran-genre.md の B。
    **このブロックだけで閉じる**（スマホ2列が悪かったときに戻せるように）。
@@ -14554,6 +14806,3 @@ button.hf-card {
     display: none;
   }
 }
-
-
-
