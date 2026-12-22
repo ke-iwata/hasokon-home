@@ -19,7 +19,7 @@ import {
   resultText,
   serializeInput,
   tracePath,
-  userRows,
+  ladderRows,
   visibleTopRows,
   type Ladder,
   type PresetId,
@@ -192,7 +192,9 @@ export default function Calculator() {
   const open = () => {
     if (!validCount) return;
     // ここで初めて結果が決まる
-    const made = openLadder(n, derangement, userRungs);
+    // みんなの線は「みんなで線を足す」が入っているときだけ使う（外したのに残った線で上の帯を作ると、
+    // 画面のはしごと結果がずれる）
+    const made = openLadder(n, derangement, together ? userRungs : []);
     setLadder(made);
     trackToolUse(SLUG, 'open');
     trace('all');
@@ -263,9 +265,8 @@ export default function Calculator() {
 
   const topRows = visibleTopRows(ladder);
   const topCount = topRows?.length ?? 0;
-  const bottom = userRows(userRungs);
-  const shownBottom = together ? bottom : [];
-  const bottomCount = shownBottom.length;
+  /** 下の帯の段数。開いた後は開いた時点のはしご（ladder.bottom）が唯一の情報源 */
+  const bottomCount = ladder ? ladder.bottom.length : BOTTOM_ROWS;
   /** 段の位置（上の帯の 0 段目を 0、横線は k+0.5）→ 深さ */
   const depthOf = (y: number): number => {
     if (y <= topCount) return topCount === 0 ? 0 : (y / topCount) * topLen;
@@ -273,10 +274,10 @@ export default function Calculator() {
   };
 
   const paths = useMemo(() => {
-    if (!ladder || !topRows) return [];
-    const rows = [...topRows, ...shownBottom];
-    return names.map((_, i) => tracePath(n, rows, i));
-  }, [ladder, n]);
+    if (!ladder) return [];
+    const rows = ladderRows(ladder);
+    return ladder.result.map((_, i) => tracePath(ladder.n, rows, i));
+  }, [ladder]);
 
   const shownPaths =
     tracing === null ? [] : tracing.who === 'all' ? paths.map((p, i) => ({ p, i })) : [{ p: paths[tracing.who], i: tracing.who }];
@@ -317,7 +318,8 @@ export default function Calculator() {
   const turnName = n > 0 ? names[userRungs.length % n] : '';
 
   return (
-    <div className="card" ref={boxRef}>
+    <div className="card">
+      <div ref={boxRef}>
       <div style={{ display: 'grid', gap: 12 }}>
         <label style={{ display: 'grid', gap: 4 }}>
           <span style={{ fontWeight: 700 }}>用途</span>
@@ -581,6 +583,7 @@ export default function Calculator() {
                   <tr>
                     {numbersOnly && <th scope="col">番号</th>}
                     <th scope="col">名前</th>
+                    {numbersOnly && <th scope="col">着いた番号</th>}
                     <th scope="col">当たり</th>
                   </tr>
                 </thead>
@@ -589,6 +592,7 @@ export default function Calculator() {
                     <tr key={i}>
                       {numbersOnly && <td>{circledNumber(i + 1)}</td>}
                       <th scope="row">{p.name}</th>
+                      {numbersOnly && <td>{circledNumber(ladder.result[i] + 1)}</td>}
                       <td>{p.prize}</td>
                     </tr>
                   ))}
@@ -638,6 +642,7 @@ export default function Calculator() {
           はしごの上の名前を押すと、その人の線だけを辿ります。
         </p>
       )}
+      </div>
     </div>
   );
 }

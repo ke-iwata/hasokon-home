@@ -397,6 +397,11 @@ export function openLadder(
   return buildLadder(sigma, userRows(userRungs), random);
 }
 
+/** 開いた時点のはしごの全段（上の帯→下の帯）。画面の辿る線はここから作る */
+export function ladderRows(ladder: Ladder): Rows {
+  return [...ladder.top, ...ladder.bottom];
+}
+
 /**
  * 画面に描く上の帯。**開く前は空**（幕で覆い、横線は DOM にも描かない）
  */

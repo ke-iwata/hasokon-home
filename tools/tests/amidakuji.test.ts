@@ -22,6 +22,7 @@ import {
   isDerangement,
   isPermutation,
   isValidRows,
+  ladderRows,
   openLadder,
   padLadder,
   parseLines,
@@ -143,6 +144,27 @@ describe('1. 並べ替え → はしご → 辿った結果が元と一致する
     }
   });
 
+  it('画面と同じ経路（ladderRows → tracePath）で辿った終点が結果と一致する', () => {
+    const random = seededUint32(14);
+    for (let n = MIN_PEOPLE; n <= MAX_PEOPLE; n++) {
+      for (const rungs of [[], randomUserRungs(n, 8, random), leftHeavyRungs()]) {
+        const ladder = openLadder(n, n > 2 && n % 3 === 0, rungs, random);
+        const rows = ladderRows(ladder);
+        for (let i = 0; i < n; i++) {
+          const path = tracePath(n, rows, i);
+          expect(path[path.length - 1][0]).toBe(ladder.result[i]);
+        }
+      }
+    }
+  });
+
+  it('画面は「みんなで線を足す」が入っているときだけ線を openLadder に渡し、辿る線は開いた時点のはしごから作る', () => {
+    const ui = readFileSync(fileURLToPath(new URL('../app/amidakuji/Calculator.tsx', import.meta.url)), 'utf8');
+    expect(ui).toContain('openLadder(n, derangement, together ? userRungs : [])');
+    expect(ui).toContain('ladderRows(ladder)');
+    expect(ui).not.toContain('shownBottom');
+  });
+
   it('辿る道（tracePath）の終点は結果と一致する', () => {
     const random = seededUint32(13);
     for (const n of [2, 5, 8, 30]) {
@@ -261,12 +283,23 @@ describe('5. みんなの線を足しても公平', () => {
     }
   }
 
-  it('みんなの線は結果を確かに変える（同じ乱数でも、線を足すと上の帯が変わる）', () => {
+  it('みんなの線ははしごの形（上の帯）を変えるが、同じ乱数なら結果は変えない', () => {
     const n = 5;
     const sigma = [1, 2, 3, 4, 0];
     const a = buildLadder(sigma, userRows([]), seededUint32(1));
     const b = buildLadder(sigma, userRows(leftHeavyRungs().slice(0, 1)), seededUint32(1));
     expect(traceRows(n, a.top)).not.toEqual(traceRows(n, b.top));
+    expect(traceRows(n, [...a.top, ...a.bottom])).toEqual(traceRows(n, [...b.top, ...b.bottom]));
+    // 線を足しても足さなくても、同じ種なら同じ σ が引かれる（σ は線と無関係）
+    expect(openLadder(n, false, [], seededUint32(9)).result).toEqual(
+      openLadder(n, false, leftHeavyRungs(), seededUint32(9)).result,
+    );
+  });
+
+  it('ページの FAQ は「線を足すと結果が変わる」と書かない（形を変えるだけ）', () => {
+    const page = readFileSync(fileURLToPath(new URL('../app/amidakuji/page.tsx', import.meta.url)), 'utf8');
+    expect(page).not.toContain('結果に必ず効く');
+    expect(page).toContain('はしごの形を変えます');
   });
 });
 
