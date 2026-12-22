@@ -104,6 +104,10 @@ robots.txt と ads.txt はここにはない。ドメイン統合により、ど
    生成するので、**`home/llms.txt` に手で足すものは無い**
    （[docs/features/ai-assistant-channel.md](../docs/features/ai-assistant-channel.md)）。
    `updatedAt` には**中身を更新した日**を入れる（sitemap の lastmod になる。ビルド日ではない）
+   **新ツールの仕様書には `**公開の期日**：YYYY-MM-DD`（期日が無ければ `**公開の期日**：なし`）の行を必ず書く。**
+   週次の gsc-audit が `node scripts/stage-deadline.mjs` で読み、期日を過ぎた `wip` / `preview` を warning に出す。
+   行が無い公開待ちは `scripts/test/stage-deadline.test.mjs` が落とす
+   （[docs/features/tools-kokai-kijitsu-kire.md](../docs/features/tools-kokai-kijitsu-kire.md) の B）
 6. **`public` にするPRで、カードの絵を2枚描く**（どちらも slug をキーに1つ。色は直書きしない）。
    - `app/ToolPreview.tsx`：ツール一覧（/tools/）とトップの大きい絵。**そのツールで出てくる答えの形**を
      340×150 で描く。人によって変わる額は［◯円］の伏せ字（`tests/tool-preview.test.ts`）
@@ -243,7 +247,7 @@ node scripts/check-sources.mjs   # 最低賃金チェッカーの出典URLの生
 | 毎年1月（国民年金保険料の翌年度額が公表されたら） | `lib/kokunen-ikuji-menjo.ts` の `MONTHLY_PREMIUM` に翌年度の月額を1行足し、`DATA_CHECKED_AT` を直す（日本年金機構「国民年金保険料」を正とする）。足すまでは未公表の年度を最新年度の額で概算し、画面に「概算」と出る |
 | 相続税の改正時（毎年12月の税制改正大綱を見る） | `lib/sozokuzei-keisan.ts` の冒頭の定数（`BASIC_FIXED`・`BASIC_PER_HEIR`・`BRACKETS`・`SPOUSE_RELIEF_FLOOR`・`SURCHARGE_RATE`・未成年者／障害者控除・非課税枠）と `DATA_CHECKED_AT`。国税庁 No.4152・4155 ほかと e-Gov の相続税法を正とする。**加算する生前贈与の期間はここに持たない**（`lib/zoyozei-keisan.ts` の `TRANSITION`）。総額用の相続人（`LegalHeirs`）と実際の取得者（`Acquirer`）は型を分けてあるので、混ぜないこと |
 | 贈与税・相続税の改正時（毎年12月の税制改正大綱を見る） | `lib/zoyozei-keisan.ts` の速算表2本（`GENERAL_BRACKETS` / `SPECIAL_BRACKETS`）・`BASIC_DEDUCTION`・`EXTENDED_EXCLUSION`・精算課税の `SETTLEMENT_*`・加算期間の切り替え日 `TRANSITION`。国税庁 No.4408・No.4161・No.4103 を正とし、`DATA_CHECKED_AT` を進める。`app/zoyozei-keisan/page.tsx` の「この計算に乗らない贈与」の**適用期限**（住宅取得等資金 2026-12-31・結婚子育て 2027-03-31）も同じときに確かめる。**加算されるかは贈与日ではなく相続開始日で決まる**（「2026年内に駆け込むと有利」と読める文言を置かない） |
-| 毎年12月（税制改正大綱が出たら・住宅取得等資金の非課税） | `lib/jutaku-shutoku-shikin.ts` の `MEASURE.extension` を `'undecided'` → `'extended'` / `'ended'` に切り替える（画面の文言はこの1語で決まる）。延長なら `MEASURE.to`・`LIMITS`・床面積や所得の閾値も大綱と国税庁 No.4508 に合わせ、`DATA_CHECKED_AT` を進める。70条の2と70条の3の一方だけが延長されたら、そのときにフラグを2つに分ける。**延長の見通しを画面に書かない** |
+| 住宅取得等資金の非課税（令和9年度改正法の成立後・2027-04 目安。以後は毎年12月の大綱で見る） | `lib/jutaku-shutoku-shikin.ts` の `MEASURE.extension` を `'outline'`（大綱で決定・成立待ち）→ `'enacted'` に切り替える（2027 年以後の結果の「大綱どおりに成立した場合」の注記が消える）。同じときに `app/jutaku-shutoku-shikin/page.tsx` の title の「延長へ」を「延長」に、description・FAQ の条件の言い回しを外し、2028 年以後の要件（一般新築の建築時期・災害危険区域等・既存住宅の省エネ基準）を足して `R9_UNSUPPORTED_FROM_YEAR` を外す（[段階 2](../docs/features/jutaku-shutoku-shikin-r9-taiko.md)）。期間は `PERIODS`、限度額は `LIMITS`（特定受贈者以外）と `LIMITS_R9_SPECIFIED`。**2026 年の贈与は r6 のまま**（上書きしない）。**延長の見通しを画面に書かない** |
 | 相続登記・相続の期限の改正時（登録免許税の免税措置の延長も） | `lib/sozoku-toki-kigen.ts` の冒頭の定数（`GIMUKA_START`・`KEIKA_SOCHI_DEADLINE`・期間4つ・`MENZEI_DEADLINE`）と `DATA_CHECKED_AT`。法務省「相続登記の申請義務化に関するQ&A」と e-Gov の条文を正とする。**免税措置（租特法84条の2の2第2項。定数 `MENZEI_ARTICLE`）は現行 2027-03-31 まで**なので、毎年12月の税制改正大綱で延長を確かめる。税の期限の繰り下げは `nissu-keisan` の `HOLIDAYS` に乗っているので、祝日を足せば自動で追随する |
 | 住所・氏名変更登記の期限の改正時 | `lib/jusho-henko-toki.ts` の冒頭の定数（`JUSHO_GIMUKA_START`・`JUSHO_KEIKA_SOCHI_DEADLINE`・`JUSHO_TOKI_MONTHS`・`JUSHO_KARYO_MAX_YEN`・`TOROKU_MENKYO_PER_PROPERTY`）と `JUSHO_DATA_CHECKED_AT`。法務省「住所等変更登記の義務化に関するQ&A」と e-Gov を正とする。応当日の計算は `sozoku-toki-kigen` の関数を使っているので、ここには持たない |
 | 自転車の反則金の改定時 | `lib/jitensha-hansokukin.ts` の `VIOLATIONS`（警察庁の一覧PDFを正とする。自治体サイトには誤りの実例がある）。制度そのものの数値は `SYSTEM` |
@@ -280,8 +284,9 @@ node scripts/check-sources.mjs   # 最低賃金チェッカーの出典URLの生
 ## 現在の状態と次の一手
 
 - 公開済み: https://hasokon.com/tools/ （S3 + CloudFront。hasokon-home のバケットの tools/ 配下に同期）
-- **ツール125本（`kosei-nenkin-jogen`・`kodomo-nisa`・`shukuhakuzei`・`jidosha-zei`・`hotei-chosho`・`entaizei` が `preview`、43本が `wip`（一覧は `lib/registry.ts` の `stage`）。ほかの76本は `public`。
+- **ツール126本（`kosei-nenkin-jogen`・`kodomo-nisa`・`shukuhakuzei`・`jidosha-zei`・`hotei-chosho`・`entaizei` が `preview`、44本が `wip`（一覧は `lib/registry.ts` の `stage`）。ほかの76本は `public`。
   `mahjong-tensu`（麻雀 点数計算）は年末年始に卓を囲む時期の前、2026-12-20 までに `public` にする（カードの絵・`home/index.html` のカードも同じPRで）。
+  `hiwari-keisan`（日割り計算）はテスト環境で仕様書の「確かめること」を見てから、2027-02-26 までに `public` にする（カードの絵・`home/index.html` のカードも同じPRで）。
   `jido-teate`（児童手当）は次の支給日 2027-02-10 の前、2027-01-31 までに `public` にする（カードの絵・`home/index.html` のカードも同じPRで）。
   `pdf-ketsugo`（PDF 結合・分割）は確定申告の受付 2027-02-16 の前、2027-02-05 までに `public` にする（カードの絵・`home/index.html` のカードも同じPRで）。
   `konin-hiyo-keisan`（婚姻費用）はテスト環境で算定表の升目との突き合わせを確かめたら、2027-01-31 までに `public` にする（カードの絵・`home/index.html` のカードも同じPRで。養育費のページのリンクは `PublicToolLink` なので自動で現れる）。

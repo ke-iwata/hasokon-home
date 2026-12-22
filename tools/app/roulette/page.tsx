@@ -5,6 +5,7 @@ import { breadcrumbFor, breadcrumbList, PUBLISHER_REF, toolUpdatedAt } from '@/l
 import Breadcrumb from '@/app/Breadcrumb';
 import RelatedTools from '@/app/RelatedTools';
 import ToolMeta from '@/app/ToolMeta';
+import PublicToolLink, { ToolLink } from '@/app/PublicToolLink';
 import RouletteApp from '@/app/_roulette/RouletteApp';
 import { robotsFor, SITE_URL } from '@/lib/registry';
 import { TOOLS } from '@/lib/roulette/tools';
@@ -124,6 +125,13 @@ export default function Page() {
           <strong>順番決め</strong> — 「これを除いてまわす」を繰り返すと、全員の並び順が決まります。
         </li>
       </ul>
+      <PublicToolLink slug="amidakuji">
+        <p>
+          席替えやプレゼント交換のように、全員の割り当てを一度に決めたいときは
+          <ToolLink slug="amidakuji">あみだくじ</ToolLink>
+          が向いています（誰がどの当たりになる確率も 1/人数）。
+        </p>
+      </PublicToolLink>
 
       <h2>よくある質問</h2>
       {faq.map((f) => (

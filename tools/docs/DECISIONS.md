@@ -8,6 +8,22 @@
 
 ---
 
+## 2026-12-22：あみだくじ（`amidakuji`）を作り直して `wip` で入れた
+
+仕様は [docs/features/amidakuji.md](../../docs/features/amidakuji.md)。2026-08-01 に削除したツールを、作りを変えて作り直す（2026-08-01 のエントリは書き換えない）。
+
+- **何が変わったか**：当時は spin-roulette からの移植で、横線を乱数で引いて辿るだけ（横線が少ないと真下に落ちやすい。5人・3段で約44%、公平なら20%）。
+  今回は「開く」を押した瞬間に**最終結果を `crypto.getRandomValues` の Fisher–Yates で一様に引き、その結果になるはしごを描く**。
+  誰がどの当たりになる確率も 1/人数 を `tests/amidakuji.test.ts` で固定した（n=5・8 各 40,000 回・4σ）
+- **みんなで線を足しても公平**：足した線は下の帯、隠れた線は上の帯。上の帯を H ＝ U⁻¹ ∘ σ にするので、U が何であっても結果は一様のまま。
+  プレゼント交換は σ を完全順列から一様に引く（棄却法）
+- 上の帯は奇偶転置ソートの順で横線に分解（最大 n 段）し、打ち消し合う横線の対で最低 2n 本・8 段にする
+- **維持コストの前提**：ドメイン統合が済み、追加手順・stage・カードの絵の写しが仕組みになった。法改正の追従が無く、ロジックは純関数とテストで閉じる
+- **撤退条件**：公開後 3 か月（2027-04 末）の着地セッションがサイコロを下回り続けたら、ここに記録して `noindex` に戻すかを運営者に諮る
+- 旧URL `roulette.hasokon.com/amida/` は 404 のまま（hasokon-infra は変えない）。`CONCEPT.md` §6 と `_roulette/ToolClient.tsx` のコメントを直した
+
+---
+
 ## 2026-12-16：PDF 結合・分割（`pdf-ketsugo`）を `wip` で実装し、依存に `@cantoo/pdf-lib` を足した
 
 仕様は [docs/features/pdf-ketsugo-bunkatsu.md](../../docs/features/pdf-ketsugo-bunkatsu.md)。`tools/package.json` の依存が 5 本 → 6 本になる。

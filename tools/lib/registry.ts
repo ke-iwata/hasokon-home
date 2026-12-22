@@ -118,6 +118,21 @@ export const tools: ToolDef[] = [
     updatedAt: '2026-11-18',
   },
   {
+    // 仕様: docs/features/amidakuji.md
+    // 公開条件：テスト環境で 2〜30 人を通しで試し（スマホ幅 360px・30 人で名前と当たりが重ならない、
+    // みんなの線を指で置ける）、wip → public（2027-01-08 の 3 学期始業ごろまで）。
+    // public にする PR でカードの絵（ToolPreview / ToolArt）とホームのカードを足す
+    slug: 'amidakuji',
+    icon: 'Ladder',
+    name: 'あみだくじ',
+    description:
+      '名前と当たりを入れるだけの公平なあみだくじ。結果は乱数で先に決めるので誰がどこに当たる確率も同じ。席替え・プレゼント交換に。最大30人。',
+    category: '決める・選ぶ',
+    stage: 'wip',
+    related: ['roulette', 'group', 'bingo', 'dice'],
+    updatedAt: '2026-12-22',
+  },
+  {
     // 仕様: docs/features/bingo-chusenki.md
     slug: 'bingo',
     icon: 'GridFour',
@@ -788,10 +803,10 @@ export const tools: ToolDef[] = [
     icon: 'HouseLine',
     name: '住宅取得等資金の贈与税 非課税 判定・計算機',
     description:
-      '父母・祖父母からの住宅資金の贈与は、省エネ等住宅なら1,000万円、それ以外は500万円まで贈与税が非課税です（2026年12月31日までの贈与。延長は未定）。住宅の性能・床面積・所得・贈与額から、使えるか・いくら非課税か・残りの贈与税（暦年課税と相続時精算課税）・申告の期限を出します。',
+      '父母・祖父母からの住宅資金の贈与は、省エネ等住宅なら1,000万円、それ以外は500万円まで贈与税が非課税です。令和9年度税制改正大綱どおりに改正法が成立すれば2029年12月31日までの贈与に延長され、子育て世帯等は最大1,500万円に。住宅の種類・性能・床面積・所得・贈与額から、使えるか・いくら非課税か・残りの贈与税（暦年課税と相続時精算課税）・申告の期限を出します。',
     category: 'お金・社会保険',
     stage: 'public',
-    updatedAt: '2026-10-01',
+    updatedAt: '2026-12-22',
   },
   {
     // 仕様: docs/features/mochu-kibiki-hayami.md
@@ -1263,6 +1278,37 @@ export const tools: ToolDef[] = [
     // `public` にする PR で home/index.html・home/404.html のカードと ToolPreview.tsx・ToolArt.tsx の絵を足す
     stage: 'public',
     updatedAt: '2026-10-08',
+  },
+  {
+    // 仕様: docs/features/kakutei-shinkoku-shotokuzei-keisan.md
+    slug: 'shotokuzei-keisan',
+    // 申告書の欄を上から足し引きする計算機なので Calculator
+    icon: 'Calculator',
+    name: '確定申告の所得税 計算機（令和8年分）',
+    description:
+      '給与・年金・副業（雑所得）・事業の所得と、医療費控除・ふるさと納税・住宅ローン控除から、令和8年分の確定申告で還付される額・納める額を1円単位で計算。申告書第一表の欄番号つき。登録・送信なし。',
+    category: 'お金・社会保険',
+    // テスト環境で仕様書の受け入れ条件 1〜6 を作成コーナーと突き合わせてから、2027-02-10 までに public にする。
+    // public にする PR で home/index.html・home/404.html のカード、ToolPreview.tsx・ToolArt.tsx の絵、
+    // kakutei-shinkoku-hantei の「次に使う計算機」を足す
+    stage: 'wip',
+    updatedAt: '2026-12-22',
+    related: ['kakutei-shinkoku-hantei', 'iryohi-kojo', 'furusato-nozei', 'juminzei-keisan'],
+  },
+  {
+    // 仕様: docs/features/hiwari-keisan.md
+    slug: 'hiwari-keisan',
+    // 月の一部を切り出す日割りなので CalendarMinus。ほかで使っていない
+    icon: 'CalendarMinus',
+    name: '日割り計算（家賃・給与・月額料金）',
+    description:
+      '月額と期間を入れると、その月の日数・30日・365日・所定労働日（祝日込み）で割った金額を並べて出します。入居・退去の家賃、入社・退職月の給与と欠勤控除、サブスクなどの月額料金に。',
+    category: 'お金・社会保険',
+    // テスト環境で仕様書の「確かめること」を見てから、2027-02-26 までに public にする。
+    // public にする PR で home/index.html・home/404.html のカードと ToolPreview.tsx・ToolArt.tsx の絵を足す
+    stage: 'wip',
+    updatedAt: '2026-12-22',
+    related: ['nissu-keisan', 'tedori-keisan', 'zangyodai-keisan', 'taishokugo-kenko-hoken', 'taishokukin-tedori'],
   },
   {
     slug: 'nissu-keisan',
