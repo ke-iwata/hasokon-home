@@ -16,6 +16,11 @@ name: GSC audit
 # （「直したのに本番が古い」）。外部APIもSecretも使わず、git の履歴だけで数える。
 # 仕様: docs/features/honban-release-gap-2026-11-16.md の「B」
 #
+# CloudFront のアクセスログ（2026-09-29 から溜まっている）も同じ枠で数える。
+# hasokon-infra#48 のログを読むだけのロールを OIDC で引き受け、直近 DAYS+1 日ぶんだけ落として
+# scripts/cf-logs-crawlers.mjs で集計する。Secret AWS_LOGS_READER_ROLE_ARN が無いうちは飛ばす。
+# 仕様: docs/features/crawler-log-weekly-report.md
+#
 # 見るのは coverageState 別の内訳で、判定は「登録（Submitted and indexed）が
 # 4週連続で増えているか」。結果は Actions のログと artifact に残すだけで、
 # **リポジトリにはcommitしない**（生成物を履歴に混ぜないため）。
@@ -24,9 +29,19 @@ on:
     # 毎週月曜 09:00 JST（= 00:00 UTC）。週明けに前週ぶんを見る
     - cron: '0 0 * * 1'
   workflow_dispatch:
+    inputs:
+      cf_log_days:
+        # 空なら 7。`all` なら配信開始日（2026-09-29）から今日まで。
+        # 初回は all で回し、180 日で消える前の分を記録する（仕様書の B）
+        description: 'CloudFront ログを数える日数（空=7、数字、または all で 2026-09-29 から全部）'
+        required: false
+        default: ''
+        type: string
 
 permissions:
   contents: read
+  # CloudFront ログを読むだけのロールを OIDC で引き受けるため（crawler-log-weekly-report.md の A）
+  id-token: write
 
 jobs:
   audit:
@@ -106,6 +121,92 @@ jobs:
           node scripts/bing-search-stats.mjs --site https://hasokon.com/ --out "audit-out/bing-$(date -u +%Y-%m-%d).json" || code=$?
           if [ "$code" -ne 0 ]; then
             echo "::warning::Bing の計測に失敗しました（終了コード $code）。API キーの期限を確認してください。docs/features/bing-search-performance-audit.md を参照"
+          fi
+
+      - name: CloudFront ログの読み取りロールを確かめる
+        # 仕様: docs/features/crawler-log-weekly-report.md の A。
+        # GSC が飛ばされた週でも動く。ロールは hasokon-infra#48（ログバケットを読むだけ）で、
+        # デプロイ用のロールは使わない
+        id: cflogs
+        if: ${{ !cancelled() }}
+        env:
+          AWS_LOGS_READER_ROLE_ARN: ${{ secrets.AWS_LOGS_READER_ROLE_ARN }}
+        run: |
+          # infra#48 の apply と Secret の登録までは空。警告だけ出して飛ばす
+          if [ -z "$AWS_LOGS_READER_ROLE_ARN" ]; then
+            echo "::warning::Secret AWS_LOGS_READER_ROLE_ARN が未設定なので CloudFront ログの集計を飛ばしました。docs/features/crawler-log-weekly-report.md を参照"
+            echo "enabled=false" >> "$GITHUB_OUTPUT"
+            exit 0
+          fi
+          echo "enabled=true" >> "$GITHUB_OUTPUT"
+
+      - name: CloudFront ログ用の AWS 認証（OIDC・読み取りだけ）
+        id: cflogs-aws
+        if: ${{ !cancelled() && steps.cflogs.outputs.enabled == 'true' }}
+        # 引き受けに失敗しても他の計測・artifact は落とさない
+        continue-on-error: true
+        uses: aws-actions/configure-aws-credentials@v6
+        with:
+          role-to-assume: ${{ secrets.AWS_LOGS_READER_ROLE_ARN }}
+          aws-region: us-east-1
+
+      - name: CloudFront ログを数える
+        if: ${{ !cancelled() && steps.cflogs.outputs.enabled == 'true' }}
+        env:
+          CF_LOG_DAYS: ${{ inputs.cf_log_days }}
+          AWS_AUTH_OUTCOME: ${{ steps.cflogs-aws.outcome }}
+        run: |
+          if [ "$AWS_AUTH_OUTCOME" != "success" ]; then
+            echo "::warning::CloudFront ログ用のロール（AWS_LOGS_READER_ROLE_ARN）を引き受けられませんでした。hasokon-infra#48 の信頼ポリシーを確認してください。docs/features/crawler-log-weekly-report.md を参照"
+            exit 0
+          fi
+
+          # 数える日数。schedule では入力が無いので 7。
+          # all は配信開始日（2026-09-29）から今日まで（仕様書の B）
+          if [ -z "$CF_LOG_DAYS" ]; then
+            DAYS=7
+          elif [ "$CF_LOG_DAYS" = "all" ]; then
+            DAYS=$(( ( $(date -u +%s) - $(date -u -d 2026-09-29 +%s) ) / 86400 + 1 ))
+          elif [[ "$CF_LOG_DAYS" =~ ^[1-9][0-9]{0,2}$ ]]; then
+            DAYS=$CF_LOG_DAYS
+          else
+            echo "::warning::cf_log_days は空・1〜999 の数字・all のどれかで指定してください（指定: $CF_LOG_DAYS）。CloudFront ログの集計を飛ばしました"
+            exit 0
+          fi
+
+          # 配信遅れで前日分が翌日のフォルダに入るので DAYS+1 日ぶん落とす。
+          # 全部を sync すると 180 日ぶんを毎週落とすことになるので、日付のプレフィックスごとに取る。
+          # **アカウント ID は直書きしない**（public リポジトリ）。引き受けたロールから取る。
+          # パスは hasokon-infra の modules/cloudfront-access-logs/main.tf の suffix_path と
+          # logs.tf の log_prefix、ロールの許可範囲（AWSLogs/*）と揃えている。
+          # **infra 側を変えるときは、このステップも同じ PR の組で直す**
+          ACCOUNT=$(aws sts get-caller-identity --query Account --output text)
+          mkdir -p cflogs
+          for face in hasokon-com tool-hasokon-com game-hasokon-com; do
+            for i in $(seq 0 "$DAYS"); do
+              d=$(date -u -d "-$i day" +%Y/%m/%d)
+              aws s3 cp --recursive --quiet \
+                "s3://hasokon-cloudfront-logs/AWSLogs/$ACCOUNT/CloudFront/$face/$d/" "cflogs/$face/$d/" || true
+            done
+          done
+          n=$(find cflogs -type f | wc -l)
+          if [ "$n" -eq 0 ]; then
+            echo "::warning::CloudFront のログを1件も落とせませんでした。ロール（AWS_LOGS_READER_ROLE_ARN）の権限と、S3 のプレフィックスが hasokon-infra の logs.tf と揃っているかを確認してください。docs/features/crawler-log-weekly-report.md を参照"
+            exit 0
+          fi
+
+          # --out は集計の JSON。Markdown の表は stdout に出るので .md に受け、Step Summary に貼る。
+          # **失敗しても他の計測を落とさない**（警告どまり）。落としたログ（cflogs/）は
+          # artifact に入れない（public リポジトリの artifact になるため。仕様書の A-6）
+          day=$(date -u +%Y-%m-%d)
+          mkdir -p audit-out
+          code=0
+          node scripts/cf-logs-crawlers.mjs --dir cflogs --days "$DAYS" \
+            --out "audit-out/cf-logs-$day.json" > "audit-out/cf-logs-$day.md" || code=$?
+          if [ "$code" -ne 0 ]; then
+            echo "::warning::CloudFront ログの集計に失敗しました（終了コード $code）。docs/features/crawler-log-weekly-report.md を参照"
+          else
+            cat "audit-out/cf-logs-$day.md" >> "$GITHUB_STEP_SUMMARY"
           fi
 
       - name: 本番のタグで施行日の検査を回す準備（tools の依存）
