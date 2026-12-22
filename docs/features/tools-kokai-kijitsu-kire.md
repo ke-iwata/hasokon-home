@@ -101,7 +101,7 @@
 
 - 書式は `**公開の期日**：YYYY-MM-DD`（期日なしは `**公開の期日**：なし`）。既存の自由文の行はそのまま残す（理由が書いてあるため）
 - 自由文が日付を 1 つに決めていないもの（例：`jisa` の「12/20 の前」）は、**その前日を書く**（`jisa` は 2026-12-19）
-- **1 本の仕様書が複数の slug を持つとき**（例：`kiso-taisha` と `bmi` が `kiso-taisha-calorie.md`／`bmi-tekisei-taiju.md` のどちらかを参照する場合）は、**その仕様書の期日を、参照している全部の slug に使う**。slug ごとに期日を変えたいときは仕様書を分ける
+- **1 本の仕様書が複数の slug を持つとき**（registry のコメントで、別々の slug が同じ仕様書を指している場合）は、**その仕様書の期日を、参照している全部の slug に使う**。slug ごとに期日を変えたいときは仕様書を分ける。`kiso-taisha` と `bmi` のように仕様書が別でも「同じリリースで出す」と書いてあるものは、**早いほうの期日を両方の仕様書に書く**（`kiso-taisha`・`bmi` とも 2027-01-08）
 - 既存の `wip` / `preview` の仕様書（tools 52 本ぶん）には、**B の実装 PR でこの行を足す**（上の表の値をそのまま。期日なしは「なし」）
 - `scripts/lib/stage-deadline.mjs`：`tools/lib/registry.ts` を正規表現で読み（`scripts/build-test-home.mjs` と同じ読み方）、`stage !== 'public'` の slug ごとに、registry のコメント `仕様: docs/features/<name>.md` から仕様書を開いて `**公開の期日**` を読む。純関数 `classify(entries, today)` が `overdue`（期日 < 今日）・`soon`（今日 ≤ 期日 ≤ 今日+14日）・`ok`・`missing`（仕様書が無い・行が無い）に分ける
 - `.github/workflows/gsc-audit.yml`（週次）の出力に「公開の期日」の節を足し、`overdue` があれば **warning**（`::warning::`）にする。**ジョブは落とさない**（期日を過ぎるのは運営の判断でありうる。止めると他の計測まで止まる）
