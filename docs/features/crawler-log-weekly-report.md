@@ -1,7 +1,7 @@
 # 週次の監査ジョブで CloudFront ログを数え、Googlebot・bingbot の巡回を毎週残す
 
-**状態**：提案（2026-12-22 起票。提案セッション `session_012RoU2FhYvQ3WVPqqqRWEaV`）。
-実装は運営者の承認後。**hasokon-infra 側のロール（[hasokon-infra#48](https://github.com/ke-iwata/hasokon-infra/pull/48)）の
+**状態**：実装済み（2026-12-22。A・C を実装、実装セッション `session_012RoU2FVCXp4dz6dshPBbSx`。B の初回 `cf_log_days=all` は Secret の登録後）。
+2026-12-22 起票（提案セッション `session_012RoU2FhYvQ3WVPqqqRWEaV`）。**hasokon-infra 側のロール（[hasokon-infra#48](https://github.com/ke-iwata/hasokon-infra/pull/48)）の
 apply と、Secret `AWS_LOGS_READER_ROLE_ARN` の登録のあとで効く**。Secret が無いうちは警告を出して飛ばすので、
 先にマージしてもジョブは落ちない
 **対象**：`.github/workflows/gsc-audit.yml`（ステップ 1 つと `permissions` 1 行）・
@@ -190,3 +190,4 @@ apply と Secret の登録を待つと初回は年明けになる見込みで、
 - 2026-12-21：hasokon-infra#48 を起票。この時点で hasokon-home の open PR が 10 本あり、こちらの起票を見送った
 - 2026-12-22：hasokon-home の open PR が 5 本に減ったので、この仕様書を起票
 - 2026-12-22：企画レビュー（#654 のコメント）を反映。`--out` は JSON で Markdown は stdout（A-4）、落とす日数を `DAYS + 1` に連動させ初回は `cf_log_days=all` で 09-29 から（A-3・B）、S3 プレフィックスの根拠と 0 件の警告・アカウント ID を直書きしない（A-3）、Summary と artifact が公開される前提の一文（A-6）、テストを 7 項目に
+- 2026-12-22：A・C を実装（`gsc-audit.yml` に確認→認証→集計の3ステップと `cf_log_days` の入力、テスト13項目）。Secret が無い・ロールを引き受けられない・`cf_log_days` が不正のときは、どれも警告を出して飛ばす

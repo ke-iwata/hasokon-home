@@ -158,3 +158,107 @@ describe('本番のタグで施行日の検査（相乗り）', () => {
     assert.doesNotMatch(step, /secrets\./);
   });
 });
+
+describe('CloudFront ログの集計（相乗り）', () => {
+  // 仕様: docs/features/crawler-log-weekly-report.md の A〜C
+  const checkStart = yaml.indexOf('- name: CloudFront ログの読み取りロールを確かめる');
+  const authStart = yaml.indexOf('- name: CloudFront ログ用の AWS 認証');
+  const countStart = yaml.indexOf('- name: CloudFront ログを数える');
+  const end = yaml.indexOf('- name: 本番のタグで施行日の検査を回す準備');
+  const check = yaml.slice(checkStart, authStart);
+  const auth = yaml.slice(authStart, countStart);
+  const count = yaml.slice(countStart, end);
+
+  it('Bing の後ろ・結果の artifact の前に、確認→認証→集計の順で並ぶ', () => {
+    assert.ok(checkStart > yaml.indexOf('- name: Bing の検索パフォーマンスを取る'));
+    assert.ok(checkStart > 0 && authStart > checkStart && countStart > authStart && end > countStart);
+    assert.ok(countStart < yaml.indexOf('- name: 結果を artifact'));
+  });
+
+  it('permissions に id-token: write がある（OIDC でロールを引き受ける）', () => {
+    assert.match(yaml, /^permissions:\n\s+contents: read\n(\s+#.*\n)*\s+id-token: write$/m);
+  });
+
+  it('AWS_LOGS_READER_ROLE_ARN が空なら警告を出して exit 0 で飛ばす', () => {
+    assert.match(check, /AWS_LOGS_READER_ROLE_ARN: \$\{\{ secrets\.AWS_LOGS_READER_ROLE_ARN \}\}/);
+    assert.match(check, /if \[ -z "\$AWS_LOGS_READER_ROLE_ARN" \]; then\n\s+echo "::warning::[^\n]*\n\s+echo "enabled=false"[^\n]*\n\s+exit 0/);
+    // GSC が飛ばされた週でも動く
+    assert.match(check, /if: \$\{\{ !cancelled\(\) \}\}/);
+    assert.doesNotMatch(check, /steps\.audit\.outputs\.skipped/);
+  });
+
+  it('認証と集計は Secret があるときだけ動き、認証の失敗でジョブを落とさない', () => {
+    assert.match(auth, /aws-actions\/configure-aws-credentials@v\d/);
+    assert.match(auth, /role-to-assume: \$\{\{ secrets\.AWS_LOGS_READER_ROLE_ARN \}\}/);
+    assert.match(auth, /aws-region: us-east-1/);
+    assert.match(auth, /continue-on-error: true/);
+    // デプロイ用のロールは流用しない（仕様書の「やらないこと」）
+    assert.doesNotMatch(yaml, /AWS_DEPLOY_ROLE_ARN/);
+    for (const step of [auth, count]) {
+      assert.match(step, /steps\.cflogs\.outputs\.enabled == 'true'/);
+    }
+  });
+
+  it('デプロイと同じ configure-aws-credentials のバージョンを使う', () => {
+    const deploy = readFileSync(
+      fileURLToPath(new URL('../../.github/workflows/deploy.yml', import.meta.url)),
+      'utf8',
+    );
+    const version = (s) => s.match(/aws-actions\/configure-aws-credentials@(v\d+)/)?.[1];
+    assert.equal(version(auth), version(deploy));
+  });
+
+  it('aws s3 cp のパスが AWSLogs/ 配下に限られている（ロールの権限範囲と揃える）', () => {
+    const paths = [...yaml.matchAll(/"s3:\/\/[^"]*"/g)].map((m) => m[0]);
+    assert.ok(paths.length > 0);
+    for (const p of paths) {
+      assert.match(p, /^"s3:\/\/hasokon-cloudfront-logs\/AWSLogs\/\$ACCOUNT\/CloudFront\/\$face\/\$d\/"$/);
+    }
+    // 面の名前は hasokon-infra の logs.tf の log_prefix
+    assert.match(count, /for face in hasokon-com tool-hasokon-com game-hasokon-com; do/);
+    // 全期間を毎週 sync しない
+    assert.doesNotMatch(yaml, /aws s3 sync/);
+  });
+
+  it('アカウント ID（12 桁の数字）を直書きしない', () => {
+    assert.doesNotMatch(yaml, /(?<!\d)\d{12}(?!\d)/);
+    assert.match(count, /ACCOUNT=\$\(aws sts get-caller-identity --query Account --output text\)/);
+  });
+
+  it('DAYS+1 日ぶん（0..DAYS）を落とし、schedule では 7 日', () => {
+    assert.match(count, /seq 0 "\$DAYS"/);
+    assert.match(count, /if \[ -z "\$CF_LOG_DAYS" \]; then\n\s+DAYS=7/);
+  });
+
+  it('workflow_dispatch に cf_log_days の入力があり、all は 2026-09-29 から数える', () => {
+    const dispatch = yaml.slice(yaml.indexOf('workflow_dispatch:'), yaml.indexOf('\npermissions:'));
+    assert.match(dispatch, /inputs:\n\s+cf_log_days:/);
+    assert.match(count, /CF_LOG_DAYS: \$\{\{ inputs\.cf_log_days \}\}/);
+    assert.match(count, /"\$CF_LOG_DAYS" = "all"/);
+    assert.match(count, /date -u -d 2026-09-29 \+%s/);
+  });
+
+  it('落としたファイルが 0 件なら ::warning:: を出す', () => {
+    assert.match(count, /if \[ "\$n" -eq 0 \]; then\n\s+echo "::warning::CloudFront のログを1件も落とせませんでした/);
+  });
+
+  it('--out は .json、stdout は .md に受けて Step Summary に貼る', () => {
+    assert.match(
+      count,
+      /node scripts\/cf-logs-crawlers\.mjs --dir cflogs --days "\$DAYS" \\\n\s+--out "audit-out\/cf-logs-\$day\.json" > "audit-out\/cf-logs-\$day\.md" \|\| code=\$\?/,
+    );
+    assert.match(count, /cat "audit-out\/cf-logs-\$day\.md" >> "\$GITHUB_STEP_SUMMARY"/);
+  });
+
+  it('失敗しても他の計測を落とさない（警告どまり）', () => {
+    assert.match(count, /::warning::CloudFront ログの集計に失敗しました/);
+    assert.doesNotMatch(count, /exit "\$code"/);
+    assert.doesNotMatch(count, /exit [1-9]/);
+  });
+
+  it('落としたログそのものは artifact に入れない', () => {
+    const artifact = yaml.slice(yaml.indexOf('- name: 結果を artifact'));
+    assert.match(artifact, /path: audit-out\/$/m);
+    assert.doesNotMatch(artifact, /cflogs/);
+  });
+});
