@@ -4,12 +4,18 @@
  * 仕様: docs/features/jutaku-shutoku-shikin-hikazei.md
  *
  * 直系尊属（父母・祖父母）から住宅の新築・取得・増改築の資金を贈与されたとき、省エネ等住宅なら 1,000 万円、
- * それ以外は 500 万円まで贈与税が非課税になる（租税特別措置法 70 条の 2）。適用は 2026-12-31 までの贈与で、
- * 延長は 2026 年 12 月の税制改正大綱で決まる。大綱が出たら `MEASURE.extension` の 1 語を切り替える。
+ * それ以外は 500 万円まで贈与税が非課税になる（租税特別措置法 70 条の 2）。
+ *
+ * 令和9年度税制改正大綱（2026-12-18）で 2029-12-31 までの贈与に 3 年延長され、特定受贈者（子育て世帯・若い夫婦世帯）が
+ * 50㎡以上の住宅を新築等した場合の限度額が引き上げられた（仕様: docs/features/jutaku-shutoku-shikin-r9-taiko.md）。
+ * 改正法が成立するまでは `MEASURE.extension = 'outline'` で、2027 年以後の結果に「大綱どおりに成立した場合」と添える。
+ * 2026 年中の贈与は旧ルール（r6）のまま計算する。
  *
  * 税率表・基礎控除・相続時精算課税の定数は `lib/zoyozei-keisan.ts` が持ち主で、ここでは二重に持たない。
  *
- * 出典（2026-10-01 取得）:
+ * 出典（2026-10-01 取得。大綱は 2026-12-19 取得）:
+ * - 自由民主党・日本維新の会「令和9年度税制改正大綱」（2026-12-18）pp.11・53–55
+ *   https://storage.jimin.jp/pdf/news/policy/214884_1.pdf
  * - 国税庁 タックスアンサー No.4508「直系尊属から住宅取得等資金の贈与を受けた場合の非課税」
  *   https://www.nta.go.jp/taxes/shiraberu/taxanswer/sozoku/4508.htm
  * - 国税庁 タックスアンサー No.4503「住宅取得等資金の贈与を受けた場合の相続時精算課税選択の特例」
@@ -33,29 +39,57 @@ import {
 // 【データ更新箇所】税制改正で変わる値はここだけ
 // ─────────────────────────────────────────────
 
-/** 制度データの最終確認日（国税庁 No.4508・No.4503 を突き合わせた日） */
-export const DATA_CHECKED_AT = '2026-10-01';
-
-/** 延長の状態。12 月の税制改正大綱が出たら 1 語を切り替える */
-export type Extension = 'undecided' | 'extended' | 'ended';
+/** 制度データの最終確認日（国税庁 No.4508・No.4503 と令和9年度税制改正大綱を突き合わせた日） */
+export const DATA_CHECKED_AT = '2026-12-19';
 
 /**
- * 適用期間と延長の状態（措法 70 条の 2・70 条の 3。令和6年度改正で 2024-01-01〜2026-12-31 の贈与に延長されたもの）。
- *
- * **この 1 つのフラグが 70 条の 2（非課税）と 70 条の 3（相続時精算課税の年齢特例）の両方を切り替える**（いまは期限が同じ）。
- * 大綱で一方だけ延長されたら、そのときに 2 つに分ける。`extended` にしたら `to` と限度額も大綱に合わせて直すこと
+ * 延長の状態。
+ * - `undecided`：2026-12-31 の期限のあとが決まっていない（2026-12-18 の大綱より前）
+ * - `outline`：令和9年度税制改正大綱（2026-12-18）で決まった・改正法の成立待ち（いま）
+ * - `enacted`：改正法が成立した（段階 2 で切り替える）
+ * - `ended`：2026-12-31 で終わった
  */
-export const MEASURE: { from: string; to: string; extension: Extension } = {
-  from: '2024-01-01',
-  to: '2026-12-31',
-  extension: 'undecided',
-};
+export type Extension = 'undecided' | 'outline' | 'enacted' | 'ended';
 
-/** 非課税限度額（No.4508。2024〜2026 年の贈与） */
+/**
+ * **この 1 つのフラグが 70 条の 2（非課税）と 70 条の 3（相続時精算課税の年齢特例）の両方を切り替える**
+ * （大綱の（注1）で 70 条の 3 も同様に延長）。改正法が成立したら `enacted` にする
+ */
+export const MEASURE: { extension: Extension } = { extension: 'outline' };
+
+/** 限度額のルール。r6＝令和6年度改正（2024〜2026 年の贈与）、r9＝令和9年度改正（2027 年以後の贈与） */
+export type Rule = 'r6' | 'r9';
+
+/**
+ * 適用期間（贈与日）。**2026 年中の贈与は r6 のまま計算する**（申告は 2027-02-01〜03-15 で、ここを上書きすると申告期の利用者を壊す）。
+ * r9 は大綱（2026-12-18）の 3 年延長。`MEASURE.extension` が `outline` / `enacted` のときだけ使う
+ */
+export const PERIODS: readonly { from: string; to: string; rule: Rule }[] = [
+  { from: '2024-01-01', to: '2026-12-31', rule: 'r6' },
+  { from: '2027-01-01', to: '2029-12-31', rule: 'r9' },
+];
+
+/**
+ * 2028-01-01 以後の贈与は、大綱の ③ 一般新築の除外・④ 既存住宅の省エネ基準・⑤ 災害危険区域等が効く。
+ * 段階 1 では質問が無いので、この年以後は結論を出さない（段階 2 で対応）
+ */
+export const R9_UNSUPPORTED_FROM_YEAR = 2028;
+
+/** 非課税限度額（No.4508。2024〜2026 年の贈与。2027 年以後も特定受贈者以外はこの額） */
 export const LIMITS = { energySaving: 10_000_000, other: 5_000_000 } as const;
 
-/** 床面積の要件（㎡。40 以上 240 以下。40 以上 50 未満は所得の閾値が下がる） */
-export const FLOOR_AREA = { min: 40, smallBelow: 50, max: 240 } as const;
+/**
+ * 令和9年度大綱 ②：特定受贈者が床面積 50㎡以上の住宅を新築等した場合の限度額（2027-01-01 以後の贈与）。
+ * 新築・未使用住宅の取得＝良質 1,500 万／一般 700 万、既存住宅の取得・増改築等＝良質 1,200 万／一般 700 万
+ */
+export const LIMITS_R9_SPECIFIED = {
+  new: { energySaving: 15_000_000, other: 7_000_000 },
+  existing: { energySaving: 12_000_000, other: 7_000_000 },
+  renovation: { energySaving: 12_000_000, other: 7_000_000 },
+} as const;
+
+/** 床面積の要件（㎡。40 以上 240 以下。40 以上 50 未満は所得の閾値が下がる。特定受贈者の上乗せは 50 以上） */
+export const FLOOR_AREA = { min: 40, smallBelow: 50, max: 240, specifiedMin: 50 } as const;
 
 /** 受贈者の合計所得金額の上限（円。以下なら可） */
 export const INCOME_LIMITS = { normal: 20_000_000, small: 10_000_000 } as const;
@@ -63,53 +97,93 @@ export const INCOME_LIMITS = { normal: 20_000_000, small: 10_000_000 } as const;
 /** 受贈者の年齢（贈与の年の 1 月 1 日に 18 歳以上） */
 export const MIN_AGE = 18;
 
+/** 大綱の日付（画面の注記に出す） */
+export const OUTLINE_DATE = '2026-12-18';
+
 // ─────────────────────────────────────────────
 // 適用期間
 // ─────────────────────────────────────────────
 
 /**
  * 贈与の年が適用期間に入るか。
- * - `in`：2024〜2026 年の贈与
+ * - `in`：2024〜2026 年の贈与（r6）
+ * - `outline`：2027 年の贈与。大綱どおりに改正法が成立した場合として計算する（r9）
+ * - `enacted`：2027 年の贈与。改正法が成立済み（r9）
+ * - `unsupported`：2028〜2029 年の贈与。大綱の見直し（③④⑤）に未対応なので結論を出さない
  * - `before`：2023 年以前（限度額が違う。この計算機の対象外）
- * - `after-*`：2027 年以後。延長の状態で文言が変わる
+ * - `after-undecided`：期限の後で、延長が決まっていない
+ * - `after-ended`：2026 年で終了した
  */
-export type PeriodStatus = 'in' | 'before' | 'after-undecided' | 'after-extended' | 'after-ended';
+export type PeriodStatus = 'in' | 'outline' | 'enacted' | 'unsupported' | 'before' | 'after-undecided' | 'after-ended';
 
 const yearOf = (iso: string) => Number(iso.slice(0, 4));
 
-export function periodStatus(giftYear: number, extension: Extension = MEASURE.extension): PeriodStatus {
-  if (giftYear < yearOf(MEASURE.from)) return 'before';
-  if (giftYear <= yearOf(MEASURE.to)) return 'in';
-  return `after-${extension}`;
+/** 延長が決まっている（大綱・成立）か */
+const extended = (e: Extension) => e === 'outline' || e === 'enacted';
+
+/** 贈与の年に効くルール。期間外・延長が決まっていない年は null */
+export function ruleFor(giftYear: number, extension: Extension = MEASURE.extension): Rule | null {
+  const p = PERIODS.find((x) => giftYear >= yearOf(x.from) && giftYear <= yearOf(x.to));
+  if (!p) return null;
+  if (p.rule === 'r9' && !extended(extension)) return null;
+  return p.rule;
 }
 
-/** 期間外のときの文言。期間内は null */
-export function periodMessage(status: PeriodStatus): string | null {
+export function periodStatus(giftYear: number, extension: Extension = MEASURE.extension): PeriodStatus {
+  if (giftYear < yearOf(PERIODS[0].from)) return 'before';
+  const rule = ruleFor(giftYear, extension);
+  if (rule === 'r6') return 'in';
+  if (rule === 'r9') {
+    if (giftYear >= R9_UNSUPPORTED_FROM_YEAR) return 'unsupported';
+    return extension === 'enacted' ? 'enacted' : 'outline';
+  }
+  return extension === 'ended' ? 'after-ended' : 'after-undecided';
+}
+
+/** 適用期間の最終日（延長の状態で変わる） */
+export function lastGiftDay(extension: Extension = MEASURE.extension): string {
+  const last = extended(extension) ? PERIODS[PERIODS.length - 1] : PERIODS[0];
+  return last.to;
+}
+
+const jaDate = (iso: string) => {
+  const [y, m, d] = iso.split('-').map(Number);
+  return `${y}年${m}月${d}日`;
+};
+
+/** 結果に添える文言。2024〜2026 年・成立後の 2027 年は null */
+export function periodMessage(status: PeriodStatus, extension: Extension = MEASURE.extension): string | null {
+  const last = jaDate(lastGiftDay(extension));
   switch (status) {
     case 'in':
+    case 'enacted':
       return null;
+    case 'outline':
+      return `令和9年度税制改正大綱（${jaDate(OUTLINE_DATE)}）どおりに改正法が成立した場合の計算です。改正法の成立は例年3月末ですが、国会の情勢で遅れることもあります。`;
+    case 'unsupported':
+      return '2028年以後の贈与は、令和9年度税制改正大綱で対象住宅の見直し（子育て世帯等の一般住宅の新築の時期・災害危険区域など）があり、この計算機は未対応です。改正法と政省令が出たら更新します。';
     case 'before':
-      return '2023年以前の贈与は限度額が違うため、この計算機の対象外です（2024年1月1日〜2026年12月31日の贈与が対象）。';
+      return '2023年以前の贈与は限度額が違うため、この計算機の対象外です（2024年1月1日以後の贈与が対象）。';
     case 'after-undecided':
-      return '非課税の特例は2026年12月31日までの贈与が対象です。延長は2026年12月の税制改正大綱で決まる見込みです。決まったら更新します。';
-    case 'after-extended':
-      return '2027年以後の贈与も、延長された特例の対象です（税制改正大綱による延長。限度額・要件は国税庁の案内で確認してください）。';
+      return `非課税の特例は${last}までの贈与が対象です。その後の延長は決まっていません。決まったら更新します。`;
     case 'after-ended':
-      return '非課税の特例は2026年12月31日までの贈与で終了しました。2027年以後の贈与は対象外です。';
+      return `非課税の特例は${last}までの贈与で終了しました。その後の贈与は対象外です。`;
   }
 }
 
-/** 期間外でも計算を続けてよいか（延長が決まったときだけ 2027 年以後も対象として扱う） */
-const periodApplies = (s: PeriodStatus) => s === 'in' || s === 'after-extended';
+/** 計算を続けてよいか（2028 年以後の `unsupported` は結論を出さない） */
+const periodApplies = (s: PeriodStatus) => s === 'in' || s === 'outline' || s === 'enacted';
 
 // ─────────────────────────────────────────────
 // 要件判定
 // ─────────────────────────────────────────────
 
-/** 住宅の種類（新築・取得・増改築は「新築等」、中古住宅の取得は「既存」） */
-export type HouseKind = 'new' | 'existing';
+/** 住宅の種類（新築・未使用住宅の取得／既存住宅（中古）の取得／増改築等） */
+export type HouseKind = 'new' | 'existing' | 'renovation';
 /** 省エネ等住宅の基準を満たすか */
 export type EnergyAnswer = 'yes' | 'no' | 'unknown';
+/** 特定受贈者（子育て世帯・若い夫婦世帯）に当たるか */
+export type SpecifiedAnswer = 'yes' | 'no' | 'unknown';
 
 export interface EligibilityInput {
   giftYear: number;
@@ -117,6 +191,11 @@ export interface EligibilityInput {
   amount: number;
   houseKind: HouseKind;
   energy: EnergyAnswer;
+  /**
+   * 特定受贈者か（40 歳未満で配偶者あり／40 歳以上で配偶者が 40 歳未満／18 歳未満の子と同居）。
+   * 2027 年以後の贈与だけ効く。省略は「いいえ」
+   */
+  specified?: SpecifiedAnswer;
   /** 床面積（㎡） */
   floorArea: number;
   /** 受贈者が贈与の年の 1 月 1 日に 18 歳以上か */
@@ -157,14 +236,24 @@ export type Failure =
 export interface Eligibility {
   ok: boolean;
   period: PeriodStatus;
+  /** 効くルール（期間外は null） */
+  rule: Rule | null;
+  /** 2028 年以後など、この計算機では結論を出さないとき true（ok は false・limit は 0） */
+  undetermined: boolean;
   /** 満たさない要件（名指し）。ok のときは空 */
   failures: Failure[];
   /** 非課税限度額（円）。ok でないときは 0 */
   limit: number;
   /** 所得の閾値（円）。床面積で 2,000 万円／1,000 万円が切り替わる */
   incomeLimit: number;
-  /** 「わからない」で 500 万円にしたとき、性能証明書があれば増える額（円） */
+  /** 省エネ等住宅が「わからない」で一般にしたとき、性能証明書があれば増える額（円） */
   certificateBonus: number;
+  /** 特定受贈者が「わからない」で上乗せなしにしたとき、当たれば増える額（円） */
+  specifiedBonus: number;
+  /** 特定受贈者に当たるが、床面積が 50㎡未満で上乗せが無いとき true */
+  specifiedAreaTooSmall: boolean;
+  /** 上乗せ（特定受贈者の限度額）が効いているか */
+  specifiedApplied: boolean;
 }
 
 /** 床面積から所得の閾値（40 以上 50 未満は 1,000 万円） */
@@ -172,9 +261,25 @@ export function incomeLimitFor(floorArea: number): number {
   return floorArea >= FLOOR_AREA.min && floorArea < FLOOR_AREA.smallBelow ? INCOME_LIMITS.small : INCOME_LIMITS.normal;
 }
 
-/** 省エネ等住宅の答え → 限度額（「わからない」は 500 万円） */
-export function limitFor(energy: EnergyAnswer): number {
-  return energy === 'yes' ? LIMITS.energySaving : LIMITS.other;
+export interface LimitQuery {
+  rule: Rule;
+  /** 特定受贈者か */
+  specified: boolean;
+  floorArea: number;
+  houseKind: HouseKind;
+  /** 省エネ等住宅（良質）か。「わからない」は false で渡す */
+  quality: boolean;
+}
+
+/** 上乗せ（特定受贈者の限度額）が効くか：r9・特定受贈者・床面積 50㎡以上 */
+export function specifiedApplies(q: Pick<LimitQuery, 'rule' | 'specified' | 'floorArea'>): boolean {
+  return q.rule === 'r9' && q.specified && q.floorArea >= FLOOR_AREA.specifiedMin;
+}
+
+/** 限度額の表（仕様書「2. 限度額を表で持つ」） */
+export function limitFor(q: LimitQuery): number {
+  const row = specifiedApplies(q) ? LIMITS_R9_SPECIFIED[q.houseKind] : LIMITS;
+  return q.quality ? row.energySaving : row.other;
 }
 
 /**
@@ -184,9 +289,11 @@ export function limitFor(energy: EnergyAnswer): number {
  */
 export function eligibility(input: EligibilityInput, extension: Extension = MEASURE.extension): Eligibility {
   const period = periodStatus(input.giftYear, extension);
+  const rule = ruleFor(input.giftYear, extension);
   const incomeLimit = incomeLimitFor(input.floorArea);
+  const undetermined = period === 'unsupported';
   const failures: Failure[] = [];
-  if (!periodApplies(period)) failures.push('period');
+  if (!periodApplies(period) && !undetermined) failures.push('period');
   if (!input.lineal) failures.push('lineal');
   if (!input.adultOnJan1) failures.push('age');
   if (input.floorArea < FLOOR_AREA.min) failures.push('area-small');
@@ -198,14 +305,33 @@ export function eligibility(input: EligibilityInput, extension: Extension = MEAS
   if (!input.notUsedBefore) failures.push('used-before');
   if (!input.notFromRelated) failures.push('related-party');
   if (!input.domicileInJapan) failures.push('domicile');
-  const ok = failures.length === 0;
+  const ok = failures.length === 0 && !undetermined;
+
+  const specified = input.specified ?? 'no';
+  const r9 = ok && rule === 'r9';
+  const q = (over: Partial<LimitQuery>) =>
+    limitFor({
+      rule: rule ?? 'r6',
+      specified: specified === 'yes',
+      floorArea: input.floorArea,
+      houseKind: input.houseKind,
+      quality: input.energy === 'yes',
+      ...over,
+    });
+  const limit = ok ? q({}) : 0;
   return {
     ok,
     period,
+    rule,
+    undetermined,
     failures,
-    limit: ok ? limitFor(input.energy) : 0,
+    limit,
     incomeLimit,
-    certificateBonus: ok && input.energy === 'unknown' ? LIMITS.energySaving - LIMITS.other : 0,
+    certificateBonus: ok && input.energy === 'unknown' ? q({ quality: true }) - limit : 0,
+    specifiedBonus: r9 && specified === 'unknown' ? q({ specified: true }) - limit : 0,
+    specifiedAreaTooSmall: r9 && specified === 'yes' && input.floorArea < FLOOR_AREA.specifiedMin,
+    specifiedApplied:
+      r9 && specifiedApplies({ rule: 'r9', specified: specified === 'yes', floorArea: input.floorArea }),
   };
 }
 
@@ -214,7 +340,9 @@ export function failureMessage(f: Failure, ctx: { giftYear: number; incomeLimit:
   const man = (n: number) => `${(n / 10_000).toLocaleString('ja-JP')}万円`;
   switch (f) {
     case 'period':
-      return '贈与の年が適用期間（2024年1月1日〜2026年12月31日）の外です';
+      return ctx.giftYear < yearOf(PERIODS[0].from)
+        ? '贈与の年が2023年以前です（この計算機は2024年1月1日以後の贈与が対象です）'
+        : `${ctx.giftYear}年の贈与は、非課税の特例の適用期間の外です`;
     case 'lineal':
       return '贈与者が父母・祖父母など直系尊属ではありません（配偶者の父母は直系尊属に当たりません）';
     case 'age':
@@ -359,7 +487,7 @@ export function deadlines(giftYear: number): Deadlines {
 
 /** 相続時精算課税の列の脚注（措法 70 条の 3・No.4503） */
 export const SETTLEMENT_AGE_NOTE =
-  '住宅取得等資金の贈与は、贈与者が60歳未満でも相続時精算課税を選べます（措法70条の3・国税庁 No.4503。2026年12月31日までの贈与）。通常の「60歳以上の父母・祖父母から」の例外です。';
+  '住宅取得等資金の贈与は、贈与者が60歳未満でも相続時精算課税を選べます（措法70条の3・国税庁 No.4503。2029年12月31日までの贈与（令和9年度大綱どおりに改正法が成立した場合））。通常の「60歳以上の父母・祖父母から」の例外です。';
 
 /** 相続時精算課税は撤回できない（No.4103） */
 export const SETTLEMENT_IRREVOCABLE_NOTE =

@@ -6,8 +6,8 @@ import { formatJaWithWeekday } from '@/lib/sozoku-toki-kigen';
 import {
   FILING_NOTE,
   FIRST_SETTLEMENT_NOTE,
+  FLOOR_AREA,
   LATE_MOVE_IN_NOTE,
-  LIMITS,
   NEW_BUILD_NOTE,
   SETTLEMENT_AGE_NOTE,
   SETTLEMENT_IRREVOCABLE_NOTE,
@@ -21,6 +21,7 @@ import {
   type EnergyAnswer,
   type HouseKind,
   type Method,
+  type SpecifiedAnswer,
 } from '@/lib/jutaku-shutoku-shikin';
 import { SETTLEMENT_SPECIAL_DEDUCTION } from '@/lib/zoyozei-keisan';
 
@@ -91,6 +92,7 @@ export default function Calculator() {
   const [amountMan, setAmountMan] = useState('1500');
   const [houseKind, setHouseKind] = useState<HouseKind>('new');
   const [energy, setEnergy] = useState<EnergyAnswer>('yes');
+  const [specified, setSpecified] = useState<SpecifiedAnswer>('unknown');
   const [floorArea, setFloorArea] = useState('100');
 
   const [adult, setAdult] = useState(true);
@@ -127,6 +129,7 @@ export default function Calculator() {
           amount,
           houseKind,
           energy,
+          specified,
           floorArea: area,
           adultOnJan1: adult,
           income: fromMan(incomeMan),
@@ -174,8 +177,9 @@ export default function Calculator() {
           value={houseKind}
           onChange={setHouseKind}
           options={[
-            ['new', '新築・建売の取得・増改築'],
+            ['new', '新築・未使用住宅（建売・分譲）の取得'],
             ['existing', '既存住宅（中古）の取得'],
+            ['renovation', '増改築等（リフォーム）'],
           ]}
         />
       </div>
@@ -197,8 +201,8 @@ export default function Calculator() {
         />
         <p className="hint">
           {houseKind === 'new'
-            ? '新築等は、断熱等性能等級5以上かつ一次エネルギー消費量等級6以上／耐震等級2以上または免震／高齢者等配慮対策等級3以上のいずれか（2023年12月31日までに建築確認を受けたものは等級4でよい緩和あり）。'
-            : '既存住宅は、断熱等性能等級4以上または一次エネルギー消費量等級4以上／耐震等級2以上または免震／高齢者等配慮対策等級3以上のいずれか。'}
+            ? '新築・未使用住宅は、断熱等性能等級5以上かつ一次エネルギー消費量等級6以上／耐震等級2以上または免震／高齢者等配慮対策等級3以上のいずれか（2023年12月31日までに建築確認を受けたものは等級4でよい緩和あり）。'
+            : `${houseKind === 'existing' ? '既存住宅の取得' : '増改築等'}は、断熱等性能等級4以上または一次エネルギー消費量等級4以上／耐震等級2以上または免震／高齢者等配慮対策等級3以上のいずれか。`}
           住宅性能証明書などの証明書で確かめます。
         </p>
       </div>
@@ -216,6 +220,44 @@ export default function Calculator() {
         />
         <p className="hint">登記簿上の床面積。マンションは専有部分の面積です。40㎡以上240㎡以下が対象です。</p>
       </div>
+
+      {elig?.rule === 'r9' && !elig.undetermined && (
+        <div className="field">
+          <div style={{ fontWeight: 700, marginBottom: 6 }}>子育て世帯・若い夫婦世帯の上乗せ（特定受贈者）に当たりますか？</div>
+          <div style={{ display: 'grid', gap: 6, fontSize: 'var(--fs-sm)' }}>
+            {(
+              [
+                ['yes', 'はい'],
+                ['no', 'いいえ'],
+                ['unknown', 'わからない'],
+              ] as const
+            ).map(([v, label]) => (
+              <label key={v} style={radioLabel}>
+                <input
+                  type="radio"
+                  name="jutaku-specified"
+                  checked={specified === v}
+                  onChange={() => {
+                    setSpecified(v);
+                    trackToolUse('jutaku-shutoku-shikin', 'specified');
+                  }}
+                  style={{ width: 'auto' }}
+                />
+                {label}
+              </label>
+            ))}
+          </div>
+          <ul className="hint" style={{ margin: '6px 0 0', paddingLeft: '1.2em' }}>
+            <li>40歳未満で、配偶者がいる</li>
+            <li>40歳以上で、40歳未満の配偶者がいる</li>
+            <li>18歳未満の子と同居している</li>
+          </ul>
+          <p className="hint">
+            受け取る人がどれか1つに当たれば上乗せの対象です（2027年1月1日以後の贈与・床面積{FLOOR_AREA.specifiedMin}
+            ㎡以上の住宅）。年齢をいつの時点で見るかは改正法・政令で決まります。
+          </p>
+        </div>
+      )}
 
       <details className="field">
         <summary style={{ cursor: 'pointer' }}>受け取る人・贈与者・課税方式（細かい要件）</summary>
@@ -260,7 +302,8 @@ export default function Calculator() {
             贈与者は父母・祖父母など<strong>直系尊属</strong>（配偶者の父母は当たりません）
           </Check>
           <Check checked={moveIn} onChange={setMoveIn}>
-            {giftYear ? `${giftYear + 1}年3月15日` : '翌年3月15日'}までに<strong>引渡しを受け（新築・取得・増改築を済ませ）</strong>
+            {giftYear ? `${giftYear + 1}年3月15日` : '翌年3月15日'}までに
+            <strong>引渡しを受け（新築・取得・増改築を済ませ）</strong>
             、住むことができる（同日後遅滞なく住むことが確実な場合を含む）
           </Check>
           <Check checked={residential} onChange={setResidential}>
@@ -325,91 +368,114 @@ export default function Calculator() {
         </div>
       ) : (
         <>
-          {/* 1 段目：使える／使えない */}
-          <div className="panel" style={{ textAlign: 'center' }}>
-            <p style={{ margin: '0 0 6px', fontSize: '1.2rem' }}>
-              <strong>{elig.ok ? '非課税の特例を使える' : '非課税の特例は使えない'}</strong>
-            </p>
-            {elig.ok ? (
-              <div className="metric">
-                <span className="value">{(elig.limit / 10_000).toLocaleString('ja-JP')}</span>
-                <span className="unit">万円</span>
-                <span className="label">
-                  まで非課税（{energy === 'yes' ? '省エネ等住宅' : '省エネ等住宅以外'}）
-                </span>
-              </div>
-            ) : (
-              <ul style={{ textAlign: 'left', margin: '6px 0 0' }}>
-                {elig.failures.map((f) => (
-                  <li key={f}>{failureMessage(f, { giftYear, incomeLimit: elig.incomeLimit })}</li>
-                ))}
-              </ul>
-            )}
-            {elig.certificateBonus > 0 && (
-              <p className="hint" style={{ margin: '6px 0 0' }}>
-                「わからない」は{manYen(LIMITS.other)}で計算しています。省エネ等住宅の証明書があれば
-                <strong>+{manYen(elig.certificateBonus)}</strong>（{manYen(LIMITS.energySaving)}まで）になります。
-              </p>
-            )}
-          </div>
-
           {periodMessage(elig.period) && <div className="note">{periodMessage(elig.period)}</div>}
 
-          {/* 2 段目：2 方式 */}
-          <div className="panel" style={{ textAlign: 'center' }}>
-            <div className="metric">
-              <span className="value">{headline.toLocaleString('ja-JP')}</span>
-              <span className="unit">円</span>
-              <span className="label">が残りの贈与税（{method === 'rekinen' ? '暦年課税' : '相続時精算課税'}）</span>
+          {elig.undetermined ? (
+            <div className="panel quiet">
+              <p className="hint" style={{ margin: 0 }}>
+                {giftYear}年の贈与は判定していません。贈与日を2027年12月31日までにすると計算できます。
+              </p>
             </div>
-          </div>
-
-          {narrow ? (
-            <>
-              <MethodTable title="暦年課税" rows={rekinenRows(rekinen)} />
-              <MethodTable title="相続時精算課税" rows={seisanRows(seisan)} />
-            </>
           ) : (
-            <table>
-              <thead>
-                <tr>
-                  <th />
-                  <th>暦年課税</th>
-                  <th>相続時精算課税</th>
-                </tr>
-              </thead>
-              <tbody>
-                {rekinenRows(rekinen).map(([label, r], i) => (
-                  <tr key={label}>
-                    <td style={rowLabel}>{i === rekinenRows(rekinen).length - 1 ? <strong>{label}</strong> : label}</td>
-                    <td>{r}</td>
-                    <td>{seisanRows(seisan)[i][1]}</td>
-                  </tr>
-                ))}
-                <tr>
-                  <td style={rowLabel}>残りの特別控除</td>
-                  <td>—</td>
-                  <td>{yen(seisan.settlement.specialDeductionLeft)}</td>
-                </tr>
-              </tbody>
-            </table>
-          )}
-          {narrow && (
-            <p className="hint">相続時精算課税の残りの特別控除：{yen(seisan.settlement.specialDeductionLeft)}</p>
-          )}
+            <>
+              {/* 1 段目：使える／使えない */}
+              <div className="panel" style={{ textAlign: 'center' }}>
+                <p style={{ margin: '0 0 6px', fontSize: '1.2rem' }}>
+                  <strong>{elig.ok ? '非課税の特例を使える' : '非課税の特例は使えない'}</strong>
+                </p>
+                {elig.ok ? (
+                  <div className="metric">
+                    <span className="value">{(elig.limit / 10_000).toLocaleString('ja-JP')}</span>
+                    <span className="unit">万円</span>
+                    <span className="label">
+                      まで非課税（{energy === 'yes' ? '省エネ等住宅' : '省エネ等住宅以外'}
+                      {elig.specifiedApplied && '・子育て世帯等の上乗せ'}）
+                    </span>
+                  </div>
+                ) : (
+                  <ul style={{ textAlign: 'left', margin: '6px 0 0' }}>
+                    {elig.failures.map((f) => (
+                      <li key={f}>{failureMessage(f, { giftYear, incomeLimit: elig.incomeLimit })}</li>
+                    ))}
+                  </ul>
+                )}
+                {elig.certificateBonus > 0 && (
+                  <p className="hint" style={{ margin: '6px 0 0' }}>
+                    省エネ等住宅の「わからない」は一般の住宅として計算しています。証明書があれば
+                    <strong>+{manYen(elig.certificateBonus)}</strong>（{manYen(elig.limit + elig.certificateBonus)}
+                    まで）になります。
+                  </p>
+                )}
+                {elig.specifiedBonus > 0 && (
+                  <p className="hint" style={{ margin: '6px 0 0' }}>
+                    子育て世帯等の上乗せの「わからない」は上乗せなしで計算しています。当たれば
+                    <strong>+{manYen(elig.specifiedBonus)}</strong>（{manYen(elig.limit + elig.specifiedBonus)}
+                    まで）になります。
+                  </p>
+                )}
+                {elig.specifiedAreaTooSmall && (
+                  <p className="hint" style={{ margin: '6px 0 0' }}>
+                    上乗せは床面積{FLOOR_AREA.specifiedMin}㎡以上の住宅だけです。{FLOOR_AREA.specifiedMin}
+                    ㎡未満なので上乗せなしの額です。
+                  </p>
+                )}
+              </div>
 
-          <p className="hint">
-            {usedSpecial === 0 && FIRST_SETTLEMENT_NOTE}
-            {SETTLEMENT_IRREVOCABLE_NOTE}
-            {SETTLEMENT_AGE_NOTE}
-            相続時精算課税の非課税分を除いた額（基礎控除後）は、相続のときに相続財産に加算されます。
-            どちらが向くかは財産の総額・家族構成で変わるため、ここでは差額を並べるところまでにしています
-            （差額 {yen(Math.abs(rekinen.tax - seisan.tax))}）。
-            {!(lineal && adult) && ' 直系尊属から18歳以上への贈与でないため、暦年課税は一般税率で計算しています。'}
-          </p>
+              {/* 2 段目：2 方式 */}
+              <div className="panel" style={{ textAlign: 'center' }}>
+                <div className="metric">
+                  <span className="value">{headline.toLocaleString('ja-JP')}</span>
+                  <span className="unit">円</span>
+                  <span className="label">が残りの贈与税（{method === 'rekinen' ? '暦年課税' : '相続時精算課税'}）</span>
+                </div>
+              </div>
 
-          {/* 3 段目：期限 */}
-          <Deadlines giftYear={giftYear} />
+              {narrow ? (
+                <>
+                  <MethodTable title="暦年課税" rows={rekinenRows(rekinen)} />
+                  <MethodTable title="相続時精算課税" rows={seisanRows(seisan)} />
+                </>
+              ) : (
+                <table>
+                  <thead>
+                    <tr>
+                      <th />
+                      <th>暦年課税</th>
+                      <th>相続時精算課税</th>
+                    </tr>
+                  </thead>
+                  <tbody>
+                    {rekinenRows(rekinen).map(([label, r], i) => (
+                      <tr key={label}>
+                        <td style={rowLabel}>{i === rekinenRows(rekinen).length - 1 ? <strong>{label}</strong> : label}</td>
+                        <td>{r}</td>
+                        <td>{seisanRows(seisan)[i][1]}</td>
+                      </tr>
+                    ))}
+                    <tr>
+                      <td style={rowLabel}>残りの特別控除</td>
+                      <td>—</td>
+                      <td>{yen(seisan.settlement.specialDeductionLeft)}</td>
+                    </tr>
+                  </tbody>
+                </table>
+              )}
+              {narrow && <p className="hint">相続時精算課税の残りの特別控除：{yen(seisan.settlement.specialDeductionLeft)}</p>}
+
+              <p className="hint">
+                {usedSpecial === 0 && FIRST_SETTLEMENT_NOTE}
+                {SETTLEMENT_IRREVOCABLE_NOTE}
+                {SETTLEMENT_AGE_NOTE}
+                相続時精算課税の非課税分を除いた額（基礎控除後）は、相続のときに相続財産に加算されます。
+                どちらが向くかは財産の総額・家族構成で変わるため、ここでは差額を並べるところまでにしています
+                （差額 {yen(Math.abs(rekinen.tax - seisan.tax))}）。
+                {!(lineal && adult) && ' 直系尊属から18歳以上への贈与でないため、暦年課税は一般税率で計算しています。'}
+              </p>
+
+              {/* 3 段目：期限 */}
+              <Deadlines giftYear={giftYear} />
+            </>
+          )}
         </>
       )}
     </div>
