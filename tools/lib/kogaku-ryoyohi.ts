@@ -42,7 +42,8 @@
  * - 保険適用外の費用（差額ベッド代・先進医療・入院時の食事療養費）。高額療養費の対象外
  * - 限度額適用認定証・マイナ保険証の手続き（加入している保険者ごとに運用が違う）
  * - 医療費控除（確定申告）との比較。別制度
- * - 令和9年8月からの13区分。数値は上記PDFで確認できるが、施行前のため入れていない
+ * - 令和9年8月からの13区分。数値は上記PDFで確認できるが、限度額を定める政令の公布を
+ *   確かめるまで入れていない。それまでは 2027-08 以降の診療月を計算しない（下の effectiveUntil）
  *
  * 【データ更新箇所】限度額が改定されたら LIMIT_TABLES に施行月つきの表を1つ足す。
  * 既存の表は消さない（過去の診療月の計算に使うため）
@@ -136,18 +137,28 @@ export interface LimitTable {
   effectiveFrom: string;
   /** 画面に出す表示名 */
   label: string;
+  /**
+   * この表が確実に使える最後の診療月（'YYYY-MM'）。次の表がまだ入っていない最新の表にだけ持たせる。
+   * これより後の診療月は tableFor() が null を返し、計算しない
+   * （令和8年8月の表で令和9年8月以降を黙って計算しないため。
+   * docs/features/kogaku-ryoyohi-r9-8-13kubun.md の段階A）
+   */
+  effectiveUntil?: string;
   brackets: BracketDef[];
 }
 
 /**
  * 限度額表。**施行月の新しい順に並べる**（適用表の検索がこの順序に依存する）。
  *
- * 【データ更新箇所】令和9年8月の13区分が確定したら、ここに1つ足す
+ * 【データ更新箇所】令和9年8月の13区分が確定したら、ここに1つ足し、
+ * 令和8年8月の表の effectiveUntil を外す
  */
 export const LIMIT_TABLES: readonly LimitTable[] = [
   {
     effectiveFrom: '2026-08',
     label: '令和8年8月〜（改正後）',
+    // 令和9年8月から70歳未満の所得区分が13区分に分かれる（厚労省の資料）。その表はまだ入れていない
+    effectiveUntil: '2027-07',
     brackets: [
       {
         id: 'u70-a',
@@ -420,7 +431,22 @@ export interface KogakuComparison {
   annualLimit: number | null;
 }
 
+/**
+ * 診療月に使える限度額表がまだ無いときの結果。数字は出さない。
+ * 2027-08 以降（令和9年8月の13区分の表を入れるまで）がこれになる
+ */
+export interface KogakuUnavailable {
+  ok: false;
+  reason: 'table-not-yet';
+  /** 計算に使った診療月（'YYYY-MM'） */
+  treatmentMonth: string;
+}
+
+/** calcKogakuRyoyohi の戻り値。`ok` で計算できたかを見分ける */
+export type KogakuOutcome = KogakuResult | KogakuUnavailable;
+
 export interface KogakuResult {
+  ok: true;
   /** 適用した限度額表の名前 */
   tableLabel: string;
   /** 適用した限度額表の施行月（'YYYY-MM'） */
@@ -474,17 +500,29 @@ export function toYm(d: Date): string {
   return `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, '0')}`;
 }
 
-/** 診療月に適用される限度額表。どの表よりも古い月は最も古い表を返す */
-export function tableFor(month: string): LimitTable {
-  return (
-    LIMIT_TABLES.find((t) => month >= t.effectiveFrom) ?? LIMIT_TABLES[LIMIT_TABLES.length - 1]
-  );
+/**
+ * 診療月に適用される限度額表。どの表よりも古い月は最も古い表を返す。
+ *
+ * **最新の表の effectiveUntil より後の月（＝次の表がまだ入っていない月）は null。**
+ * 呼び出し側は数字を出さずに「新しい表に未対応」と案内する
+ */
+export function tableFor(month: string): LimitTable | null {
+  const table =
+    LIMIT_TABLES.find((t) => month >= t.effectiveFrom) ?? LIMIT_TABLES[LIMIT_TABLES.length - 1];
+  if (table.effectiveUntil !== undefined && month > table.effectiveUntil) return null;
+  return table;
 }
 
-/** 診療月に適用される、その年齢区分の所得区分一覧 */
+/** 診療月に適用される、その年齢区分の所得区分一覧。表が無い月は空 */
 export function bracketsFor(ageGroup: AgeGroup, month: string): BracketDef[] {
-  return tableFor(month).brackets.filter((b) => b.ageGroup === ageGroup);
+  return tableFor(month)?.brackets.filter((b) => b.ageGroup === ageGroup) ?? [];
 }
+
+/** 表が無い月を案内するときの出典（厚生労働省の資料） */
+export const NEXT_TABLE_SOURCE = {
+  title: '高額療養費制度の見直しについて（令和8年8月診療分から）',
+  url: 'https://www.mhlw.go.jp/content/001726232.pdf',
+} as const;
 
 /**
  * 年間上限の対象期間（8月〜翌年7月）。
@@ -533,9 +571,10 @@ function annualLimitOf(limit: LimitDef, lowIncomeConfirmed: boolean): number | n
  *
  * @throws 所得区分のIDが診療月の表に無い場合（UIの選択肢と表の食い違いをビルド後に黙らせないため）
  */
-export function calcKogakuRyoyohi(input: KogakuInput): KogakuResult {
+export function calcKogakuRyoyohi(input: KogakuInput): KogakuOutcome {
   const treatmentMonth = input.treatmentMonth ?? toYm(new Date());
   const table = tableFor(treatmentMonth);
+  if (!table) return { ok: false, reason: 'table-not-yet', treatmentMonth };
   const bracket = table.brackets.find(
     (b) => b.id === input.bracketId && b.ageGroup === input.ageGroup,
   );
@@ -569,6 +608,7 @@ export function calcKogakuRyoyohi(input: KogakuInput): KogakuResult {
   const annualPaidTotal = annualPaidBefore + payment;
 
   return {
+    ok: true,
     tableLabel: table.label,
     tableEffectiveFrom: table.effectiveFrom,
     treatmentMonth,
