@@ -14202,6 +14202,264 @@ button.hf-card {
 }
 
 
+/* ---- 六角タイル重ね ----
+   仕様: docs/features/game-rokkaku-kasane.md。
+   盤は SVG（viewBox の幅 8.9 単位、六角 1 マスの幅は √3 単位）。**1 マス 56px 以上**を守るため、
+   盤の幅の下限は 272px（1 マスの六角の幅 ≈ 盤の幅 × 0.97 × √3 ÷ 8.9 で 56px）。それより低い画面では盤を縮めず縦スクロールを許す。
+   SVG の中の font-size は CSS の px がユーザー単位になる（0.5 ＝ 盤 320px 幅で約 18px）。
+   `--chrome` は盤以外が使う高さの実測値（パンくず・見出し・リード文・段・上段の数字・手元の山・案内の1行） */
+.rk-game {
+  /* 実測 422px（390×720、盤の上端 317px ＋ 手元の山と案内の1行 105px）に少し余裕を足した値。
+     390×720 で盤 290px・案内の下端 712px（1 画面に収まる）。375×667 は下限 272px に当たって 27px はみ出す */
+  --chrome: 430px;
+  --board-max: 460px;
+}
+
+.rk-wrap {
+  position: relative;
+}
+
+.rk-board,
+.rk-loading {
+  max-width: min(var(--board-max, 100%), max(272px, calc(100dvh - var(--chrome, 430px))));
+  margin-inline: auto;
+}
+
+.rk-board {
+  display: block;
+  width: 100%;
+  aspect-ratio: 8.9 / 8.75;
+  user-select: none;
+  -webkit-user-select: none;
+  -webkit-touch-callout: none;
+  touch-action: manipulation;
+  cursor: pointer;
+}
+
+.rk-board:focus-visible {
+  outline: 2px solid var(--text);
+  outline-offset: 2px;
+}
+
+/* タップで盤にフォーカスが移っても枠を残さない（キーボード操作の枠は :focus-visible で出す） */
+.rk-board:focus:not(:focus-visible) {
+  outline: none;
+}
+
+.rk-board.done {
+  opacity: 0.6;
+}
+
+.rk-slot {
+  fill: var(--surface-2);
+  stroke: var(--border);
+  stroke-width: 0.04;
+}
+
+.rk-cell.empty:hover .rk-slot {
+  stroke: var(--text);
+}
+
+.rk-tile {
+  stroke: rgba(0, 0, 0, 0.45);
+  stroke-width: 0.03;
+}
+
+.rk-tile-pattern {
+  pointer-events: none;
+}
+
+/* 上の色の枚数。地の色に負けないよう白抜きに黒の縁取り */
+.rk-count {
+  font-size: 0.5px;
+  font-weight: 800;
+  text-anchor: middle;
+  fill: #fff;
+  stroke: #000;
+  stroke-width: 0.09px;
+  paint-order: stroke;
+  pointer-events: none;
+}
+
+.rk-hidden {
+  font-size: 0.3px;
+  font-weight: 700;
+  text-anchor: middle;
+  fill: var(--text);
+  pointer-events: none;
+}
+
+.rk-stack {
+  transition: transform 0.15s ease, opacity 0.15s ease;
+}
+
+.rk-stack.glow {
+  filter: drop-shadow(0 0 0.12px var(--text));
+}
+
+.rk-cell.clearing .rk-stack {
+  opacity: 0.35;
+}
+
+.rk-cursor {
+  fill: none;
+  stroke: var(--text);
+  stroke-width: 0.1;
+  stroke-dasharray: 0.25 0.12;
+  pointer-events: none;
+}
+
+.rk-loading {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  aspect-ratio: 8.9 / 8.75;
+  width: 100%;
+  color: var(--muted);
+  border: 1px dashed var(--border);
+  border-radius: 8px;
+}
+
+/* 得点 / 連鎖 / ベスト。height で1行ぶん確保する */
+.rk-stats {
+  display: flex;
+  justify-content: space-between;
+  gap: 8px;
+  height: 1.6rem;
+  line-height: 1.6rem;
+  margin: 8px 0;
+  overflow: hidden;
+  white-space: nowrap;
+  font-size: 0.9rem;
+  color: var(--muted);
+}
+
+.rk-stats strong {
+  color: var(--text);
+  font-variant-numeric: tabular-nums;
+}
+
+.rk-popup {
+  position: absolute;
+  top: 4px;
+  left: 50%;
+  transform: translateX(-50%);
+  padding: 2px 10px;
+  border-radius: 999px;
+  background: var(--text);
+  color: var(--surface);
+  font-size: 0.9rem;
+  font-weight: 700;
+  pointer-events: none;
+  white-space: nowrap;
+}
+
+/* 手元の 3 山。高さは固定（置いた山の枠も残す） */
+.rk-hand {
+  display: flex;
+  justify-content: center;
+  gap: 12px;
+  height: 72px;
+  margin-top: 8px;
+}
+
+.rk-piece {
+  position: relative;
+  width: 80px;
+  height: 72px;
+  padding: 2px;
+  border: 2px solid var(--border);
+  border-radius: 10px;
+  background: var(--surface);
+  cursor: grab;
+  touch-action: none;
+}
+
+.rk-piece svg {
+  display: block;
+  width: 100%;
+  height: 100%;
+}
+
+.rk-piece svg .rk-count {
+  font-size: 0.6px;
+}
+
+.rk-piece.selected {
+  border-color: var(--text);
+  box-shadow: 0 0 0 2px var(--text);
+}
+
+.rk-piece:disabled {
+  cursor: default;
+  opacity: 0.45;
+}
+
+.rk-key {
+  position: absolute;
+  top: 2px;
+  left: 6px;
+  font-size: 0.7rem;
+  color: var(--muted);
+}
+
+.rk-note {
+  height: 1.5rem;
+  line-height: 1.5rem;
+  margin: 6px 0 0;
+  overflow: hidden;
+  white-space: nowrap;
+  text-align: center;
+  font-size: 0.85rem;
+  color: var(--muted);
+}
+
+.rk-result {
+  text-align: center;
+  margin-top: 8px;
+}
+
+.rk-result-score {
+  font-size: 1.3rem;
+  font-weight: 700;
+  margin: 0;
+}
+
+.rk-result-detail {
+  font-size: 0.9rem;
+  color: var(--muted);
+  margin: 4px 0 0;
+}
+
+.rk-share {
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: center;
+  gap: 8px;
+  margin: 10px 0 0;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .rk-stack {
+    transition: none;
+  }
+}
+
+/* 六角タイル重ね：狭い画面では盤をカードの内側の余白まで広げ、上段の数字を1行に収める */
+@media (max-width: 600px) {
+  .rk-wrap {
+    margin-inline: -9px;
+  }
+
+  .rk-stats {
+    font-size: 0.8rem;
+  }
+
+  .rk-note {
+    font-size: 0.75rem;
+  }
+}
+
 /* ---- ゲーム一覧（/games/）のジャンル見出し・目次・列 ----
    仕様: docs/features/games-ichiran-genre.md の B。
    **このブロックだけで閉じる**（スマホ2列が悪かったときに戻せるように）。
