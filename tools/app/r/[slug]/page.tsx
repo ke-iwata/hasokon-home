@@ -8,6 +8,7 @@ import { THIN_PAGE_ROBOTS } from '@/lib/roulette/indexing';
 import { breadcrumbList, breadcrumbTrail, PUBLISHER_REF, toolUpdatedAt } from '@/lib/jsonld';
 import Breadcrumb from '@/app/Breadcrumb';
 import ToolMeta from '@/app/ToolMeta';
+import PublicToolLink, { ToolLink } from '@/app/PublicToolLink';
 import PRESETS from '@/lib/roulette/presets.json';
 
 interface Preset {
@@ -101,6 +102,16 @@ export default async function Page({ params }: { params: Promise<{ slug: string 
           {s.body.map((text, i) => (
             <p key={i}>{text}</p>
           ))}
+          {/* 「ジャンケン・あみだくじとの使い分け」から、あみだくじのページへ（公開したら現れる） */}
+          {s.heading.includes('あみだくじ') && (
+            <PublicToolLink slug="amidakuji">
+              <p>
+                全員の割り当てを一度に決めるなら、線を引く準備の要らない
+                <ToolLink slug="amidakuji">あみだくじ</ToolLink>
+                も使えます。
+              </p>
+            </PublicToolLink>
+          )}
         </div>
       ))}
 
