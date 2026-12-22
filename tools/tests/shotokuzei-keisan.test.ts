@@ -386,6 +386,54 @@ describe('所得控除のこまかいところ', () => {
   });
 });
 
+describe('勤労学生控除（#651 レビュー）', () => {
+  // 給与30万 → 給与所得0円。業務の雑所得50万 → 合計所得50万（85万円以下）
+  const base = { student: true, salary: 300_000, zatsuGyomuRevenue: 500_000 };
+
+  it('自分の勤労による業務の雑所得は「勤労による所得」に入り、控除27万円が付く', () => {
+    const r = calcShotokuzei(input(base));
+    expect(r.totalIncome).toBe(500_000);
+    expect(r.studentDisabledDeduction).toBe(270_000);
+    expect(r.studentExcluded).toBe(false);
+  });
+
+  it('勤労によるものでなければ、10万円を超えて外れる', () => {
+    const r = calcShotokuzei(input({ ...base, studentWorkBased: false }));
+    expect(r.studentDisabledDeduction).toBe(0);
+    expect(r.studentExcluded).toBe(true);
+  });
+
+  it('その他の雑所得（個人年金など）は常に勤労による所得以外', () => {
+    expect(calcShotokuzei(input({ student: true, zatsuOtherRevenue: 100_000 })).studentDisabledDeduction).toBe(270_000);
+    expect(calcShotokuzei(input({ student: true, zatsuOtherRevenue: 100_001 })).studentExcluded).toBe(true);
+  });
+
+  it('合計所得85万円を超えると外れる', () => {
+    expect(calcShotokuzei(input({ student: true, businessRevenue: 850_000 })).studentDisabledDeduction).toBe(270_000);
+    expect(calcShotokuzei(input({ student: true, businessRevenue: 850_001 })).studentExcluded).toBe(true);
+  });
+});
+
+describe('公的年金等控除の段階（年金以外の合計所得 1,000万円の境目・#651 レビュー）', () => {
+  // 年金以外の合計所得は、所得金額調整控除（第1項）を引いたあとの給与所得で数える
+  const salary = 12_000_000;
+  const salaryIncome = RULES_R8.salaryIncome(salary);
+
+  it('第1項を引くと1,000万円以下に入るとき、1,000万円以下の表（定額40万円）を使う', () => {
+    const over = salaryIncome - 10_000_000; // 1,000万円を超える分
+    expect(over).toBeGreaterThan(0);
+    expect(over).toBeLessThanOrEqual(150_000);
+    const r = calcShotokuzei(input({ salary, adjustmentKodomo: over, pension: 3_000_000, pensionOver65: true }));
+    expect(r.pensionDeduction).toBe(publicPensionDeduction(true, 3_000_000, 10_000_000));
+    expect(r.pensionDeduction).toBeGreaterThan(publicPensionDeduction(true, 3_000_000, 10_000_001));
+  });
+
+  it('第1項が無ければ1,000万円超の表を使う', () => {
+    const r = calcShotokuzei(input({ salary, pension: 3_000_000, pensionOver65: true }));
+    expect(r.pensionDeduction).toBe(publicPensionDeduction(true, 3_000_000, salaryIncome));
+  });
+});
+
 describe('金額の入力', () => {
   it.each([
     ['', 0],

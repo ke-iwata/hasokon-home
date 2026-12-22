@@ -186,6 +186,7 @@ export default function Calculator() {
   const [spouse, setSpouse] = useState<SpouseKind>('none');
   const [status, setStatus] = useState<StatusKind>('none');
   const [student, setStudent] = useState(false);
+  const [studentWorkBased, setStudentWorkBased] = useState(true);
 
   const set = (k: YenKey) => (v: string) => setD((prev) => ({ ...prev, [k]: v }));
   const setCount = (k: CountKey) => (v: number) => setCounts((prev) => ({ ...prev, [k]: v }));
@@ -205,6 +206,7 @@ export default function Calculator() {
     spouse,
     status,
     student,
+    studentWorkBased,
   };
   const r = calcShotokuzei(input);
   const effects = deductionEffects(input).filter((e) => e.deduction > 0);
@@ -339,6 +341,11 @@ export default function Calculator() {
         <Checkbox checked={student} onChange={setStudent}>
           勤労学生
         </Checkbox>
+        {student && (
+          <Checkbox checked={studentWorkBased} onChange={setStudentWorkBased}>
+            業務の雑所得・事業所得は自分の勤労によるもの（Webライター・家庭教師など。勤労による所得に数えます）
+          </Checkbox>
+        )}
       </Section>
 
       <Section title="6. 税額控除（住宅ローン控除）">
@@ -384,7 +391,7 @@ export default function Calculator() {
       )}
       {r.statusExcluded && <p className="hint">合計所得金額が500万円を超えるので、寡婦控除・ひとり親控除は入れていません。</p>}
       {r.studentExcluded && (
-        <p className="hint">所得の要件（合計所得85万円以下・勤労による所得以外が10万円以下）を満たさないので、勤労学生控除は入れていません。</p>
+        <p className="hint">所得の要件（合計所得85万円以下・年金や投資など勤労による所得以外が10万円以下）を満たさないので、勤労学生控除は入れていません。</p>
       )}
       {r.adjustmentPension > 0 && (
         <p className="hint">給与と年金の両方があるので、所得金額調整控除 {fmtYen(r.adjustmentPension)} を給与所得から引いています。</p>
