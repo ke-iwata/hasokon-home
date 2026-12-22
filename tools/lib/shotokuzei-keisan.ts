@@ -165,6 +165,11 @@ export interface ShotokuzeiInput {
   disabledSpecialCohabiting: number;
   status: StatusKind;
   student: boolean;
+  /**
+   * 業務の雑所得・事業所得が自分の勤労によるもの（Webライター・家庭教師など）。
+   * 所得税法2条1項32号では、自己の勤労に基づく事業所得・雑所得は「勤労による所得」に入る
+   */
+  studentWorkBased: boolean;
 
   // ---- 6. 税額控除
   /** 1年目など、源泉徴収票に可能額が無い人の住宅借入金等特別控除額（計算明細書の額） */
@@ -214,6 +219,7 @@ export const EMPTY_INPUT: ShotokuzeiInput = {
   disabledSpecialCohabiting: 0,
   status: 'none',
   student: false,
+  studentWorkBased: true,
   housingLoanFirstYear: 0,
   prepaid: 0,
 };
@@ -372,10 +378,11 @@ export function calcShotokuzei(raw: ShotokuzeiInput): ShotokuzeiResult {
   const aoiroDeduction = capByIncome(AOIRO_AMOUNT[raw.aoiro] ?? 0, Math.max(0, businessBeforeAoiro));
   const businessIncome = businessBeforeAoiro - aoiroDeduction;
 
-  // 公的年金等控除の段階は「年金以外の合計所得金額」で決まる（給与所得を含める）
+  // 公的年金等控除の段階は「年金以外の合計所得金額」で決まる。給与所得は所得金額調整控除（第1項）を
+  // 引いたあとの額で数える（第2項は年金の所得を使うので、ここでは引けない）
   const otherThanPension = Math.max(
     0,
-    salaryIncomeBeforeAdjustment + Math.max(0, gyomuIncome + zatsuOtherIncome) + businessIncome,
+    salaryIncomeBeforeAdjustment - adjustmentKodomo + Math.max(0, gyomuIncome + zatsuOtherIncome) + businessIncome,
   );
   const pension = y('pension');
   const pensionDeduction = publicPensionDeduction(raw.pensionOver65, pension, otherThanPension);
@@ -403,8 +410,11 @@ export function calcShotokuzei(raw: ShotokuzeiInput): ShotokuzeiResult {
       ? STATUS_DEDUCTION.kafu.incomeTax
       : STATUS_DEDUCTION.hitorioyaMother.incomeTax;
 
-  // 勤労学生：合計所得 85万円以下で、給与など勤労による所得以外が10万円以下
-  const nonWorkIncome = Math.max(0, zatsuIncome + Math.max(0, businessIncome));
+  // 勤労学生：合計所得 85万円以下で、勤労による所得（給与・自己の勤労に基づく事業／雑所得）以外が10万円以下。
+  // 公的年金等・その他の雑所得は常に「勤労による所得以外」。業務の雑所得・事業所得は選択による
+  const nonWorkIncome = raw.studentWorkBased
+    ? Math.max(0, pensionInc + zatsuOtherIncome)
+    : Math.max(0, zatsuIncome + Math.max(0, businessIncome));
   const studentOk = raw.student && totalIncome <= STUDENT_INCOME_MAX && nonWorkIncome <= STUDENT_OTHER_INCOME_MAX;
   const studentDisabledDeduction =
     (studentOk ? STATUS_DEDUCTION.student.incomeTax : 0) +
