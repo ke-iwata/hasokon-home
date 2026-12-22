@@ -1265,6 +1265,22 @@ export const tools: ToolDef[] = [
     updatedAt: '2026-10-08',
   },
   {
+    // 仕様: docs/features/kakutei-shinkoku-shotokuzei-keisan.md
+    slug: 'shotokuzei-keisan',
+    // 申告書の欄を上から足し引きする計算機なので Calculator
+    icon: 'Calculator',
+    name: '確定申告の所得税 計算機（令和8年分）',
+    description:
+      '給与・年金・副業（雑所得）・事業の所得と、医療費控除・ふるさと納税・住宅ローン控除から、令和8年分の確定申告で還付される額・納める額を1円単位で計算。申告書第一表の欄番号つき。登録・送信なし。',
+    category: 'お金・社会保険',
+    // テスト環境で仕様書の受け入れ条件 1〜6 を作成コーナーと突き合わせてから、2027-02-10 までに public にする。
+    // public にする PR で home/index.html・home/404.html のカード、ToolPreview.tsx・ToolArt.tsx の絵、
+    // kakutei-shinkoku-hantei の「次に使う計算機」を足す
+    stage: 'wip',
+    updatedAt: '2026-12-22',
+    related: ['kakutei-shinkoku-hantei', 'iryohi-kojo', 'furusato-nozei', 'juminzei-keisan'],
+  },
+  {
     // 仕様: docs/features/hiwari-keisan.md
     slug: 'hiwari-keisan',
     // 月の一部を切り出す日割りなので CalendarMinus。ほかで使っていない
