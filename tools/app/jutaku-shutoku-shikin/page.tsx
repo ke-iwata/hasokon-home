@@ -11,23 +11,27 @@ import {
   FLOOR_AREA,
   INCOME_LIMITS,
   LIMITS,
-  MEASURE,
+  LIMITS_R9_SPECIFIED,
+  OUTLINE_DATE,
+  PERIODS,
   SETTLEMENT_IRREVOCABLE_NOTE,
+  lastGiftDay,
+  limitFor,
   periodMessage,
   rekinenAfterExclusion,
   settlementAfterExclusion,
 } from '@/lib/jutaku-shutoku-shikin';
 import Calculator from './Calculator';
 
-const title = '住宅取得等資金の贈与税 非課税 判定・計算機（2026年12月31日まで・1,000万円／500万円）';
+const title = '住宅取得等資金の贈与税 非課税 判定・計算機（令和9年度大綱で2029年まで延長へ・子育て世帯は最大1,500万円）';
 const description =
-  '父母・祖父母から住宅資金の贈与を受けると、省エネ等住宅なら1,000万円、それ以外は500万円まで贈与税が非課税です（2026年12月31日までの贈与。延長は未定）。贈与額・住宅の性能・床面積・所得から、使えるか・いくら非課税か・残りの贈与税（暦年課税と相続時精算課税）・申告の期限を出します。';
+  '父母・祖父母からの住宅資金の贈与は、省エネ等住宅なら1,000万円、それ以外は500万円まで非課税。令和9年度税制改正大綱どおりに改正法が成立すれば3年延長され、子育て世帯等は上乗せ（最大1,500万円）。2026年の贈与の申告にも使え、非課税額・残りの贈与税・申告期限を出します。';
 
 export const metadata: Metadata = {
   title,
   description,
   // 仕様書の keywords（ToolDef に欄が無いので、ページの metadata に置く）
-  keywords: ['住宅取得等資金', '非課税 1000万', '省エネ等住宅', '2026年12月31日', '直系尊属'],
+  keywords: ['住宅取得等資金', '非課税 1000万', '1500万円', '子育て世帯', '2027年 延長', '省エネ等住宅', '直系尊属'],
   alternates: { canonical: `${SITE_URL}/jutaku-shutoku-shikin/` },
   robots: robotsFor('jutaku-shutoku-shikin'),
 };
@@ -46,10 +50,26 @@ const EX_AMOUNT = 15_000_000;
 const EX_REKINEN = rekinenAfterExclusion(EX_AMOUNT, LIMITS.energySaving);
 const EX_SEISAN = settlementAfterExclusion(EX_AMOUNT, LIMITS.energySaving);
 
+// 大綱の計算例：特定受贈者が良質な新築に 2,000 万円（暦年課税）→ 非課税 1,500 万円・課税価格 390 万円で 48.5 万円
+const EX_R9_AMOUNT = 20_000_000;
+const EX_R9_LIMIT = limitFor({ rule: 'r9', specified: true, floorArea: 100, houseKind: 'new', quality: true });
+const EX_R9 = rekinenAfterExclusion(EX_R9_AMOUNT, EX_R9_LIMIT);
+
+const R6_LAST = PERIODS[0].to;
+const R9_FIRST = PERIODS[1].from;
+
 const faq = [
   {
     q: '2027年以後も延長されますか？',
-    a: `${ja(MEASURE.to)}までの贈与が対象で、${ja(DATA_CHECKED_AT)}時点で延長は決まっていません。${periodMessage('after-undecided')} 過去は期限のたびに延長されてきましたが、限度額は縮んできました（1,500万円 → 1,000万円）。このページでは延長の見通しは書きません。`,
+    a: `令和9年度税制改正大綱（${ja(OUTLINE_DATE)}）で、${ja(lastGiftDay())}までの贈与への3年延長が決まりました。改正法の成立は例年3月末ですが、国会の情勢で遅れることもあります。大綱どおりに成立した場合、${ja(R9_FIRST)}以後の贈与に適用されます（1〜3月の贈与にも遡って適用される見込み）。過去は期限のたびに限度額が縮んできましたが（1,500万円 → 1,000万円）、今回は子育て世帯等に限って1,500万円に戻りました。`,
+  },
+  {
+    q: '子育て世帯の1,500万円の対象は？',
+    a: `受け取る人が「40歳未満で配偶者がいる」「40歳以上で40歳未満の配偶者がいる」「18歳未満の子と同居している」のどれかに当たり（特定受贈者）、床面積${FLOOR_AREA.specifiedMin}㎡以上の住宅を新築・取得・増改築する場合です。大綱どおりに改正法が成立した場合、${ja(R9_FIRST)}以後の贈与で、新築・未使用住宅の取得は省エネ等住宅${man(LIMITS_R9_SPECIFIED.new.energySaving)}・それ以外${man(LIMITS_R9_SPECIFIED.new.other)}、既存住宅の取得・増改築等は省エネ等住宅${man(LIMITS_R9_SPECIFIED.existing.energySaving)}・それ以外${man(LIMITS_R9_SPECIFIED.existing.other)}が限度額です。年齢・同居をいつの時点で見るかは改正法・政令で決まります。`,
+  },
+  {
+    q: '2026年中にもらった分はどちらのルールですか？',
+    a: `${ja(R6_LAST)}までの贈与は、これまでのルール（省エネ等住宅${man(LIMITS.energySaving)}・それ以外${man(LIMITS.other)}）です。子育て世帯等の上乗せは${ja(R9_FIRST)}以後の贈与だけが対象です。2026年中の贈与の申告は2027年2月1日〜3月15日に行います。`,
   },
   {
     q: '夫婦でそれぞれ自分の親から受けるとどうなりますか？',
@@ -109,8 +129,10 @@ export default function Page() {
       <h1>住宅取得等資金の贈与税 非課税 判定・計算機</h1>
       <p className="lead">
         父母・祖父母から住宅資金の贈与を受けると、省エネ等住宅なら<strong>{man(LIMITS.energySaving)}</strong>、
-        それ以外は<strong>{man(LIMITS.other)}</strong>まで贈与税が非課税です。対象は<strong>{ja(MEASURE.to)}までの贈与</strong>
-        で、延長はまだ決まっていません。使えるか・いくら非課税か・残りの贈与税・申告の期限を1画面で出します。
+        それ以外は<strong>{man(LIMITS.other)}</strong>まで贈与税が非課税です。令和9年度税制改正大綱（{ja(OUTLINE_DATE)}）で
+        <strong>{ja(lastGiftDay())}までの贈与への延長</strong>と、子育て世帯・若い夫婦世帯の上乗せ（最大
+        {man(LIMITS_R9_SPECIFIED.new.energySaving)}）が決まりました（大綱どおりに改正法が成立した場合。{ja(R6_LAST)}までの贈与はこれまでのルール）。
+        使えるか・いくら非課税か・残りの贈与税・申告の期限を1画面で出します。
       </p>
 
       <Calculator />
@@ -158,16 +180,57 @@ export default function Page() {
         </tbody>
       </table>
 
+      <h2>2027年以後の限度額（大綱どおりに成立した場合）</h2>
+      <p>
+        {ja(R9_FIRST)}以後の贈与は、受け取る人が子育て世帯・若い夫婦世帯（特定受贈者）で、床面積
+        {FLOOR_AREA.specifiedMin}㎡以上の住宅なら限度額が上乗せされます。それ以外の人はこれまでと同じ額です。
+      </p>
+      <table>
+        <thead>
+          <tr>
+            <th>受け取る人・住宅</th>
+            <th>省エネ等住宅</th>
+            <th>それ以外</th>
+          </tr>
+        </thead>
+        <tbody>
+          <tr>
+            <td style={{ textAlign: 'left' }}>特定受贈者：新築・未使用住宅の取得</td>
+            <td>{man(LIMITS_R9_SPECIFIED.new.energySaving)}</td>
+            <td>{man(LIMITS_R9_SPECIFIED.new.other)}</td>
+          </tr>
+          <tr>
+            <td style={{ textAlign: 'left' }}>特定受贈者：既存住宅の取得・増改築等</td>
+            <td>{man(LIMITS_R9_SPECIFIED.existing.energySaving)}</td>
+            <td>{man(LIMITS_R9_SPECIFIED.existing.other)}</td>
+          </tr>
+          <tr>
+            <td style={{ textAlign: 'left' }}>それ以外（特定受贈者でない、または{FLOOR_AREA.specifiedMin}㎡未満）</td>
+            <td>{man(LIMITS.energySaving)}</td>
+            <td>{man(LIMITS.other)}</td>
+          </tr>
+        </tbody>
+      </table>
+      <p>
+        特定受贈者は、40歳未満で配偶者がいる人／40歳以上で40歳未満の配偶者がいる人／18歳未満の子と同居している人です。
+        たとえば特定受贈者が省エネ等住宅の新築に{man(EX_R9_AMOUNT)}の贈与を受けると、非課税分{man(EX_R9.exclusion)}を引き、
+        基礎控除後の{man(EX_R9.taxable)}に特例税率を当てて贈与税は<strong>{yen(EX_R9.tax)}</strong>（暦年課税）です。
+      </p>
+      <p>
+        {periodMessage('outline')}
+        2028年以後の贈与は、子育て世帯等の一般住宅の新築の時期や災害危険区域などの見直しがあり、この計算機はまだ対応していません。
+      </p>
+
       <h2>省エネ等住宅とは</h2>
       <p>
         限度額が{man(LIMITS.energySaving)}になる「省エネ等住宅」は、次のいずれかを満たす住宅です。
       </p>
       <ul>
         <li>
-          新築等：<strong>断熱等性能等級5以上かつ一次エネルギー消費量等級6以上</strong>／耐震等級2以上または免震建築物／
+          新築・未使用住宅の取得：<strong>断熱等性能等級5以上かつ一次エネルギー消費量等級6以上</strong>／耐震等級2以上または免震建築物／
           高齢者等配慮対策等級3以上（2023年12月31日までに建築確認を受けたものなどは、断熱等級4以上または一次エネ等級4以上でよい）
         </li>
-        <li>既存住宅：断熱等性能等級4以上または一次エネルギー消費量等級4以上／耐震等級2以上または免震建築物／高齢者等配慮対策等級3以上</li>
+        <li>既存住宅の取得・増改築等：断熱等性能等級4以上または一次エネルギー消費量等級4以上／耐震等級2以上または免震建築物／高齢者等配慮対策等級3以上</li>
       </ul>
       <p>
         満たすことは、住宅性能証明書・建設住宅性能評価書の写し・長期優良住宅や低炭素住宅の認定通知書などで証明し、申告書に添えます。
@@ -191,7 +254,7 @@ export default function Page() {
         </li>
       </ul>
       <p>
-        住宅取得等資金の贈与なら、贈与者が60歳未満でも相続時精算課税を選べます（措法70条の3・国税庁 No.4503）。
+        住宅取得等資金の贈与なら、贈与者が60歳未満でも相続時精算課税を選べます（措法70条の3・国税庁 No.4503。大綱で同じく延長へ）。
         {SETTLEMENT_IRREVOCABLE_NOTE}
         どちらが向くかは財産の総額・家族構成・将来の相続税で変わるため、このページでは差額を並べるところまでにしています。
       </p>
@@ -263,6 +326,10 @@ export default function Page() {
           rel="nofollow noopener noreferrer"
         >
           No.4103「相続時精算課税の選択」
+        </a>
+        ／
+        <a href="https://storage.jimin.jp/pdf/news/policy/214884_1.pdf" target="_blank" rel="nofollow noopener noreferrer">
+          令和9年度税制改正大綱（2026年12月18日）pp.53–55
         </a>
         ／
         <a
