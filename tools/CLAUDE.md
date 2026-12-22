@@ -280,8 +280,9 @@ node scripts/check-sources.mjs   # 最低賃金チェッカーの出典URLの生
 ## 現在の状態と次の一手
 
 - 公開済み: https://hasokon.com/tools/ （S3 + CloudFront。hasokon-home のバケットの tools/ 配下に同期）
-- **ツール125本（`kosei-nenkin-jogen`・`kodomo-nisa`・`shukuhakuzei`・`jidosha-zei`・`hotei-chosho`・`entaizei` が `preview`、43本が `wip`（一覧は `lib/registry.ts` の `stage`）。ほかの76本は `public`。
+- **ツール126本（`kosei-nenkin-jogen`・`kodomo-nisa`・`shukuhakuzei`・`jidosha-zei`・`hotei-chosho`・`entaizei` が `preview`、44本が `wip`（一覧は `lib/registry.ts` の `stage`）。ほかの76本は `public`。
   `mahjong-tensu`（麻雀 点数計算）は年末年始に卓を囲む時期の前、2026-12-20 までに `public` にする（カードの絵・`home/index.html` のカードも同じPRで）。
+  `hiwari-keisan`（日割り計算）はテスト環境で仕様書の「確かめること」を見てから、2027-02-26 までに `public` にする（カードの絵・`home/index.html` のカードも同じPRで）。
   `jido-teate`（児童手当）は次の支給日 2027-02-10 の前、2027-01-31 までに `public` にする（カードの絵・`home/index.html` のカードも同じPRで）。
   `pdf-ketsugo`（PDF 結合・分割）は確定申告の受付 2027-02-16 の前、2027-02-05 までに `public` にする（カードの絵・`home/index.html` のカードも同じPRで）。
   `konin-hiyo-keisan`（婚姻費用）はテスト環境で算定表の升目との突き合わせを確かめたら、2027-01-31 までに `public` にする（カードの絵・`home/index.html` のカードも同じPRで。養育費のページのリンクは `PublicToolLink` なので自動で現れる）。
