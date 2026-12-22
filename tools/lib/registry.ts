@@ -1265,6 +1265,21 @@ export const tools: ToolDef[] = [
     updatedAt: '2026-10-08',
   },
   {
+    // 仕様: docs/features/hiwari-keisan.md
+    slug: 'hiwari-keisan',
+    // 月の一部を切り出す日割りなので CalendarMinus。ほかで使っていない
+    icon: 'CalendarMinus',
+    name: '日割り計算（家賃・給与・月額料金）',
+    description:
+      '月額と期間を入れると、その月の日数・30日・365日・所定労働日（祝日込み）で割った金額を並べて出します。入居・退去の家賃、入社・退職月の給与と欠勤控除、サブスクなどの月額料金に。',
+    category: 'お金・社会保険',
+    // テスト環境で仕様書の「確かめること」を見てから、2027-02-26 までに public にする。
+    // public にする PR で home/index.html・home/404.html のカードと ToolPreview.tsx・ToolArt.tsx の絵を足す
+    stage: 'wip',
+    updatedAt: '2026-12-22',
+    related: ['nissu-keisan', 'tedori-keisan', 'zangyodai-keisan', 'taishokugo-kenko-hoken', 'taishokukin-tedori'],
+  },
+  {
     slug: 'nissu-keisan',
     icon: 'CalendarCheck',
     name: '日数計算・期日計算',

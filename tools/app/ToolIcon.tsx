@@ -23,6 +23,7 @@ import {
   CalendarCheckIcon,
   CalendarHeartIcon,
   CalendarDotsIcon,
+  CalendarMinusIcon,
   CalendarPlusIcon,
   CalendarStarIcon,
   CalendarXIcon,
@@ -157,6 +158,8 @@ const ICONS: Record<string, PhosphorIcon> = {
   CalendarCheck: CalendarCheckIcon,
   CalendarHeart: CalendarHeartIcon,
   CalendarDots: CalendarDotsIcon,
+  // 日割り計算（月の一部を切り出す）
+  CalendarMinus: CalendarMinusIcon,
   CalendarPlus: CalendarPlusIcon,
   CalendarStar: CalendarStarIcon,
   CalendarX: CalendarXIcon,
