@@ -118,6 +118,21 @@ export const tools: ToolDef[] = [
     updatedAt: '2026-11-18',
   },
   {
+    // 仕様: docs/features/amidakuji.md
+    // 公開条件：テスト環境で 2〜30 人を通しで試し（スマホ幅 360px・30 人で名前と当たりが重ならない、
+    // みんなの線を指で置ける）、wip → public（2027-01-08 の 3 学期始業ごろまで）。
+    // public にする PR でカードの絵（ToolPreview / ToolArt）とホームのカードを足す
+    slug: 'amidakuji',
+    icon: 'Ladder',
+    name: 'あみだくじ',
+    description:
+      '名前と当たりを入れるだけの公平なあみだくじ。結果は乱数で先に決めるので誰がどこに当たる確率も同じ。席替え・プレゼント交換に。最大30人。',
+    category: '決める・選ぶ',
+    stage: 'wip',
+    related: ['roulette', 'group', 'bingo', 'dice'],
+    updatedAt: '2026-12-22',
+  },
+  {
     // 仕様: docs/features/bingo-chusenki.md
     slug: 'bingo',
     icon: 'GridFour',
