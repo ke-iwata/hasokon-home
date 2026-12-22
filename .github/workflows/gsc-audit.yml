@@ -138,6 +138,19 @@ jobs:
             echo "::warning::リリースの遅れを数えられませんでした（終了コード $code）。docs/features/honban-release-gap-2026-11-16.md を参照"
           fi
 
+      - name: 公開待ちの tools の期日を見る
+        # 仕様: docs/features/tools-kokai-kijitsu-kire.md の B
+        # 各仕様書の `**公開の期日**：YYYY-MM-DD` を読み、期日を過ぎた wip / preview があれば
+        # ::warning::（スクリプトが出す）。**ジョブは落とさない**：期日を過ぎて出さないのは
+        # 運営の判断でありうる。stage を自動で上げることもしない。本文は Job Summary に出る
+        if: ${{ !cancelled() }}
+        run: |
+          code=0
+          node scripts/stage-deadline.mjs || code=$?
+          if [ "$code" -ne 0 ]; then
+            echo "::warning::公開の期日を数えられませんでした（終了コード $code）。docs/features/tools-kokai-kijitsu-kire.md を参照"
+          fi
+
       - name: 結果を artifact に残す
         # Bing だけが動いた週も残す
         if: always() && hashFiles('audit-out/**') != ''

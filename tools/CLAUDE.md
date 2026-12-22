@@ -104,6 +104,10 @@ robots.txt と ads.txt はここにはない。ドメイン統合により、ど
    生成するので、**`home/llms.txt` に手で足すものは無い**
    （[docs/features/ai-assistant-channel.md](../docs/features/ai-assistant-channel.md)）。
    `updatedAt` には**中身を更新した日**を入れる（sitemap の lastmod になる。ビルド日ではない）
+   **新ツールの仕様書には `**公開の期日**：YYYY-MM-DD`（期日が無ければ `**公開の期日**：なし`）の行を必ず書く。**
+   週次の gsc-audit が `node scripts/stage-deadline.mjs` で読み、期日を過ぎた `wip` / `preview` を warning に出す。
+   行が無い公開待ちは `scripts/test/stage-deadline.test.mjs` が落とす
+   （[docs/features/tools-kokai-kijitsu-kire.md](../docs/features/tools-kokai-kijitsu-kire.md) の B）
 6. **`public` にするPRで、カードの絵を2枚描く**（どちらも slug をキーに1つ。色は直書きしない）。
    - `app/ToolPreview.tsx`：ツール一覧（/tools/）とトップの大きい絵。**そのツールで出てくる答えの形**を
      340×150 で描く。人によって変わる額は［◯円］の伏せ字（`tests/tool-preview.test.ts`）

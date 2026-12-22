@@ -498,3 +498,21 @@ node --test "scripts/test/*.test.mjs"
   「全ファイルが今日変更された」ことになるため、判定できないと明示して落とします。
   `.github/workflows/test.yml` の checkout は `fetch-depth: 0`、手元で落ちたら
   `git fetch --unshallow` を。
+
+## stage-deadline.mjs
+
+公開待ち（`stage` が `public` 以外）の tools の「公開の期日」を見張る。
+仕様: [docs/features/tools-kokai-kijitsu-kire.md](../docs/features/tools-kokai-kijitsu-kire.md) の B
+
+```bash
+node scripts/stage-deadline.mjs
+node scripts/stage-deadline.mjs --today 2027-01-05   # 日付を差し替えて見る
+```
+
+- registry のコメント `仕様: docs/features/<name>.md` から仕様書を開き、`**公開の期日**：YYYY-MM-DD`
+  （期日が無ければ `なし`）を読む。期日切れ・14日以内・それより先・行が無い・書式違いに分ける
+- 期日切れがあれば `::warning::`。**終了コードは 0 のまま**（期日を過ぎて出さないのは運営の判断でありうる）。
+  `stage` を自動で上げることはしない
+- 週次の `.github/workflows/gsc-audit.yml` が回し、本文を Job Summary に出す
+- 行が無い新しい公開待ちは `scripts/test/stage-deadline.test.mjs` が CI で落とす
+  （registry に自分の仕様書が無い既存の 5 本は `scripts/lib/stage-deadline.mjs` の `MISSING_ALLOWLIST`）

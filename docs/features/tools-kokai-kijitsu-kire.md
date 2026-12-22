@@ -1,6 +1,6 @@
 # tools の公開待ち 52本のうち 7本が「本番に出す期日」を過ぎて `wip` のまま、さらに 7本の期日が 1月15日までに来る — 期日の近い順に 3回に分けて `public` にし、期日切れを週次の見張りで知らせる
 
-**状態**：提案（2026-12-22 起票。セッション `session_012RoU2E4FZgfUp3syg896Dk`。定期の企画ルーティン。**このPRは仕様書だけで、コードは触っていない**）
+**状態**：B（期日の見張り）を実装済み（2026-12-22。セッション `session_012RoU2Ghj7SnHFbRNczUgJC`）。A（陣ごとの公開）は未着手。以下は起票時の記録：提案（2026-12-22 起票。セッション `session_012RoU2E4FZgfUp3syg896Dk`。定期の企画ルーティン。**このPRは仕様書だけで、コードは触っていない**）
 2026-12-22 に企画レビュー（#646 のコメント。レビュアー `session_012RoU2EvHMrpKgMKCrvESHU`）の 1〜4 と任意 2 点を反映：第3陣はホームに新しい節「開発・テキスト変換ツール」を足す／陣の PR で registry のコメントにある「public にする PR で〜」のデータ更新も行い、確かめる一覧に列を足す／`missing` は 5 本（`shussan-yoteibi` を追加）／`jisa` の期日を 2026-12-19 に固定し、1 本の仕様書が複数の slug を持つときの扱いを決めた／CI で落ちる条件と warning の区別／第3陣の効果の記録
 **優先度：高（作り終えたページが、検索の山の前に本番へ出ていない。年末年始〜確定申告の山が近い）**
 **着手条件**：第1陣・第2陣は**運営者がテスト環境で下の「確かめる一覧」を見る**こと（各仕様書の公開条件）。期日の見張り（B）は無し
@@ -154,4 +154,12 @@
 
 ## 実装の記録
 
-（実装 PR で追記する）
+### B（期日の見張り）— 2026-12-22（セッション `session_012RoU2Ghj7SnHFbRNczUgJC`）
+
+- `scripts/lib/stage-deadline.mjs`（`parseToolSpecs`・`parseDeadline`・`classify`・`formatReport`・`warningLine`）・`scripts/stage-deadline.mjs`・`scripts/test/stage-deadline.test.mjs`（テスト 1〜6 と、gsc-audit のステップの検査）
+- `.github/workflows/gsc-audit.yml` に「公開待ちの tools の期日を見る」を足した（`!cancelled()`・終了コードで落とさない）
+- registry が指す公開待ちの仕様書 48 本の冒頭（見出しの直下）に `**公開の期日**` を足した。値は上の表と、各仕様書の「いつ `public` にするか」／「期日」の行から：
+  - 第3陣のエンジニア向け 16 本は 2027-02-26。`kiso-taisha`・`bmi` は 2027-01-08、`jisa` は 2026-12-19
+  - 表に無いもの：`bingo` 2026-12-04（「12月第1週（2026-12-04 ごろ）」）・`inshi-zei` 2026-12-20（「2026-12 第3週」）・`kodomo-nisa` 2026-12-15・`jidosha-zei` 2026-12-31（「12月末までに大綱が公表されなければ…`public`」）・`jido-teate`／`konin-hiyo-keisan`／`haito-kazei`／`kabu-sonshitsu-kurikoshi` 2027-01-31・`shukuhakuzei` 2027-01-15・`kaji-anbun`／`pdf-ketsugo` 2027-02-05・`juminzei-keisan` 2027-02-10・`hiwari-keisan`／`nenkin-kurisage` 2027-02-26・`komuin-bonus` 2027-05-31・`otc-ruijiyaku`／`jikan-keisan` なし（期日のない恒常需要）
+- 2026-12-22 に回した結果：**期日切れ 10 本**（計測値2 の 7 本に、`bingo`・`inshi-zei`・`kodomo-nisa` が加わった。この 3 本は期日を「いつ `public` にするか」以外の行に書いていたので、起票時の数えに入っていなかった）・14日以内 2 本（`jidosha-zei`・`gensen-hoshu`）・行が無い 5 本（除外の一覧）
+- A（陣ごとの公開 PR）はこの PR に入れていない（運営者のテスト環境での確認が前提のため、陣ごとに別 PR）
