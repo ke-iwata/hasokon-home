@@ -5,7 +5,7 @@
 **優先度：高。** 新しい入口を増やすより先に、すでに来ている客（Bing 経由の 1,100 セッション／28日）の2ページ目を作るほうが効く
 **対象**：`tools/`（`tools/app/NextStep.tsx`（新規）・`tools/lib/handoff.ts`（新規。クエリの名前と読み書きの部品）・送る側5本の `Calculator.tsx`・受ける側の `Calculator.tsx`・`tools/lib/analytics.ts` の `RelatedClickParams['link_source']` に `'handoff'` を足す・`tools/tests/handoff.test.ts`（新規））。games は対象外（1セッション 2.2〜4.0 ページで回遊はできている）
 **起票**：2026-12-23
-**関連**：[related-tools-topical.md](./related-tools-topical.md)（ページ下部の関連ツールと `related_click`。本提案はそれを置き換えず、結果の直下に足す）・[tool-use-coverage.md](./tool-use-coverage.md)（イベントの命名）・[shussan-yoteibi-keisan.md](./shussan-yoteibi-keisan.md)（`?due=&babies=` の引き継ぎの先例）・[juminzei-hikazei-hantei.md](./juminzei-hikazei-hantei.md)（`juminzei-keisan` への `?nendo=&salary=&pension=&over65=` の先例）・[kokuho-hokenryo-keisan.md](./kokuho-hokenryo-keisan.md)（同日起票。公開後に引き継ぎ先に加える）・[measurement-hygiene.md](./measurement-hygiene.md)
+**関連**：[related-tools-topical.md](./related-tools-topical.md)（ページ下部の関連ツールと `related_click`。本提案はそれを置き換えず、結果の直下に足す）・[tool-use-coverage.md](./tool-use-coverage.md)（イベントの命名）・[shussan-yoteibi-keisan.md](./shussan-yoteibi-keisan.md)（`?due=&babies=` の引き継ぎの先例）・[juminzei-hikazei-hantei.md](./juminzei-hikazei-hantei.md)（`juminzei-keisan` への `?nendo=&salary=&pension=&over65=` の先例）・同日起票の国保料 計算機の提案（#657 の `kokuho-hokenryo-keisan.md`。公開後に引き継ぎ先に加える。マージ後にリンクにする）・[measurement-hygiene.md](./measurement-hygiene.md)
 
 ---
 
@@ -100,7 +100,7 @@
 
 - 上位5本の着地（682 セッション／28日）の 1セッションあたりのページ数を **1.1〜1.3 → 1.4 以上**にする。`related_click`（`link_source: 'handoff'`）を **28 日で 40 回以上**（着地の約 6%）を、公開 4 週間後の目標にする
 - 2ページ目が生まれると、Bing・AI アシスタントから来た客にサイトの幅（社会保険・税の計算機群）が伝わり、直接の再訪（Direct 74）の母数が増える
-- 受け側に「URL で初期値を渡せる」仕組みが共通部品としてできるので、[kokuho-hokenryo-keisan.md](./kokuho-hokenryo-keisan.md) など今後のツールを足すとき、対応表に1行足すだけで引き継げる
+- 受け側に「URL で初期値を渡せる」仕組みが共通部品としてできるので、国保料 計算機（#657）など今後のツールを足すとき、対応表に1行足すだけで引き継げる
 
 ## 工数の見積もり（消費トークン）
 
