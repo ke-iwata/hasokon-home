@@ -455,6 +455,11 @@ node scripts/check-sources.mjs   # 最低賃金チェッカーの出典URLの生
   「施行日は政令で定める」までしか書かない。** 一時金が残るのか・全国一律価格がいくらかは
   一次資料で確認できるまで書かない（`lib/shussan-teate.ts` の `REFORM`）
   （[docs/features/shussan-teate-keisan.md](../docs/features/shussan-teate-keisan.md)）
+- **国保の料率の表（`KOKUHO_TABLES`）と年額の計算は `lib/kokuho.ts` だけが持つ。** 国民健康保険料 計算機と
+  退職後の健康保険 比較の両方が使う（比較の `lib/taishokugo-kenko-hoken.ts` は import して出し直しているだけ）。
+  「特別区の共通基準」は**23区のうち20区**で、中野区・江戸川区は料率が違い、目黒区は介護分の所得割率だけ違う
+  （東京都の一覧表。`UNIFIED_WARDS_NOTE`）。普通徴収の各期は**10円未満**切り捨てで端数は6月
+  （[docs/features/kokuho-hokenryo-keisan.md](../docs/features/kokuho-hokenryo-keisan.md)）
 - 壁ちょうどの年収の扱いは壁ごとに違う（`WallDef.inclusive`）。
   社会保険は「130万円未満」が扶養条件なのでちょうどで該当、税金は超えた分に課税なので非該当
 
