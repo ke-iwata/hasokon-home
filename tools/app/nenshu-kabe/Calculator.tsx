@@ -2,6 +2,8 @@
 
 import { trackToolUse } from '@/lib/analytics';
 import { useEffect, useState } from 'react';
+import { useNextStepQuery } from '@/app/useNextStepQuery';
+import { yenToManInput } from '@/lib/handoff';
 import Link from 'next/link';
 import {
   DAYTIME_STUDENT_EXCLUSION_NOTE,
@@ -46,6 +48,10 @@ const WORKPLACES: { value: Workplace; label: string }[] = [
  */
 export default function Calculator({ buildDate }: { buildDate: string }) {
   const [incomeMan, setIncomeMan] = useState('120');
+  // 「この条件で次を計算する」から来たら年収を引き継ぐ（docs/features/result-handoff-next-step.md）
+  useNextStepQuery('nenshu-kabe', (v) => {
+    if (v.salary !== undefined) setIncomeMan(yenToManInput(v.salary));
+  });
   const [position, setPosition] = useState<Position>('spouse');
   const [workplace, setWorkplace] = useState<Workplace>('not-covered');
   const [hours20, setHours20] = useState(false);

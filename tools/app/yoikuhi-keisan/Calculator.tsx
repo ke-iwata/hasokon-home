@@ -13,6 +13,8 @@ import {
   type IncomeKind,
 } from '@/lib/yoikuhi';
 import { trackToolUse } from '@/lib/analytics';
+import NextStep from '@/app/NextStep';
+import { yoikuhiNextStepValues } from '@/lib/handoff';
 
 const fmtYen = (yen: number) => `${Math.round(yen).toLocaleString('ja-JP')}円`;
 /** 円 → 「◯万円」（表示用。端数は切り捨てず小数1桁まで） */
@@ -225,6 +227,12 @@ export default function Calculator() {
               個別の事情があれば増減します。
             </p>
           </div>
+
+          {/* 義務者の年収を手取り計算機へ。事業所得のときは出さない（docs/features/result-handoff-next-step.md） */}
+          <NextStep
+            from="yoikuhi-keisan"
+            values={yoikuhiNextStepValues(obligorKind, manToYen(obligorIncome))}
+          />
 
           {result.beyondObligeeAxis && (
             <p className="hint">

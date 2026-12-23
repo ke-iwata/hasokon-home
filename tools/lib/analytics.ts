@@ -24,6 +24,7 @@
  */
 
 import { onCLS, onINP, onLCP, type Metric } from 'web-vitals';
+import { privateQueryParamsForHandoff } from '@/lib/handoff';
 
 /** GA4の測定ID（例: 'G-XXXXXXXXXX'）。空なら計測しない */
 export const GA_MEASUREMENT_ID = 'G-2Z0K6Y2FX0';
@@ -144,8 +145,13 @@ export function trackPageView(): void {
  * page_location から `q` を外す（docs/features/subnet-keisan.md「共有のURLと計測」）。
  * ページの側でも `history.replaceState` でクエリを消しているが、page_view の送信と
  * どちらが先に走るかは React の effect の順番次第なので、送る側でも必ず外す。
+ *
+ * 「この条件で次を計算する」の受け側（`?salary=&pension=…`）も、年収・年金額が入るので外す。
+ * 行は `lib/handoff.ts` の対応表から作る（受け側を1行足せばここからも自動で外れる。
+ * docs/features/result-handoff-next-step.md の「4. 計測」）。
  */
 export const PRIVATE_QUERY_PARAMS: Record<string, readonly string[]> = {
+  ...privateQueryParamsForHandoff(),
   '/tools/subnet/': ['q'],
   '/tools/subnet': ['q'],
   '/tools/subnet/index.html': ['q'],
@@ -197,8 +203,11 @@ export interface RelatedClickParams {
   from_tool: string;
   /** 押したカードの slug */
   to_tool: string;
-  /** 'related'＝registry の手書き / 'category'＝同カテゴリ・他カテゴリの埋め草 */
-  link_source: 'related' | 'category';
+  /**
+   * 'related'＝registry の手書き / 'category'＝同カテゴリ・他カテゴリの埋め草 /
+   * 'handoff'＝結果の直下の「この条件で次を計算する」（docs/features/result-handoff-next-step.md）
+   */
+  link_source: 'related' | 'category' | 'handoff';
   transport_type: 'beacon';
 }
 

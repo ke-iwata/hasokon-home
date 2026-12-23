@@ -165,8 +165,11 @@ robots.txt と ads.txt はここにはない。ドメイン統合により、ど
   [docs/features/tool-use-coverage.md](../docs/features/tool-use-coverage.md)）
 - **入力が個人や組織を特定しうるツールの共有URL（`?q=…`）は、page_view に載せない。**
   `lib/analytics.ts` の `PRIVATE_QUERY_PARAMS` にパスとクエリ名を足すと、`trackPageView()` が
-  `page_location` から外す（いまはサブネット計算の `q` だけ。IPアドレスが入るため。
-  [docs/features/subnet-keisan.md](../docs/features/subnet-keisan.md)）
+  `page_location` から外す（サブネット計算の `q`。IPアドレスが入るため。
+  [docs/features/subnet-keisan.md](../docs/features/subnet-keisan.md)）。
+  「この条件で次を計算する」の受け側（`?salary=&pension=…`）の行は `lib/handoff.ts` の
+  `HANDOFF_RECEIVERS` から自動で作るので、受け側を足すときはそちらに1行足す
+  （[docs/features/result-handoff-next-step.md](../docs/features/result-handoff-next-step.md)）
 - **Cookieを使うのでプライバシーポリシーへの記載が必要**。サイト全体の
   `home/privacy.html` の「アクセス解析について」に記載済み。オプトアウトの案内も置いている
 
