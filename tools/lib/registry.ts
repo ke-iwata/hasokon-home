@@ -171,7 +171,7 @@ export const tools: ToolDef[] = [
       '「独身税」とも呼ばれる子ども・子育て支援金の給与天引き額を計算。2026〜2028年度対応。',
     category: 'お金・社会保険',
     stage: 'public',
-    related: ['yoikuhi-keisan', 'koko-jugyoryo', 'shussan-teate', 'ikuji-kyugyo-kyufu'],
+    related: ['kokuho-hokenryo', 'yoikuhi-keisan', 'koko-jugyoryo', 'shussan-teate', 'ikuji-kyugyo-kyufu'],
     updatedAt: '2026-12-07',
   },
   {
@@ -1016,7 +1016,23 @@ export const tools: ToolDef[] = [
       '退職日と前年の所得から、任意継続・国民健康保険・家族の扶養の保険料を退職翌月から24か月の月ごとに比較。令和8年度の子ども・子育て支援金分、任意継続の上限32万円、会社都合の退職で国保が下がる軽減（給与所得30/100）に対応し、2年目の4月に国保へ乗り換えると得になるかまで出します。',
     category: 'お金・社会保険',
     stage: 'public',
+    related: ['kokuho-hokenryo', 'shitsugyo-hoken', 'kosodate-shienkin'],
     updatedAt: '2026-11-04',
+  },
+  {
+    // 仕様: docs/features/kokuho-hokenryo-keisan.md
+    // 2027-02-26 までに preview を経て public（確定申告の山と3月末の退職者に間に合わせる）。
+    // 令和9年度の23区の料率が出たら lib/kokuho.ts の KOKUHO_TABLES に表を足す（未公表でも令和8年度の表で公開する）。
+    // public にする PR で home/index.html・home/404.html のカードと ToolPreview / ToolArt の絵を足す
+    slug: 'kokuho-hokenryo',
+    icon: 'FirstAidKit',
+    name: '国民健康保険料 計算機（令和8年度・令和9年度）',
+    description:
+      '世帯の加入者ごとの年齢と前年の所得から、国保料の年額と月々の額を計算。医療・後期・介護・子ども・子育て支援納付金分の4区分の内訳、7/5/2割軽減の判定理由、未就学児・18歳未満の軽減、非自発的失業者の軽減、限度額まで出します。東京23区の料率が既定で、他の市区町村は料率を入れ替えて使えます。',
+    category: 'お金・社会保険',
+    stage: 'preview',
+    related: ['taishokugo-kenko-hoken', 'kosodate-shienkin', 'juminzei-hikazei', 'kokunen-ikuji-menjo'],
+    updatedAt: '2026-12-23',
   },
   {
     // 仕様: docs/features/shokuji-hojo-hikazei.md

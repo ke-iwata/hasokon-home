@@ -16,7 +16,8 @@
  *   ここで介護（KAIGO_RATE × 2）・子ども・子育て支援金（FISCAL_YEARS）と組み立てる
  * - 子ども・子育て支援金率は lib/kosodate-shienkin.ts の FISCAL_YEARS が唯一の定義。
  *   **0.23% をここに書かない**（令和9年度の更新で取り残されるため）
- * - 国保は市区町村ごとに違う。既定は特別区（東京23区）の共通基準で、年度つきの表で持つ。
+ * - 国保は市区町村ごとに違う。既定は特別区（東京23区）の共通基準で、年度つきの表で持つ
+ *   （表と年額の計算は lib/kokuho.ts。国民健康保険料 計算機と同じ部品を使う）。
  *   表に無い年度は直前の年度で代用し、その月に「代用」の印を付ける
  *
  * ■ 一次情報（2026-10-31 に確認）
@@ -39,8 +40,13 @@ import { addDays, compareDate, daysInMonth, type DateParts } from '@/lib/date-pa
 import { FISCAL_YEARS, type FiscalYearRate } from '@/lib/kosodate-shienkin';
 import { KAIGO_RATE, KYOKAI_HEALTH_RATE_TABLES, type Prefecture } from '@/lib/shaho-ryoritsu';
 import { roundPremium, standardMonthly } from '@/lib/shaho-grades';
-import { salaryIncomeByTable } from '@/lib/furusato-nozei';
-import { salaryIncomeByTableR7 } from '@/lib/nenmatsu-chosei';
+import {
+  KOKUHO_TABLES,
+  kokuhoAnnual,
+  salaryIncomeOf,
+  type Family,
+  type KokuhoTable,
+} from '@/lib/kokuho';
 import { premiumFor } from '@/lib/kokunen-ikuji-menjo';
 import {
   buildSchedule,
@@ -91,67 +97,11 @@ export const FUYO_DAILY_LIMIT_60 = 5_000;
 /** 150万円 ÷ 360 ＝ 4,166.66… の切り上げ */
 export const FUYO_DAILY_LIMIT_19_22 = 4_167;
 
-/** 非自発的失業者の軽減：給与所得を 30/100 とみなす（離職日に65歳未満） */
-export const INVOLUNTARY_RATIO_PERCENT = 30;
+/** 非自発的失業者の軽減の年齢（離職日に65歳未満）。30/100 の率は lib/kokuho.ts */
 export const INVOLUNTARY_AGE_LIMIT = 65;
 
 /** 求職の申込みの既定（退職日の翌日から14日後。離職票が届くのを待つ） */
 export const DEFAULT_APPLY_AFTER_DAYS = 14;
-
-// ------------------------------------------------------------ 国保の料率
-
-/** 国保の 1 区分の料率。率は「万分率」（7.51% → 751）で持つ（小数の誤差を避けるため） */
-export interface KokuhoPart {
-  /** 所得割率（万分率） */
-  rate: number;
-  /** 均等割額（1人。未就学児・18歳未満の扱いは区分ごと） */
-  perCapita: number;
-  /** 賦課限度額 */
-  cap: number;
-}
-
-export interface KokuhoTable {
-  /** 年度（4月始まり） */
-  fiscalYear: number;
-  /** 表の名前（画面の注記に出す） */
-  label: string;
-  /** 医療（基礎）分。未就学児の均等割は5割 */
-  iryo: KokuhoPart;
-  /** 後期高齢者支援金分。未就学児の均等割は5割 */
-  shien: KokuhoPart;
-  /** 介護納付金分（40〜64歳だけ） */
-  kaigo: KokuhoPart;
-  /** 子ども・子育て支援納付金分。perCapita は18歳以上の額（18歳未満は0円） */
-  kodomo: KokuhoPart;
-  /** 所得割の基礎の控除（旧ただし書き所得＝総所得金額等 − これ） */
-  baseDeduction: number;
-  /** 均等割の軽減の基準額 */
-  keigen: { base: number; perMember5: number; perMember2: number; perEarner: number };
-}
-
-/**
- * 【データ更新箇所】特別区（東京23区）の共通基準の国保の料率（年度つき）。
- *
- * 令和8年度の値は大田区「保険料の計算方法」（確定した料率）で 2026-10-31 に確認し、
- * 豊島区の国保運営協議会資料（改正案の表1・表2）と一致した。
- * 子ども・子育て支援納付金分の均等割 1,873円は 1,800円＋18歳未満の10割軽減分の加算73円。
- * 令和9年度の数字（2027年1〜3月に各区が決める）が出たら、表を1つ足すだけで
- * 2027-04 以降の月がそちらで計算される。
- *
- * **被用者保険の支援金率（FISCAL_YEARS）と国保の子ども分の率は別物**なので、ここで持つ。
- */
-export const KOKUHO_TABLES: readonly KokuhoTable[] = [
-  {
-    fiscalYear: 2026,
-    label: '特別区（東京23区）令和8年度',
-    iryo: { rate: 751, perCapita: 47_600, cap: 670_000 },
-    shien: { rate: 280, perCapita: 17_600, cap: 260_000 },
-    kaigo: { rate: 243, perCapita: 17_800, cap: 170_000 },
-    kodomo: { rate: 27, perCapita: 1_873, cap: 30_000 },
-    baseDeduction: 430_000,
-    keigen: { base: 430_000, perMember5: 310_000, perMember2: 570_000, perEarner: 100_000 },
-  },
-];
 
 // ================================================================ 年月の部品
 
@@ -309,108 +259,21 @@ export function ninkeiMonthly(standard: number, cap: number, rate: number): numb
 
 // ================================================================ 国保
 
-/** 一緒に国保に入る家族（本人を除く）。所得は無いものとして扱う */
-export interface Family {
-  /** 未就学児 */
-  preschool: number;
-  /** 18歳未満（未就学児を除く） */
-  minor: number;
-  /** 40〜64歳 */
-  kaigo: number;
-  /** それ以外の18歳以上 */
-  adult: number;
-}
-
-export const NO_FAMILY: Family = { preschool: 0, minor: 0, kaigo: 0, adult: 0 };
-
-export const familyCount = (f: Family) => f.preschool + f.minor + f.kaigo + f.adult;
-
-export interface KokuhoIncome {
-  /** 本人の給与所得（給与収入 − 給与所得控除） */
-  salaryIncome: number;
-  /** 本人の給与以外の所得 */
-  otherIncome: number;
-  /** 給与所得者等か（給与収入があるか）。軽減の基準額の「給与所得者等の数」に使う */
-  hasSalary: boolean;
-  /** 非自発的失業者の軽減（給与所得を 30/100 とみなす）をかけるか */
-  involuntary: boolean;
-}
-
-export interface KokuhoBreakdown {
-  iryo: number;
-  shien: number;
-  kaigo: number;
-  kodomo: number;
-  total: number;
-  /** 均等割の軽減割合（0・2・5・7割） */
-  keigenTenths: 0 | 2 | 5 | 7;
-  /** 所得割の基礎（旧ただし書き所得） */
-  base: number;
-}
-
-/**
- * 国保の年額（その年度に12か月入っていた場合）。
- * 区分ごとに min(所得割 + 均等割（軽減後）, 限度額)。所得割・軽減後の均等割はそれぞれ円未満切り捨て。
- */
-export function kokuhoAnnual(input: {
-  income: KokuhoIncome;
-  family: Family;
-  /** 本人が介護分の対象（40〜64歳）か */
-  selfKaigo: boolean;
-  table: KokuhoTable;
-}): KokuhoBreakdown {
-  const { income, family, selfKaigo, table } = input;
-  const salary = income.involuntary
-    ? Math.floor((income.salaryIncome * INVOLUNTARY_RATIO_PERCENT) / 100)
-    : income.salaryIncome;
-  const total = Math.max(0, salary + Math.max(0, income.otherIncome));
-  const base = Math.max(0, total - table.baseDeduction);
-
-  const members = 1 + familyCount(family);
-  const earners = income.hasSalary ? 1 : 0;
-  const earnerAdd = table.keigen.perEarner * Math.max(0, earners - 1);
-  const keigenTenths: 0 | 2 | 5 | 7 =
-    total <= table.keigen.base + earnerAdd
-      ? 7
-      : total <= table.keigen.base + table.keigen.perMember5 * members + earnerAdd
-        ? 5
-        : total <= table.keigen.base + table.keigen.perMember2 * members + earnerAdd
-          ? 2
-          : 0;
-
-  const shotokuwari = (part: KokuhoPart) => Math.floor((base * part.rate) / 10_000);
-  const reduce = (raw: number) => Math.floor((raw * (10 - keigenTenths)) / 10);
-
-  // 医療・後期：未就学児は均等割5割
-  const fullHeads = 1 + family.minor + family.kaigo + family.adult;
-  const capitaIryoShien = (p: KokuhoPart) =>
-    p.perCapita * fullHeads + (p.perCapita / 2) * family.preschool;
-
-  const part = (p: KokuhoPart, kintouRaw: number, hasShotoku: boolean) =>
-    Math.min(p.cap, (hasShotoku ? shotokuwari(p) : 0) + reduce(kintouRaw));
-
-  const iryo = part(table.iryo, capitaIryoShien(table.iryo), true);
-  const shien = part(table.shien, capitaIryoShien(table.shien), true);
-
-  const kaigoHeads = (selfKaigo ? 1 : 0) + family.kaigo;
-  const kaigo = kaigoHeads === 0 ? 0 : part(table.kaigo, table.kaigo.perCapita * kaigoHeads, selfKaigo);
-
-  // 子ども分：18歳未満は均等割0円
-  const adults = 1 + family.kaigo + family.adult;
-  const kodomo = part(table.kodomo, table.kodomo.perCapita * adults, true);
-
-  return { iryo, shien, kaigo, kodomo, total: iryo + shien + kaigo + kodomo, keigenTenths, base };
-}
-
-/**
- * 給与収入 → 給与所得（その所得の年の給与所得控除。別表第五）。
- * 令和7年分以前は最低保障65万円、令和8年分以後は74万円の表を使う
- */
-export function salaryIncomeOf(salary: number, incomeYear: number): number {
-  const s = Math.floor(Math.max(0, salary));
-  if (s <= 0) return 0;
-  return incomeYear <= 2025 ? salaryIncomeByTableR7(s) : salaryIncomeByTable(s);
-}
+// 国保の料率の表・年額の計算・給与所得は lib/kokuho.ts に移した（国民健康保険料 計算機と共有する。
+// docs/features/kokuho-hokenryo-keisan.md）。この比較の画面・テストが使う名前はここから出し直す
+export {
+  familyCount,
+  INVOLUNTARY_RATIO_PERCENT,
+  KOKUHO_TABLES,
+  kokuhoAnnual,
+  NO_FAMILY,
+  salaryIncomeOf,
+  type Family,
+  type KokuhoBreakdown,
+  type KokuhoIncome,
+  type KokuhoPart,
+  type KokuhoTable,
+} from '@/lib/kokuho';
 
 /**
  * 非自発的失業者の軽減がかかる年度か。
