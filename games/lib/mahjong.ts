@@ -175,7 +175,7 @@ export interface MahjongState {
   drawn: number | null;
   /** 嶺上牌をツモった直後 */
   afterKan: boolean;
-  /** この局で誰かが鳴いたか（ダブル立直・天和・地和・九種九牌の条件） */
+  /** この局で誰かが鳴いたか・槓をしたか（暗槓を含む。ダブル立直・天和・地和・九種九牌の条件） */
   callMade: boolean;
   /** 鳴いた直後に打てない牌の種類（喰い替え） */
   kuikae: number[];
@@ -743,6 +743,8 @@ export function declareKan(s0: MahjongState, kind: number): MahjongState {
     p.hand = p.hand.filter((t) => kindOf(t) !== kind);
     p.calls.push({ type: 'ankan', kind, from: seat, tiles });
     for (const q of s.players) q.ippatsu = false;
+    // 暗槓でも、入ったあとは天和・地和・ダブル立直・九種九牌が成立しない
+    s.callMade = true;
     s.drawn = null;
     return drawRinshan(s, seat);
   }

@@ -14949,20 +14949,45 @@ button.hf-card {
   text-decoration: underline;
 }
 
+/* 和了・流局・終局の結果。**卓の中に収めず、画面に固定したダイアログにする**
+   （卓の中だと横向きのスマホで高さが約210pxしかなく、「次の局へ」が隠れた。#664 のレビュー）。
+   本文（役・符）だけがスクロールし、増減と「次の局へ」は常に見える下端に置く */
 .mjy-overlay {
-  position: absolute;
-  inset: 6px;
-  z-index: 3;
+  position: fixed;
+  left: 50%;
+  top: 50%;
+  transform: translate(-50%, -50%);
+  z-index: 50;
+  display: flex;
+  flex-direction: column;
+  width: min(680px, calc(100vw - 16px));
+  max-height: calc(100dvh - 16px);
+  background: var(--surface);
+  color: var(--text);
+  border: 1px solid var(--border);
+  border-radius: var(--radius);
+  box-shadow: 0 0 0 100vmax rgb(0 0 0 / 35%), 0 4px 18px rgb(0 0 0 / 30%);
+}
+
+.mjy-overlay-body {
+  flex: 1 1 auto;
+  min-height: 0;
+  overflow: auto;
   display: flex;
   flex-direction: column;
   align-items: center;
   gap: 6px;
-  padding: 10px 14px;
-  overflow: auto;
-  background: var(--surface);
-  color: var(--text);
-  border-radius: var(--radius);
-  box-shadow: 0 4px 18px rgb(0 0 0 / 30%);
+  padding: 10px 14px 4px;
+}
+
+.mjy-overlay-foot {
+  flex: none;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 6px;
+  padding: 6px 14px 10px;
+  border-top: 1px solid var(--border);
 }
 
 .mjy-overlay h3 {
@@ -15181,6 +15206,26 @@ button.hf-card {
 
   .mjy-hint {
     margin: 2px 0 0;
+  }
+
+  /* 結果のダイアログも詰める（役・符の表は横に並べたまま） */
+  .mjy-overlay-body {
+    padding: 6px 10px 2px;
+    gap: 4px;
+  }
+
+  .mjy-overlay-foot {
+    padding: 4px 10px 6px;
+    gap: 4px;
+  }
+
+  .mjy-win-body {
+    font-size: 0.72rem;
+    line-height: 1.3;
+  }
+
+  .mjy-win-hand {
+    --mjy-sm: 18px;
   }
 }
 

@@ -43,6 +43,7 @@ import {
   resumeDataOf,
   riichiDiscards,
   roundLabel,
+  ranking,
   ronWin,
   seatWind,
   startRound,
@@ -461,9 +462,12 @@ export default function Game() {
 
   const resultPanel = (() => {
     if (game.phase === 'gameEnd') {
-      const order = [0, 1, 2, 3].sort((a, b) => game.players[b].score - game.players[a].score);
+      // 記録に入る順位（同点は起家に近い席が上）と同じ並びにする
+      const rank = ranking(game.players.map((p) => p.score), game.startDealer);
+      const order = [0, 1, 2, 3].sort((a, b) => rank[a] - rank[b]);
       return (
         <div className="mjy-overlay" role="dialog" aria-label="対局の結果">
+          <div className="mjy-overlay-body">
           <h3>対局終了</h3>
           <ol className="mjy-final">
             {order.map((seat) => (
@@ -472,9 +476,12 @@ export default function Game() {
               </li>
             ))}
           </ol>
-          <button type="button" className="btn btn-primary" onClick={() => startNewGame(settings.rules)}>
-            もう1回打つ
-          </button>
+          </div>
+          <div className="mjy-overlay-foot">
+            <button type="button" className="btn btn-primary" onClick={() => startNewGame(settings.rules)}>
+              もう1回打つ
+            </button>
+          </div>
         </div>
       );
     }
@@ -483,6 +490,7 @@ export default function Game() {
     const w = r.wins[0];
     return (
       <div className="mjy-overlay" role="dialog" aria-label="局の結果">
+        <div className="mjy-overlay-body">
         {w ? (
           <>
             <h3>
@@ -541,6 +549,9 @@ export default function Game() {
             )}
           </>
         )}
+        </div>
+        {/* 増減と「次の局へ」は常に見える下端に置く（役が多くても本文だけがスクロールする） */}
+        <div className="mjy-overlay-foot">
         <p className="mjy-deltas">
           {r.deltas.map((d, i) => (
             <span key={i}>
@@ -551,6 +562,7 @@ export default function Game() {
         <button type="button" className="btn btn-primary" onClick={goNext}>
           {nextRoundData(game, 0) ? '次の局へ' : '結果を見る'}
         </button>
+        </div>
       </div>
     );
   })();
@@ -713,7 +725,8 @@ export default function Game() {
       </p>
 
       <div className="mjy-hand" role="group" aria-label="自分の手牌" onKeyDown={onHandKey}>
-        {[...me.hand.filter((t) => t !== game.drawn), ...(game.drawn !== null && myTurn ? [game.drawn] : [])].map((t) => {
+        {/* 局の終わり・終局では手牌の列を空にする（和了の画面と同じ牌を2か所に出さない。列の高さは CSS で固定） */}
+        {(game.phase === 'roundEnd' || game.phase === 'gameEnd' ? [] : [...me.hand.filter((t) => t !== game.drawn), ...(game.drawn !== null && myTurn ? [game.drawn] : [])]).map((t) => {
           const isDrawn = t === game.drawn;
           const playable = myTurn && (riichiMode ? riichiOk : legal).includes(t);
           const info = hints?.perTile.get(kindOf(t));
@@ -744,7 +757,7 @@ export default function Game() {
             </button>
           );
         })}
-        <Calls calls={me.calls} rules={rules} />
+        {game.phase !== 'roundEnd' && game.phase !== 'gameEnd' && <Calls calls={me.calls} rules={rules} />}
       </div>
 
       <div className="btn-row mjy-actions">

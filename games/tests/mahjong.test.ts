@@ -2,6 +2,9 @@ import { describe, expect, it } from 'vitest';
 import { seededRng } from '@/lib/cards';
 import {
   buildWall,
+  canKyuushu,
+  declareKan,
+  LIVE_WALL,
   DEFAULT_GAME_RULES,
   declareTsumo,
   discard,
@@ -202,6 +205,26 @@ describe('ツモ・ロン・フリテン', () => {
     }
     const locked = { ...s, players: s.players.map((p, i) => (i === seat ? { ...p, riichi: true } : p)) };
     expect(legalDiscards(locked)).toEqual([drawn]);
+  });
+});
+
+describe('槓のあと', () => {
+  it('第1ツモで暗槓して嶺上牌でツモっても天和にならない（嶺上開花は付く）', () => {
+    const base = newGame(DEFAULT_GAME_RULES, 21);
+    const seat = base.dealer;
+    const hand = tiles('1111m234p567s678s9s');
+    const s0 = withHand(base, seat, hand, hand[hand.length - 1]);
+    const nineSou = tiles('9s')[0] - 1;
+    s0.wall = s0.wall.slice();
+    s0.wall[LIVE_WALL] = nineSou;
+    const s = declareKan(s0, 0);
+    expect(s.drawn).toBe(nineSou);
+    expect(s.callMade).toBe(true);
+    const w = tsumoWin(s);
+    expect(w).not.toBeNull();
+    expect(w!.yakuman.map((y) => y.name)).not.toContain('天和');
+    expect(w!.yaku.map((y) => y.name)).toContain('嶺上開花');
+    expect(canKyuushu(s)).toBe(false);
   });
 });
 
