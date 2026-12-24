@@ -14712,6 +14712,478 @@ button.hf-card {
   }
 }
 
+/* ---- 麻雀（4人打ち）app/mahjong/Game.tsx ----
+   仕様: docs/features/game-mahjong-yonin.md の「画面」。
+   卓は3×3の格子（上=対面・左=上家・右=下家・下=自分の河・中央=点数）。
+   **河と鳴きの枠は height で固定する**（捨て牌が増えても卓の高さを変えない）。
+   和了・流局の結果は卓の上に重ねる（出ても消えても下の手牌が動かない）。
+   牌の地は明暗どちらのテーマでも象牙色のまま（麻雀ソリティアの .mj-face と同じ理由で直書き） */
+.mjy-card {
+  --mjy-sm: 20px;
+  --mjy-md: 44px;
+  min-height: 600px;
+}
+
+.mjy-controls {
+  margin: 0 0 6px;
+}
+
+.mjy-toggle {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  min-height: 44px;
+  font-size: 0.9rem;
+  cursor: pointer;
+}
+
+.mjy-rules summary {
+  cursor: pointer;
+  font-size: 0.85rem;
+  color: var(--muted);
+}
+
+.mjy-rules .btn-row {
+  margin: 8px 0 0;
+}
+
+.mjy-note {
+  display: block;
+  font-size: 0.75rem;
+  color: var(--muted);
+  margin: 4px 0 0;
+}
+
+.mjy-status {
+  margin: 6px 0;
+  line-height: 1.5;
+}
+
+.mjy-dora {
+  display: inline-flex;
+  align-items: center;
+  gap: 4px;
+}
+
+.mjy-tile {
+  position: relative;
+  display: inline-block;
+  flex: none;
+  width: var(--mjy-md);
+  aspect-ratio: 40 / 54;
+  background: #fdfbf5;
+  border: 1px solid #c9bfa8;
+  border-radius: 4px;
+  box-shadow: 0 1px 0 #b3a888;
+  vertical-align: middle;
+}
+
+.mjy-tile.sm {
+  width: var(--mjy-sm);
+  border-radius: 2px;
+}
+
+.mjy-tile .mj-face {
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+}
+
+/* 立直宣言の牌は横に向ける */
+.mjy-tile.side {
+  transform: rotate(90deg);
+  margin: 0 3px;
+}
+
+/* 赤ドラ：色に頼らず角に「赤」の印も付ける（色覚の違いへの配慮） */
+.mjy-tile.red {
+  border-color: #b3261e;
+}
+
+.mjy-aka {
+  position: absolute;
+  top: -1px;
+  right: -1px;
+  padding: 0 2px;
+  font-size: 9px;
+  line-height: 1.2;
+  font-weight: 700;
+  color: #fff;
+  background: #b3261e;
+  border-radius: 0 3px 0 3px;
+}
+
+.mjy-tile.sm .mjy-aka {
+  font-size: 7px;
+}
+
+.mjy-table {
+  position: relative;
+  display: grid;
+  grid-template-columns: 1fr 1.1fr 1fr;
+  grid-template-rows: 92px 104px 92px;
+  grid-template-areas:
+    'left top right'
+    'left center right'
+    'left bottom right';
+  gap: 6px;
+  padding: 8px;
+  background: var(--mj-felt);
+  border-radius: var(--radius);
+  color: #f4f1e8;
+}
+
+.mjy-seat {
+  display: flex;
+  flex-direction: column;
+  gap: 3px;
+  min-width: 0;
+  overflow: hidden;
+}
+
+.mjy-top {
+  grid-area: top;
+}
+
+.mjy-left {
+  grid-area: left;
+}
+
+.mjy-right {
+  grid-area: right;
+}
+
+.mjy-bottom {
+  grid-area: bottom;
+}
+
+.mjy-seat-head {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 4px;
+  font-size: 0.75rem;
+  line-height: 1.4;
+  height: 2.8em;
+  overflow: hidden;
+}
+
+.mjy-wind {
+  display: inline-block;
+  min-width: 1.4em;
+  text-align: center;
+  border: 1px solid currentColor;
+  border-radius: 3px;
+  font-weight: 700;
+}
+
+.mjy-wind.dealer {
+  background: #f4f1e8;
+  color: var(--mj-felt);
+}
+
+.mjy-riichi {
+  padding: 0 4px;
+  background: #b3261e;
+  color: #fff;
+  border-radius: 3px;
+  font-weight: 700;
+}
+
+.mjy-count {
+  opacity: 0.8;
+}
+
+.mjy-calls {
+  display: inline-flex;
+  flex-wrap: wrap;
+  gap: 4px;
+}
+
+.mjy-call {
+  display: inline-flex;
+  gap: 1px;
+}
+
+.mjy-river {
+  display: grid;
+  /* 列は枠の幅いっぱいに（上下の河は横長・左右の河は縦長になる） */
+  grid-template-columns: repeat(auto-fill, var(--mjy-sm));
+  grid-auto-rows: calc(var(--mjy-sm) * 54 / 40);
+  gap: 2px;
+  align-content: start;
+  overflow: hidden;
+}
+
+.mjy-center {
+  grid-area: center;
+  display: grid;
+  grid-template-areas:
+    '. s2 .'
+    's3 . s1'
+    '. s0 .';
+  align-items: center;
+  justify-items: center;
+  background: color-mix(in srgb, #000 22%, transparent);
+  border-radius: 8px;
+  font-size: 0.8rem;
+  font-variant-numeric: tabular-nums;
+}
+
+.mjy-score.s0 {
+  grid-area: s0;
+}
+.mjy-score.s1 {
+  grid-area: s1;
+}
+.mjy-score.s2 {
+  grid-area: s2;
+}
+.mjy-score.s3 {
+  grid-area: s3;
+}
+
+.mjy-score.turn {
+  font-weight: 700;
+  text-decoration: underline;
+}
+
+.mjy-overlay {
+  position: absolute;
+  inset: 6px;
+  z-index: 3;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 6px;
+  padding: 10px 14px;
+  overflow: auto;
+  background: var(--surface);
+  color: var(--text);
+  border-radius: var(--radius);
+  box-shadow: 0 4px 18px rgb(0 0 0 / 30%);
+}
+
+.mjy-overlay h3 {
+  margin: 0;
+  font-size: 1rem;
+}
+
+.mjy-win-hand {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 2px;
+  justify-content: center;
+  --mjy-sm: 24px;
+}
+
+.mjy-win-body {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 16px;
+  justify-content: center;
+  font-size: 0.8rem;
+}
+
+.mjy-yaku th,
+.mjy-fu th {
+  text-align: left;
+  font-weight: 400;
+  padding-right: 12px;
+}
+
+.mjy-fu caption {
+  white-space: nowrap;
+  font-size: 0.75rem;
+  color: var(--muted);
+  text-align: left;
+}
+
+.mjy-points {
+  margin: 0;
+  font-size: 0.95rem;
+}
+
+.mjy-deltas {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 12px;
+  margin: 0;
+  font-size: 0.85rem;
+  font-variant-numeric: tabular-nums;
+}
+
+.mjy-final {
+  margin: 0;
+  font-size: 0.95rem;
+}
+
+.mjy-final .me {
+  font-weight: 700;
+}
+
+/* 初心者モードの1行。出ても消えても下が動かないよう高さを固定 */
+.mjy-hint {
+  height: 1.5em;
+  line-height: 1.5;
+  overflow: hidden;
+  margin: 6px 0 0;
+  font-size: 0.85rem;
+  color: var(--muted);
+  text-align: center;
+}
+
+.mjy-hand {
+  display: flex;
+  align-items: flex-end;
+  gap: 2px;
+  height: 78px;
+  padding-top: 10px;
+}
+
+/* 当たり判定は 幅32px・高さ44px 以上（見た目の牌が小さくても上下に広げる） */
+.mjy-hand-tile {
+  display: inline-flex;
+  flex-direction: column;
+  align-items: center;
+  min-width: 32px;
+  min-height: 44px;
+  padding: 0;
+  background: none;
+  border: none;
+  cursor: pointer;
+  transition: transform 0.1s;
+}
+
+.mjy-hand-tile.drawn {
+  margin-left: 10px;
+}
+
+.mjy-hand-tile.lifted,
+.mjy-hand-tile:focus-visible {
+  transform: translateY(-8px);
+}
+
+.mjy-hand-tile:focus-visible {
+  outline: 2px solid var(--brand);
+  outline-offset: 2px;
+}
+
+.mjy-hand-tile.dim {
+  cursor: default;
+}
+
+.mjy-hand-tile:disabled .mjy-tile {
+  filter: brightness(0.92);
+}
+
+.mjy-tile-note {
+  height: 1.3em;
+  line-height: 1.3;
+  font-size: 0.7rem;
+  color: var(--muted);
+}
+
+.mjy-hand .mjy-calls {
+  margin-left: auto;
+  --mjy-sm: 26px;
+}
+
+.mjy-actions {
+  min-height: 44px;
+  margin: 6px 0 0;
+}
+
+.mjy-actions .btn {
+  min-height: 44px;
+}
+
+.mjy-restart {
+  margin-left: auto;
+}
+
+.mjy-confirm {
+  font-size: 0.85rem;
+  font-weight: 600;
+}
+
+.mjy-yaku-table {
+  width: 100%;
+  border-collapse: collapse;
+  font-size: 0.85rem;
+}
+
+.mjy-yaku-table th,
+.mjy-yaku-table td {
+  border-bottom: 1px solid var(--border);
+  padding: 4px 6px;
+  text-align: left;
+  vertical-align: top;
+}
+
+/* スマホ：手牌は1段のまま画面幅いっぱいに、河を縮める。縦向きでも遊べるようにする */
+@media (max-width: 600px) {
+  .mjy-card {
+    --mjy-sm: 14px;
+    min-height: 0;
+  }
+
+  .mjy-table {
+    grid-template-rows: 90px 100px 90px;
+    padding: 4px;
+    gap: 4px;
+  }
+
+  .mjy-hand {
+    gap: 0;
+    height: 74px;
+  }
+
+  .mjy-hand-tile {
+    flex: 1 1 0;
+    min-width: 0;
+    min-height: 56px;
+  }
+
+  .mjy-hand-tile .mjy-tile {
+    width: 100%;
+    max-width: var(--mjy-md);
+  }
+
+  .mjy-hand-tile.drawn {
+    margin-left: 4px;
+  }
+}
+
+/* 横向きのスマホ（高さが足りない）：卓と手牌を詰めて、卓〜操作の段が1画面に入るようにする */
+@media (max-height: 500px) {
+  .mjy-card {
+    --mjy-sm: 14px;
+    --mjy-md: 34px;
+    min-height: 0;
+  }
+
+  .mjy-table {
+    grid-template-rows: 66px 70px 66px;
+    padding: 4px;
+    gap: 4px;
+  }
+
+  .mjy-seat-head {
+    font-size: 0.7rem;
+  }
+
+  .mjy-hand {
+    height: 62px;
+    padding-top: 6px;
+  }
+
+  .mjy-hint {
+    margin: 2px 0 0;
+  }
+}
+
 /* ---- ゲーム一覧（/games/）のジャンル見出し・目次・列 ----
    仕様: docs/features/games-ichiran-genre.md の B。
    **このブロックだけで閉じる**（スマホ2列が悪かったときに戻せるように）。
@@ -14806,3 +15278,4 @@ button.hf-card {
     display: none;
   }
 }
+
