@@ -53,7 +53,8 @@ export default function NextStep({
           padding: 0,
           display: 'grid',
           gap: 8,
-          gridTemplateColumns: 'repeat(auto-fit, minmax(260px, 1fr))',
+          // .card の中に置くので、幅320pxの端末では内側が260pxより狭い。min() で枠からはみ出さないようにする
+          gridTemplateColumns: 'repeat(auto-fit, minmax(min(260px, 100%), 1fr))',
         }}
       >
         {links.map((l) => (

@@ -254,6 +254,8 @@ describe('受け入れ条件6・8：結果が出ていなければ出さない�
     expect(margin, 'section の margin が見つからない').not.toBeNull();
     expect(Number(margin![2])).toBeGreaterThanOrEqual(24);
     expect(src).toContain('minHeight: 44');
+    // .card の中なので最小幅は min(260px, 100%)（幅320pxでカードの枠からはみ出さない）
+    expect(src).toContain('minmax(min(260px, 100%), 1fr)');
     expect(src).toContain("trackRelatedClick(from, l.to, 'handoff')");
   });
 });
