@@ -2,6 +2,7 @@
 
 import { trackToolUse } from '@/lib/analytics';
 import { useState } from 'react';
+import NextStep from '@/app/NextStep';
 import {
   EXEMPT_BELOW,
   calc,
@@ -184,6 +185,12 @@ export default function Calculator() {
           </p>
         )}
       </div>
+
+      {/* 年金の年額と年齢を住民税非課税の判定へ（docs/features/result-handoff-next-step.md） */}
+      <NextStep
+        from="nenkin-gensen"
+        values={(Number(annual) || 0) > 0 ? { pension: Number(annual), over65: age65 } : null}
+      />
 
       <h3 style={{ marginTop: 22 }}>1回あたりの所得税（2か月分の年金 {yen(r.payment)}）</h3>
       <table>

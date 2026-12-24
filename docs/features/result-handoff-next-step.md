@@ -1,6 +1,6 @@
 # 計算結果の直下に「この条件で次を計算する」— 着地の上位5本（養育費・住民税非課税・年金の源泉徴収・子ども・子育て支援金・ふるさと納税）が「1ページ見て帰る」（1セッションあたり 1.08〜1.27 ページ）。関連ツールはページの 80% の深さ（FAQ の後ろ）にあって、公開後10日で押されたのは9回。結果のすぐ下に次の1〜2本を、**入れた年収・年金額などを引き継いだリンク**で置き、`related_click` の `link_source: 'handoff'` で測る
 
-**状態**：提案（2026-12-23 起票。セッション `session_012RoU2FJycXXUKjNNJpVh8r`。定期の企画ルーティン。このPRは仕様書だけで、実装コードは含まない）。2026-12-23 の企画レビュー（#658 のコメント。レビュアー `session_012RoU2JZQsNnv33ooPzrqer`）の必須2点と推奨2点を反映：年収・年金額のクエリを GA4 の `page_location` から外すことを確定（対応表から `PRIVATE_QUERY_PARAMS` を作る・`juminzei-keisan` も同じ扱い）／`NextStep` は `Calculator` の中で広告より上、24px 以上の余白と見出し・スマホは縦1列／養育費は義務者と名指しし事業所得ではカードを出さない／関数名を `parseHandoffQuery` と重ねない
+**状態**：実装済み・本番未反映（2026-12-23 実装 PR。次の `v*` リリースで本番へ）。提案（2026-12-23 起票。セッション `session_012RoU2FJycXXUKjNNJpVh8r`。定期の企画ルーティン。このPRは仕様書だけで、実装コードは含まない）。2026-12-23 の企画レビュー（#658 のコメント。レビュアー `session_012RoU2JZQsNnv33ooPzrqer`）の必須2点と推奨2点を反映：年収・年金額のクエリを GA4 の `page_location` から外すことを確定（対応表から `PRIVATE_QUERY_PARAMS` を作る・`juminzei-keisan` も同じ扱い）／`NextStep` は `Calculator` の中で広告より上、24px 以上の余白と見出し・スマホは縦1列／養育費は義務者と名指しし事業所得ではカードを出さない／関数名を `parseHandoffQuery` と重ねない
 **いつ `public` にするか**：フラグの対象外（公開中のページへの追加）。**確定申告の山（2/16〜）の前、2027-02-10 までに本番へ**
 **優先度：高。** 新しい入口を増やすより先に、すでに来ている客（Bing 経由の 1,100 セッション／28日）の2ページ目を作るほうが効く
 **対象**：`tools/`（`tools/app/NextStep.tsx`（新規）・`tools/lib/handoff.ts`（新規。クエリの名前と読み書きの部品）・送る側5本の `Calculator.tsx`・受ける側の `Calculator.tsx`・`tools/lib/analytics.ts` の `RelatedClickParams['link_source']` に `'handoff'` を足す・`tools/tests/handoff.test.ts`（新規））。games は対象外（1セッション 2.2〜4.0 ページで回遊はできている）
@@ -127,4 +127,21 @@
 
 ## 実装の記録
 
-（実装 PR で追記する）
+2026-12-23 実装（セッション `session_012RoU2DqFih5M9JbA4fcirX`）。
+
+- `tools/lib/handoff.ts`：クエリの名前（`HANDOFF_KEYS`）、受け側の表（`HANDOFF_RECEIVERS`）、送る側の表（`NEXT_STEP_ROUTES`）、
+  `buildNextStepQuery()`・`parseNextStepQuery()`・`nextStepLinks()`・`privateQueryParamsForHandoff()`。
+  registry は import しない（`lib/analytics.ts` から読むため）。公開中かどうかは `nextStepLinks()` の引数 `isPublic` で渡す
+- `tools/app/NextStep.tsx`：送る側5本の `.card` の中、主な結果の直後に置いた（広告は `.card` の外なので、カードと広告のあいだには
+  `NextStep` の `margin-bottom: 32px`＋カードの余白が入る）。`tool-card`、見出し「この条件で次を計算する」、
+  `repeat(auto-fit, minmax(260px, 1fr))` で幅 375px では1列、カードの高さは 58〜86px
+- `tools/app/useNextStepQuery.ts`：受け側がマウント後に `window.location.search` を読み、読めた値があれば `tool_use` の `handoff_open` を送る
+- 受け側の単位：`tedori-keisan`・`furusato-nozei`・`nenshu-kabe` は万円の入力欄に換算、`juminzei-hikazei`・`nenkin-shien-kyufukin` は円のまま
+- **合わない組の扱い**：`nenkin-shien-kyufukin` は年齢を生年月日から出すので `over65` は受け取らない（年金の収入だけ）。
+  `juminzei-hikazei` は年金だけが来たとき給与を0円にする（既定の119万円を残さない）
+- `juminzei-hikazei` → `juminzei-keisan` は、これまで本文にあったリンク（`PublicToolLink`）を `NextStep` に移した
+  （同じ名前・同じ値のクエリ。公開後に2本並ばないように）。`juminzei-keisan` の `parseQuery()` は書き換えていない
+- `juminzei-hikazei` → `nenkin-shien-kyufukin` は「65歳以上・給与0・年金あり」のときだけ出す（`juminzeiHikazeiNextTargets()`）
+- `kosodate-shienkin` の年収は「月収×12＋年間賞与」
+- テスト：`tools/tests/handoff.test.ts`（受け入れ条件1〜8。6 の配置はソースの検査と Playwright での実測：
+  PC 1366×768・スマホ 375×667 で見出し・余白 32px・1列・高さ 44px 以上を確認）

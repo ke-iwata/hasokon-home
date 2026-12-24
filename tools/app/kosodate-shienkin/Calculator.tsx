@@ -3,6 +3,8 @@
 import { trackToolUse } from '@/lib/analytics';
 import { useState } from 'react';
 import { calcShienkin } from '@/lib/kosodate-shienkin';
+import NextStep from '@/app/NextStep';
+import { shienkinNextStepValues } from '@/lib/handoff';
 
 const fmt = (n: number) => n.toLocaleString('ja-JP');
 
@@ -93,6 +95,8 @@ export default function Calculator() {
             {r.fiscalYear}年度：{r.note}
           </p>
         ))}
+      {/* 年収（月収×12＋賞与）を手取り・ふるさと納税へ（docs/features/result-handoff-next-step.md） */}
+      <NextStep from="kosodate-shienkin" values={shienkinNextStepValues(monthlyNum, bonusNum)} />
     </div>
   );
 }

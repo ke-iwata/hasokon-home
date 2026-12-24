@@ -1,6 +1,7 @@
 'use client';
 
 import { useEffect, useState } from 'react';
+import { useNextStepQuery } from '@/app/useNextStepQuery';
 import { parseDate, type DateParts } from '@/lib/date-parts';
 import { trackToolUse } from '@/lib/analytics';
 import {
@@ -53,6 +54,10 @@ export default function Calculator() {
   const [dependents, setDependents] = useState('0');
   const [children, setChildren] = useState('1');
   const [asOf, setAsOf] = useState<DateParts>(FALLBACK_AS_OF);
+  // 「この条件で次を計算する」から来たら年金の収入を引き継ぐ（円のまま。docs/features/result-handoff-next-step.md）
+  useNextStepQuery('nenkin-shien-kyufukin', (v) => {
+    if (v.pension !== undefined) setPensionIncome(String(v.pension));
+  });
 
   // 今日の日付は描画後に入れる（静的HTMLとの食い違いで hydration が落ちないように）
   useEffect(() => {
