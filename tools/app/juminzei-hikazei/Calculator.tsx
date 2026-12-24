@@ -20,8 +20,9 @@ import {
   type PersonInput,
   type Status,
 } from '@/lib/juminzei-hikazei';
-import { buildQuery } from '@/lib/juminzei-keisan';
-import PublicToolLink from '@/app/PublicToolLink';
+import NextStep from '@/app/NextStep';
+import { useNextStepQuery } from '@/app/useNextStepQuery';
+import { juminzeiHikazeiNextTargets } from '@/lib/handoff';
 
 const fmtYen = (yen: number) => `${yen.toLocaleString('ja-JP')}円`;
 const fmtMan = (yen: number) => `${(yen / 10_000).toLocaleString('ja-JP')}万円`;
@@ -130,6 +131,16 @@ export default function Calculator() {
   const [special, setSpecial] = useState(false);
   const [kyuchiChoice, setKyuchiChoice] = useState<Kyuchi | 'unknown'>('unknown');
   const [members, setMembers] = useState<MemberDraft[]>([]);
+  // 「この条件で次を計算する」から来たら年度・収入・年齢を引き継ぐ（docs/features/result-handoff-next-step.md）。
+  // 年金の源泉徴収からは年金だけが来るので、渡されなかった収入は0円にする（既定の給与119万円を残さない）
+  useNextStepQuery('juminzei-hikazei', (v) => {
+    if (v.nendo !== undefined) setNendo(v.nendo);
+    if (v.salary !== undefined || v.pension !== undefined) {
+      setSalary(String(v.salary ?? 0));
+      setPension(String(v.pension ?? 0));
+    }
+    if (v.over65 !== undefined) setOver65(v.over65);
+  });
 
   const rule = NENDO_RULES[nendo];
   const kyuchi: Kyuchi = kyuchiChoice === 'unknown' ? 1 : kyuchiChoice;
@@ -307,16 +318,12 @@ export default function Calculator() {
         <p className="hint">所得割は給与{fmtYen(r.maxSalaryShotokuwari)}までかかりません。</p>
       )}
       {r.status !== 'none' && <KintowariNote />}
-      {r.status === 'taxed' && (
-        // 住民税計算機が public になった日から出る（docs/features/juminzei-keisan.md）。同じ入力をクエリで渡す
-        <PublicToolLink slug="juminzei-keisan">
-          <p className="hint" style={{ margin: '6px 0 0' }}>
-            <Link href={`/juminzei-keisan/${buildQuery({ nendo, salary: self.salary, pension: self.pension, over65 })}`}>
-              いくらかかるか計算する（住民税 計算機）
-            </Link>
-          </p>
-        </PublicToolLink>
-      )}
+      {/* 住民税の計算機は public になった日から出る（docs/features/juminzei-keisan.md）。同じ入力をクエリで渡す */}
+      <NextStep
+        from="juminzei-hikazei"
+        values={{ nendo, salary: self.salary, pension: self.pension, over65 }}
+        only={juminzeiHikazeiNextTargets(self, r.status === 'taxed')}
+      />
 
       {all && (all[2].status !== all[1].status || all[3].status !== all[1].status) && (
         <div className="panel quiet">

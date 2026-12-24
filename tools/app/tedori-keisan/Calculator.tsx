@@ -3,6 +3,8 @@
 import { trackToolUse } from '@/lib/analytics';
 import { useState } from 'react';
 import Link from 'next/link';
+import { useNextStepQuery } from '@/app/useNextStepQuery';
+import { yenToManInput } from '@/lib/handoff';
 import {
   HEALTH_CAP_INCOME,
   HEALTH_STANDARD_MIN,
@@ -26,6 +28,10 @@ const AGE_BANDS = [
 export default function Calculator() {
   const [incomeMan, setIncomeMan] = useState('500');
   const [ageBand, setAgeBand] = useState<(typeof AGE_BANDS)[number]['value']>('under40');
+  // 「この条件で次を計算する」から来たら年収を引き継ぐ（docs/features/result-handoff-next-step.md）
+  useNextStepQuery('tedori-keisan', (v) => {
+    if (v.salary !== undefined) setIncomeMan(yenToManInput(v.salary));
+  });
 
   const income = Math.max(0, Number(incomeMan) || 0) * 10_000;
   const r = calcTedori({ income, kaigo: ageBand === '40to64' });

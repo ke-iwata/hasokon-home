@@ -14,6 +14,9 @@ import {
   type TaxYear,
 } from '@/lib/furusato-nozei';
 import { toYmd } from '@/lib/nenshu-kabe';
+import NextStep from '@/app/NextStep';
+import { useNextStepQuery } from '@/app/useNextStepQuery';
+import { yenToManInput } from '@/lib/handoff';
 import { EMPLOYMENT_RATE, HEALTH_RATE, PENSION_RATE, ratePercent } from '@/lib/shaho-ryoritsu';
 
 const yen = (v: number) => `${Math.round(v).toLocaleString('ja-JP')}円`;
@@ -110,6 +113,10 @@ export default function Calculator({ buildDate }: { buildDate: string }) {
   // 切り替えを畳んだあとは、既定の年分で計算する
   const year = selectable ? taxYear : DEFAULT_TAX_YEAR;
   const [incomeMan, setIncomeMan] = useState('500');
+  // 「この条件で次を計算する」から来たら年収を引き継ぐ（docs/features/result-handoff-next-step.md）
+  useNextStepQuery('furusato-nozei', (v) => {
+    if (v.salary !== undefined) setIncomeMan(yenToManInput(v.salary));
+  });
   const [spouse, setSpouse] = useState<SpouseType>('none');
   const [depGeneral, setDepGeneral] = useState(0);
   const [depSpecific, setDepSpecific] = useState(0);
@@ -360,6 +367,12 @@ export default function Calculator({ buildDate }: { buildDate: string }) {
           )}
         </div>
       </div>
+
+      {/* 給与収入を手取り・年収の壁へ（docs/features/result-handoff-next-step.md） */}
+      <NextStep
+        from="furusato-nozei"
+        values={manToYen(incomeMan) > 0 ? { salary: manToYen(incomeMan) } : null}
+      />
 
       <h3 style={{ fontSize: 'var(--fs-md)', margin: '22px 0 2px' }}>
         {yen(b.donation)} 寄付したときの内訳
