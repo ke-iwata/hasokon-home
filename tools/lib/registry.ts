@@ -918,6 +918,21 @@ export const tools: ToolDef[] = [
     related: ['haito-kazei', 'kakutei-shinkoku-hantei', 'iryohi-kojo', 'ideco'],
   },
   {
+    // 仕様: docs/features/angoshisan-zeikin-keisan.md
+    slug: 'angoshisan-zeikin',
+    // 暗号資産の通貨記号の CurrencyBtc。ほかで使っていない
+    icon: 'CurrencyBtc',
+    name: '暗号資産（仮想通貨）の税金 計算機（令和8年分）',
+    description:
+      '給与・年金に暗号資産の利益を足すと、所得税・復興特別所得税・住民税がいくら増えるかを内訳で計算。取引から総平均法・移動平均法で取得価額を出し、20万円以下でも住民税の申告が要るかを判定。2028年分からの見込みの20.315%分離課税とも並べます。登録・送信なし。',
+    category: 'お金・社会保険',
+    // 1月中にテスト環境で計算例を突き合わせ、2027-02-10 までに public（令和8年分の確定申告 2027-02-16〜03-15 の前。仕様書の状態行）。
+    // public にする PR で home/index.html・home/404.html のカード、ToolPreview.tsx・ToolArt.tsx の絵を足す
+    stage: 'preview',
+    updatedAt: '2026-12-24',
+    related: ['shotokuzei-keisan', 'kakutei-shinkoku-hantei', 'kabu-sonshitsu-kurikoshi', 'furusato-nozei'],
+  },
+  {
     // 仕様: docs/features/shusseki-teishi-keisan.md
     slug: 'shusseki-teishi',
     // 熱が下がった日から数えるツールなので Thermometer。ほかで使っていない

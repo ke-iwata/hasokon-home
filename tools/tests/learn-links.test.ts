@@ -40,10 +40,12 @@ describe('learnLinksFor', () => {
 });
 
 // 初回の8本＋株の損失 繰越控除（docs/features/kabu-sonshitsu-kurikoshi.md の「学ぶの章 zeikin の tools に足す」）
-describe('実際の対応（初回の8本＋1本）', () => {
+// ＋暗号資産の税金（docs/features/angoshisan-zeikin-keisan.md の「学ぶ第23章と相互リンク」）
+describe('実際の対応（初回の8本＋2本）', () => {
   it('対象は仕様書の8本と、あとから足したツール', () => {
     expect(Object.keys(LEARN_LINKS).sort()).toEqual(
       [
+        'angoshisan-zeikin',
         'ideco',
         'kabu-sonshitsu-kurikoshi',
         'kakutei-shinkoku-hantei',
