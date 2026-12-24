@@ -455,7 +455,7 @@ export const chapters: ChapterDef[] = [
     stage: 'public',
     volatility: 'annual',
     updatedAt: '2026-09-08',
-    tools: ['kakutei-shinkoku-hantei'],
+    tools: ['kakutei-shinkoku-hantei', 'angoshisan-zeikin'],
   },
 
   // ---- 第4部 実践（主軸） ----
