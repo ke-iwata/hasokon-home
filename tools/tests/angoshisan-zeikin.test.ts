@@ -342,6 +342,20 @@ describe('7. 0.00000001 単位の売買を100行入れても原価は整数の�
     expect(r.coins[0].errors[0]).toMatchObject({ kind: 'oversell', row: 1 });
   });
 
+  it('数量の打ち間違い（1 買って 1.5 売る）は hasError が立つ（画面は結果を言い切らず「入力を確かめて」にする。#663 のレビュー）', () => {
+    const r = cryptoIncome([coin('BTC', [t('2026-01-01', 'buy', '1', 2_000_000), t('2026-02-01', 'sell', '1.5', 1_500_000)])], 'total');
+    expect(r.hasError).toBe(true);
+    expect(r.coins[0].errors[0]).toMatchObject({ kind: 'oversell', row: 1 });
+  });
+
+  it('同じ名前の銘柄が2つあると、後ろの銘柄に誤りを返す（空欄どうしも同じ名前として扱う）', () => {
+    const r = cryptoIncome([coin('BTC', [t('2026-01-01', 'buy', '1', 100)]), coin(' BTC ', [t('2026-01-01', 'buy', '1', 100)])], 'total');
+    expect(r.hasError).toBe(true);
+    expect(r.coins[0].errors).toEqual([]);
+    expect(r.coins[1].errors[0].kind).toBe('duplicateName');
+    expect(cryptoIncome([coin('BTC', []), coin('ETH', [])], 'total').hasError).toBe(false);
+  });
+
   it('日付の順に並べ替えてから計算する（入力の順ではない）', () => {
     const r = cryptoIncome([coin('BTC', [t('2026-06-01', 'sell', '1', 1_500_000), t('2026-01-01', 'buy', '1', 1_000_000)])], 'moving');
     expect(r.hasError).toBe(false);

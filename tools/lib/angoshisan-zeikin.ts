@@ -189,7 +189,9 @@ export type CoinError =
   | { kind: 'oversell'; row: number; date: string }
   | { kind: 'tooManyRows' }
   | { kind: 'noReceiveCoin'; row: number }
-  | { kind: 'selfExchange'; row: number };
+  | { kind: 'selfExchange'; row: number }
+  /** 同じ名前の銘柄が前にもある（交換の受け取り先が先の銘柄に寄るので、誤りとして出す） */
+  | { kind: 'duplicateName' };
 
 export interface CoinResult {
   name: string;
@@ -257,6 +259,7 @@ function buildEvents(coins: CoinInput[]): { names: string[]; events: CostEvent[]
   };
 
   coins.slice(0, MAX_COINS).forEach((c, ci) => {
+    if (names.findIndex((n) => sameName(n, c.name)) < ci) errors[ci].push({ kind: 'duplicateName' });
     if (c.trades.length > MAX_ROWS) errors[ci].push({ kind: 'tooManyRows' });
     c.trades.slice(0, MAX_ROWS).forEach((t, row) => {
       const qty = parseQty(t.qty);

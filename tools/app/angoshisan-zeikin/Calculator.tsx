@@ -130,6 +130,8 @@ function errorText(e: CoinError): string {
       return `取引は1銘柄${MAX_ROWS}行までです。超えた分は計算に入れていません`;
     case 'noReceiveCoin':
       return `${e.row + 1}行目の交換で、受け取った暗号資産の名前が空です`;
+    case 'duplicateName':
+      return 'この銘柄の名前は、ほかの銘柄と同じです。銘柄ごとに別の名前にしてください';
     case 'selfExchange':
       return `${e.row + 1}行目の交換で、受け取った暗号資産が同じ名前です`;
   }
@@ -193,6 +195,12 @@ export default function Calculator() {
     crypto,
   );
   const sep = separateTaxEstimate(crypto);
+  // 取引の入力に誤りがあるときは、結果を言い切らない（誤りの文言は銘柄の欄の下にあり、スマホでは結果から離れている）
+  const inputError = mode === 'trades' && ci.hasError;
+  const errorCoins = ci.coins
+    .filter((c) => c.errors.length > 0)
+    .map((c) => c.name)
+    .join('・');
 
   const updateCoin = (i: number, f: (c: CoinDraft) => CoinDraft) => setCoins((prev) => prev.map((c, j) => (j === i ? f(c) : c)));
   const updateTrade = (i: number, k: number, patch: Partial<TradeDraft>) =>
@@ -224,7 +232,15 @@ export default function Calculator() {
         <Checkbox checked={siAuto} onChange={setSiAuto}>
           社会保険料は給与から概算する（協会けんぽ・厚生年金・雇用保険）
         </Checkbox>
-        {!siAuto && <YenInput id="si" label="社会保険料（年額）" value={si} onChange={setSi} hint="源泉徴収票の「社会保険料等の金額」と、自分で払った国民年金・国民健康保険の合計" />}
+        {!siAuto && (
+          <YenInput
+            id="si"
+            label="社会保険料（年額）"
+            value={si}
+            onChange={setSi}
+            hint="源泉徴収票の「社会保険料等の金額」と、自分で払った国民年金・国民健康保険の合計"
+          />
+        )}
         <YenInput
           id="otherDeductions"
           label="そのほかの所得控除の合計（生命保険料・扶養・iDeCo など）"
@@ -332,11 +348,25 @@ export default function Calculator() {
                     </div>
                     <div className="field">
                       <label htmlFor={`date-${i}-${k}`}>日付</label>
-                      <input id={`date-${i}-${k}`} type="date" min="2026-01-01" max="2026-12-31" value={t.date} onChange={(e) => updateTrade(i, k, { date: e.target.value })} />
+                      <input
+                        id={`date-${i}-${k}`}
+                        type="date"
+                        min="2026-01-01"
+                        max="2026-12-31"
+                        value={t.date}
+                        onChange={(e) => updateTrade(i, k, { date: e.target.value })}
+                      />
                     </div>
                     <div className="field">
                       <label htmlFor={`qty-${i}-${k}`}>数量（{t.kind === 'buy' ? '買った' : '手放した'}数量。小数8桁まで）</label>
-                      <input id={`qty-${i}-${k}`} type="text" inputMode="decimal" value={t.qty} placeholder="0" onChange={(e) => updateTrade(i, k, { qty: e.target.value })} />
+                      <input
+                        id={`qty-${i}-${k}`}
+                        type="text"
+                        inputMode="decimal"
+                        value={t.qty}
+                        placeholder="0"
+                        onChange={(e) => updateTrade(i, k, { qty: e.target.value })}
+                      />
                     </div>
                     <YenInput id={`yen-${i}-${k}`} label={YEN_LABEL[t.kind]} value={t.yen} onChange={(v) => updateTrade(i, k, { yen: v })} />
                     <YenInput
@@ -353,12 +383,23 @@ export default function Calculator() {
                         </div>
                         <div className="field">
                           <label htmlFor={`recvq-${i}-${k}`}>受け取った数量</label>
-                          <input id={`recvq-${i}-${k}`} type="text" inputMode="decimal" value={t.receiveQty} placeholder="0" onChange={(e) => updateTrade(i, k, { receiveQty: e.target.value })} />
+                          <input
+                            id={`recvq-${i}-${k}`}
+                            type="text"
+                            inputMode="decimal"
+                            value={t.receiveQty}
+                            placeholder="0"
+                            onChange={(e) => updateTrade(i, k, { receiveQty: e.target.value })}
+                          />
                         </div>
                         <p className="hint">受け取った側の取得価額にも同じ時価が入ります（同じ名前の銘柄が無ければ自動で足します）。</p>
                       </>
                     )}
-                    <button type="button" style={{ minHeight: 44 }} onClick={() => updateCoin(i, (x) => ({ ...x, trades: x.trades.filter((_, j) => j !== k) }))}>
+                    <button
+                      type="button"
+                      style={{ minHeight: 44 }}
+                      onClick={() => updateCoin(i, (x) => ({ ...x, trades: x.trades.filter((_, j) => j !== k) }))}
+                    >
                       この取引を消す
                     </button>
                   </fieldset>
@@ -397,41 +438,56 @@ export default function Calculator() {
         </>
       )}
 
-      <YenInput id="otherZatsu" label="ほかの雑所得（副業の原稿料など。経費を引いた後・任意）" value={otherZatsu} onChange={setOtherZatsu} hint="暗号資産と同じ雑所得の中で合計します（赤字はこの中でだけ相殺されます）" />
+      <YenInput
+        id="otherZatsu"
+        label="ほかの雑所得（副業の原稿料など。経費を引いた後・任意）"
+        value={otherZatsu}
+        onChange={setOtherZatsu}
+        hint="暗号資産と同じ雑所得の中で合計します（赤字はこの中でだけ相殺されます）"
+      />
 
       <h2 style={{ fontSize: 'var(--fs-md)' }}>3. 結果</h2>
       <div className="panel" aria-live="polite" style={{ padding: '8px 12px' }}>
-        <strong style={{ fontSize: 'var(--fs-lg)' }}>
-          {r.total > 0
-            ? `税金はおよそ ${fmtYen(r.total)} 増えます`
-            : r.total < 0
-              ? `税金はおよそ ${fmtYen(-r.total)} 減ります`
-              : r.loss
-                ? '税金は増えません（暗号資産は赤字）'
-                : '税金は増えません'}
-        </strong>
-        <ul style={{ margin: '6px 0 0', paddingLeft: '1.2em' }}>
-          <li>所得税：{signedYen(r.incomeTax)}</li>
-          <li>復興特別所得税：{signedYen(r.reconstruction)}</li>
-          <li>住民税（令和9年度＝2027年6月から）：{signedYen(r.resident)}</li>
-        </ul>
-        {r.effectiveRate !== null && (
-          <p className="hint" style={{ margin: '4px 0 0' }}>
-            暗号資産の所得 {fmtYen(r.cryptoIncome)} に対する上乗せ率：{pct(r.effectiveRate)}
+        {inputError && (
+          <p role="alert" style={{ margin: '0 0 6px', fontWeight: 600 }}>
+            取引の入力に誤りがあります（{errorCoins}）。上の取引の欄を直すまで、この結果は正しくありません。
           </p>
+        )}
+        <strong style={{ fontSize: 'var(--fs-lg)' }}>
+          {inputError
+            ? '入力を確かめてください'
+            : r.total > 0
+              ? `税金はおよそ ${fmtYen(r.total)} 増えます`
+              : r.total < 0
+                ? `税金はおよそ ${fmtYen(-r.total)} 減ります`
+                : r.loss
+                  ? '税金は増えません（暗号資産は赤字）'
+                  : '税金は増えません'}
+        </strong>
+        {!inputError && (
+          <>
+            <ul style={{ margin: '6px 0 0', paddingLeft: '1.2em' }}>
+              <li>所得税：{signedYen(r.incomeTax)}</li>
+              <li>復興特別所得税：{signedYen(r.reconstruction)}</li>
+              <li>住民税（令和9年度＝2027年6月から）：{signedYen(r.resident)}</li>
+            </ul>
+            {r.effectiveRate !== null && (
+              <p className="hint" style={{ margin: '4px 0 0' }}>
+                暗号資産の所得 {fmtYen(r.cryptoIncome)} に対する上乗せ率：{pct(r.effectiveRate)}
+              </p>
+            )}
+          </>
         )}
       </div>
 
-      {r.loss && (
+      {r.loss && !inputError && (
         <p className="hint">
           令和8年分は、暗号資産の赤字は雑所得の中でしか相殺できず、給与などほかの所得とは相殺できません。翌年に繰り越すこともできません。
           {r.pensionOffsetIgnored && ' 公的年金等の雑所得とも相殺されますが、この計算には入れていません（実際は税が少し減ることがあります）。'}
         </p>
       )}
       {r.residentCapped && <p className="hint">所得が1億円を超えるので、住民税は1億円で丸めて計算しています。</p>}
-      {r.socialInsuranceEstimated && r.socialInsurance > 0 && (
-        <p className="hint">社会保険料は給与から {fmtYen(r.socialInsurance)} と概算しました。</p>
-      )}
+      {r.socialInsuranceEstimated && r.socialInsurance > 0 && <p className="hint">社会保険料は給与から {fmtYen(r.socialInsurance)} と概算しました。</p>}
 
       <h3 style={{ fontSize: 'var(--fs-md)', marginBottom: 4 }}>確定申告が要るか</h3>
       <ul>
@@ -445,14 +501,15 @@ export default function Calculator() {
         {r.hantei.incomeTax === 'required' && <li>確定申告をすれば、住民税の申告は別に要りません（申告書の内容が市区町村に回ります）</li>}
       </ul>
       <p className="hint">
-        判定は<MaybeToolLink slug="kakutei-shinkoku-hantei">確定申告が必要か 判定</MaybeToolLink>と同じ条件です（給与2,000万円以下・1か所・年末調整済み、公的年金等400万円以下など）。
+        判定は<MaybeToolLink slug="kakutei-shinkoku-hantei">確定申告が必要か 判定</MaybeToolLink>
+        と同じ条件です（給与2,000万円以下・1か所・年末調整済み、公的年金等400万円以下など）。
       </p>
 
       {mode === 'trades' && (
         <details style={{ marginTop: 12 }}>
           <summary style={{ cursor: 'pointer', fontWeight: 600 }}>計算書（{METHOD_LABEL[method]}）</summary>
-          {ci.coins.map((c) => (
-            <div key={c.name} style={{ marginTop: 8 }}>
+          {ci.coins.map((c, i) => (
+            <div key={i} style={{ marginTop: 8 }}>
               <h4 style={{ margin: '8px 0 4px' }}>{c.name}</h4>
               <div style={{ overflowX: 'auto' }}>
                 <table>
@@ -514,7 +571,8 @@ export default function Calculator() {
           {SEPARATE_TAX_START_YEAR}年分からの申告分離課税（{SEPARATE_TAX_STATUS}・適用開始は政令で決まる）なら
         </summary>
         <p className="hint">
-          {jaDate(SEPARATE_TAX_CHECKED_AT)}時点の{SEPARATE_TAX_STATUS}です。改正法は成立していますが、適用は金融商品取引法等の改正法の施行日（政令で決まる）の翌年1月1日からです。
+          {jaDate(SEPARATE_TAX_CHECKED_AT)}時点の{SEPARATE_TAX_STATUS}
+          です。改正法は成立していますが、適用は金融商品取引法等の改正法の施行日（政令で決まる）の翌年1月1日からです。
           対象は国内の登録業者を通じた特定暗号資産の取引で、ここでは暗号資産の所得の全額が対象として計算しています。
         </p>
         <div style={{ overflowX: 'auto' }}>
@@ -522,26 +580,26 @@ export default function Calculator() {
             <thead>
               <tr>
                 <th>同じ所得 {fmtYen(Math.max(0, crypto))} に対して</th>
-                <th style={{ textAlign: 'right' }}>税額</th>
+                <th style={{ textAlign: 'right', whiteSpace: 'nowrap' }}>税額</th>
               </tr>
             </thead>
             <tbody>
               <tr>
                 <td>いま（総合課税）の増加額</td>
-                <td style={{ textAlign: 'right' }}>{signedYen(r.total)}</td>
+                <td style={{ textAlign: 'right', whiteSpace: 'nowrap' }}>{signedYen(r.total)}</td>
               </tr>
               <tr>
                 <td>分離課税 20.315%（所得税15%・復興0.315%・住民税5%）</td>
-                <td style={{ textAlign: 'right' }}>{fmtYen(sep.total)}</td>
+                <td style={{ textAlign: 'right', whiteSpace: 'nowrap' }}>{fmtYen(sep.total)}</td>
               </tr>
               <tr>
                 <td>差（総合課税 − 分離課税）</td>
-                <td style={{ textAlign: 'right' }}>{signedYen(r.total - sep.total)}</td>
+                <td style={{ textAlign: 'right', whiteSpace: 'nowrap' }}>{signedYen(r.total - sep.total)}</td>
               </tr>
             </tbody>
           </table>
         </div>
-        {sep.loss > 0 && <p className="hint">分離課税になると、赤字 {fmtYen(sep.loss)} は翌年以後3年間の繰越控除ができる見込みです。</p>}
+        {sep.loss > 0 && !inputError && <p className="hint">分離課税になると、赤字 {fmtYen(sep.loss)} は翌年以後3年間の繰越控除ができる見込みです。</p>}
         <p className="hint">税額の違いを並べた表示で、売買の時期についての助言ではありません。</p>
       </details>
       {/* separate-tax:end */}
