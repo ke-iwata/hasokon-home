@@ -547,7 +547,8 @@ ol {
 .ig-board,
 .sk-stage,
 .mz-board,
-.cw-board {
+.cw-board,
+.tn-board {
   max-width: min(var(--board-max, 100%), max(200px, calc(100dvh - var(--chrome, 400px))));
   margin-inline: auto;
 }
@@ -950,6 +951,214 @@ ol {
 }
 
 .np-pad button:active {
+  background: var(--brand);
+  color: var(--on-accent);
+}
+
+/* ---- 足し算ナンプレ（docs/features/game-tashizan-nanpre.md） ----
+   盤は正方形なので、大きさは「盤を画面の高さに合わせる」節の共通指定に任せる
+   （ここで max-width を書き直さないこと）。`--chrome` / `--board-max` は入れ物（`.tn-game`）に置き、
+   用意中の幕（`.tn-loading`）と盤が同じ値を継承するようにする。
+   `--chrome` は `main .card` のうち盤以外が使う高さの実測値（1440×900 で約 350px）に余白を足したもの。
+   1366×768 でもカードが1画面に収まり、マスが 40px 前後になる（2026-12-25 に Playwright で実測）。
+
+   **線の描き分け（色覚の多様性に配慮して、色でなく線種と太さで見分ける）**：
+   - 3×3 ブロックの境界は実線・太線（2px）
+   - ケージの境界は点線・細線（1px）で、マスの内側に 3px 寄せる（`.tn-cage` の ct/cr/cb/cl）
+   **マスの中の描き分け（390 幅でマスは約 40px）**：
+   - ケージの合計は左上に最小 9px（`max(9px, 0.24em)`）。ケージの最初のマスだけに書く
+   - 合計のあるマスのメモは上 30% を空ける（`lib/tashizan-nanpre.ts` の MEMO_TOP_RATIO と揃える） */
+.tn-game {
+  --chrome: 400px;
+  --board-max: 460px;
+}
+
+.tn-board {
+  display: grid;
+  grid-template-columns: repeat(9, 1fr);
+  grid-template-rows: repeat(9, 1fr);
+  aspect-ratio: 1;
+  width: 100%;
+  border: 2px solid var(--text);
+  border-radius: 4px;
+  overflow: hidden;
+  user-select: none;
+  -webkit-user-select: none;
+  touch-action: manipulation;
+}
+
+.tn-cell {
+  position: relative;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  min-width: 0;
+  /* 数字は上 32% を空けた残りの中央に置く（左上の合計の文字と重ならない。% はマスの幅基準で、
+     マスは正方形なので高さの割合と同じ）。lib/tashizan-nanpre.ts の VALUE_TOP_RATIO と揃える */
+  padding: 32% 0 0;
+  font-size: clamp(0.95rem, 4vw, 1.35rem);
+  line-height: 1;
+  font-weight: 600;
+  color: var(--brand);
+  background: var(--surface);
+  border: 1px solid var(--border);
+  cursor: pointer;
+}
+
+/* 3列・3行ごとの太い実線 */
+.tn-cell:nth-child(9n + 4),
+.tn-cell:nth-child(9n + 7) {
+  border-left: 2px solid var(--text);
+}
+
+.tn-cell.row-sep {
+  border-top: 2px solid var(--text);
+}
+
+.tn-cell.given {
+  color: var(--text);
+  cursor: default;
+}
+
+.tn-cell.in-cage {
+  background: color-mix(in srgb, var(--accent) 8%, var(--surface));
+}
+
+.tn-cell.same-number {
+  background: color-mix(in srgb, var(--accent) 12%, var(--surface));
+}
+
+.tn-cell.selected {
+  background: color-mix(in srgb, var(--accent) 24%, var(--surface));
+}
+
+/* 重複は色だけに頼らず、内側に枠を1本入れる */
+.tn-cell.conflict {
+  color: var(--danger);
+  box-shadow: inset 0 0 0 2px var(--danger);
+}
+
+/* ケージの点線。境界のある辺だけ内側に 3px 寄せて引く */
+.tn-cage {
+  position: absolute;
+  inset: 0;
+  pointer-events: none;
+  border: 1px dotted transparent;
+}
+
+.tn-cage.ct { top: 3px; border-top-color: var(--muted); }
+.tn-cage.cr { right: 3px; border-right-color: var(--muted); }
+.tn-cage.cb { bottom: 3px; border-bottom-color: var(--muted); }
+.tn-cage.cl { left: 3px; border-left-color: var(--muted); }
+
+.tn-cage.bad.ct { border-top-color: var(--danger); }
+.tn-cage.bad.cr { border-right-color: var(--danger); }
+.tn-cage.bad.cb { border-bottom-color: var(--danger); }
+.tn-cage.bad.cl { border-left-color: var(--danger); }
+
+/* ケージの合計。点線の角を地の色で隠して読みやすくする */
+.tn-sum {
+  position: absolute;
+  top: 1px;
+  left: 2px;
+  padding: 0 1px;
+  font-size: max(9px, 0.24em);
+  line-height: 1;
+  font-weight: 700;
+  color: var(--text);
+  background-color: var(--surface);
+}
+
+.tn-sum.bad {
+  color: var(--danger);
+}
+
+.tn-val {
+  position: relative;
+}
+
+/* メモの候補 1〜9 を 3×3 で。合計のあるマスは上 30% を空ける（合計の文字と重ならない） */
+.tn-memo {
+  position: absolute;
+  inset: 0;
+  display: grid;
+  grid-template-columns: repeat(3, 1fr);
+  grid-template-rows: repeat(3, 1fr);
+  align-items: center;
+  justify-items: center;
+  font-size: max(8px, 0.42em);
+  font-weight: 400;
+  color: var(--muted);
+}
+
+.tn-memo.has-sum {
+  top: 30%;
+}
+
+/* 生成のあいだ、盤があった場所を空けておく。式は共通指定と1文字違わず同じにする */
+.tn-loading {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  aspect-ratio: 1;
+  width: 100%;
+  max-width: min(var(--board-max, 100%), max(200px, calc(100dvh - var(--chrome, 400px))));
+  margin-inline: auto;
+  color: var(--muted);
+  border: 1px dashed var(--border);
+  border-radius: 6px;
+}
+
+/* 組み合わせの帯。**何も選んでいないときも高さを確保**し、多いときは横にスクロールする */
+.tn-combos {
+  height: 28px;
+  line-height: 28px;
+  max-width: 460px;
+  margin: 8px auto 0;
+  overflow-x: auto;
+  overflow-y: hidden;
+  white-space: nowrap;
+  font-size: 0.9rem;
+}
+
+.tn-combo-head {
+  font-weight: 700;
+  margin-right: 4px;
+}
+
+.tn-combo {
+  display: inline-block;
+  margin-right: 8px;
+  font-variant-numeric: tabular-nums;
+}
+
+/* 入れた数字と合わない組み合わせは薄く・取り消し線（色だけに頼らない） */
+.tn-combo.out {
+  color: var(--muted);
+  text-decoration: line-through;
+  opacity: 0.6;
+}
+
+.tn-combo-hint {
+  color: var(--muted);
+  font-size: 0.85rem;
+}
+
+.tn-pad {
+  max-width: 460px;
+  margin-top: 6px;
+}
+
+.tn-actions {
+  justify-content: center;
+  margin-top: 10px;
+}
+
+.tn-actions .btn {
+  min-height: 44px;
+}
+
+.tn-actions .btn.active {
   background: var(--brand);
   color: var(--on-accent);
 }
@@ -15226,6 +15435,32 @@ button.hf-card {
 
   .mjy-win-hand {
     --mjy-sm: 18px;
+  }
+}
+
+/* 足し算ナンプレの狭い画面。**盤は高さに合わせず横幅いっぱい**（ナンプレと同じ）。
+   81マスを指で選ぶので、マスの大きさを優先する。高さに合わせると、ブラウザのバーがある
+   実機（iPhone 13 の表示 390×664）で盤が 224px・マス約24px まで縮み、合計と数字が重なった
+   （#670 のレビュー指摘）。カードが1画面を少し超えてスクロールするのは許容する。
+   `--chrome: 0px` で共通の式 `max(200px, calc(100dvh - var(--chrome)))` を画面の高さ以上にし、
+   幅だけで決まるようにする（盤の規則の max-width は書き直さない） */
+@media (max-width: 600px) {
+  .tn-game {
+    --chrome: 0px;
+  }
+
+  .tn-pad {
+    gap: 6px;
+    margin-top: 4px;
+  }
+
+  .tn-pad button {
+    padding: 10px 0;
+    min-height: 44px;
+  }
+
+  .tn-actions {
+    margin-top: 6px;
   }
 }
 
