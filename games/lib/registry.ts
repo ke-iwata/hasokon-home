@@ -201,6 +201,23 @@ export const games: GameDef[] = [
     updatedAt: '2026-08-16',
   },
   {
+    // 足し算ナンプレ（キラー型）。docs/features/game-tashizan-nanpre.md
+    // 「数独」は登録商標なので使わない（keywords にも入れない）。
+    // **J-PlatPat での「足し算ナンプレ」「キラーナンプレ」「キラー数独」の確認は
+    // `public` に上げる前のタスク**（仕様書の着手条件。運営者が確認する）。
+    // 「キラー」が登録されていれば表示名は「足し算ナンプレ」だけにする。
+    // ナンプレの変種なので、一覧ではナンプレの隣に置く
+    slug: 'tashizan-nanpre',
+    icon: 'CageGrid',
+    name: '足し算ナンプレ',
+    description:
+      'ケージの合計だけを手がかりに1〜9を埋めるナンプレの変種。3段階と今日の1問、組み合わせヒントつき。',
+    keywords: ['ケージの合計', '45 の法則', '今日の1問', '組み合わせ'],
+    genre: 'puzzle',
+    stage: 'preview',
+    updatedAt: '2026-12-25',
+  },
+  {
     slug: 'nonogram',
     icon: 'GridFour',
     name: 'ノノグラム',

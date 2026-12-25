@@ -1265,6 +1265,8 @@ const ICONS: Record<string, ComponentType<IconProps>> = {
   Sugoroku: FlagCheckeredIcon,
   // 六角タイル重ね。同型アプリの絵柄はまねず、六角形で表す（盤面の絵は `public` にするPRで描く）
   HexaStack: HexagonIcon,
+  // 足し算ナンプレ。他社アプリの絵柄はまねず、9マスの盤で表す（盤面の絵は `public` にするPRで描く）
+  CageGrid: GridNineIcon,
 };
 
 export default function GameIcon({ name, size = 26 }: { name: string; size?: number }) {
