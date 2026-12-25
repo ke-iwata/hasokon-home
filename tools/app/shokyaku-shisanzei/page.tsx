@@ -12,6 +12,7 @@ import {
   KAISEI_BEFORE_NENDO,
   SOURCES,
   STANDARD_RATE_PERMIL,
+  TAIKO_R9_FAQ,
   TITLE_NENDO,
   filingDeadline,
   menzeiten,
@@ -59,6 +60,7 @@ const faq = [
     q: `${man(TOKUREI_LIMIT_AFTER)}未満の特例で全額経費にした物は申告しなくていい？`,
     a: `申告が要ります。償却資産から外れるのは、${man(SHOGAKU_LIMIT)}未満で全額経費にした物と、${man(IKKATSU_LIMIT)}未満で一括償却（3年）にした物だけです（地方税法施行令49条）。少額減価償却資産の特例（租税特別措置法。個人は28条の2、法人は67条の5）で経費にした物は含まれません。特例の上限は2026年4月1日以後の取得が${man(TOKUREI_LIMIT_AFTER)}未満、それより前の取得は${man(TOKUREI_LIMIT_BEFORE)}未満です。`,
   },
+  TAIKO_R9_FAQ,
   {
     q: `${R_AFTER}の申告期限は1月31日？`,
     a: KAISEI_DEADLINE_ROLLED

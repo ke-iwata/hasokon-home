@@ -5,6 +5,10 @@ import {
   MAX_LIFE,
   MIN_LIFE,
   SOURCES,
+  TAIKO_R9_CHECKED_AT,
+  TAIKO_R9_FAQ,
+  TAIKO_R9_NOTICE,
+  TAIKO_R9_URL,
   TEIGAKU_RATE,
   TEIRITSU_200,
   annualCap,
@@ -12,6 +16,7 @@ import {
   decliningBalance,
   ikkatsuSchedule,
   straightLine,
+  taikoR9Notice,
   tokureiCheck,
   tokureiLimit,
   usedLife,
@@ -406,8 +411,71 @@ describe('資産の選択肢と出典', () => {
   it('出典は国税庁・中小企業庁・e-Gov で、確認日がそろっている', () => {
     expect(SOURCES.length).toBeGreaterThanOrEqual(5);
     for (const s of SOURCES) {
+      if (s.url === TAIKO_R9_URL) {
+        // 令和9年度大綱は原文を読んだ日が別
+        expect(s.checkedAt).toBe(TAIKO_R9_CHECKED_AT);
+        continue;
+      }
       expect(s.url).toMatch(/^https:\/\/(www\.nta\.go\.jp|www\.chusho\.meti\.go\.jp|laws\.e-gov\.go\.jp)\//);
       expect(s.checkedAt).toBe(DATA_CHECKED_AT);
     }
+  });
+});
+
+// docs/features/genka-shokyaku-r9-13man.md 段階1
+describe('令和9年度税制改正大綱（13万円・26万円）の帯', () => {
+  it.each([
+    [99_999, false],
+    [100_000, true],
+    [129_999, true],
+    [130_000, false],
+    [199_999, false],
+    [200_000, true],
+    [259_999, true],
+    [260_000, false],
+  ])('%i円 → 帯 %s', (cost, shown) => {
+    expect(taikoR9Notice(cost)).toBe(shown);
+    expect(ok({ ...base, cost }).taikoR9Notice).toBe(shown);
+  });
+
+  it('帯が出ても計算は変わらない（120,000円・2027-02-01 取得は全額経費不可。一括償却・特例・通常）', () => {
+    const r = ok({ ...base, cost: 120_000, acquiredOn: '2027-02-01' });
+    expect(r.taikoR9Notice).toBe(true);
+    expect(r.methods.map((m) => m.id)).toEqual(['tokurei', 'ikkatsu', 'normal']);
+    expect(r.unavailable).toContainEqual({ id: 'shogaku', reason: 'over100k' });
+  });
+
+  it('250,000円・2027-05-01 取得でも一括償却は使えない（現行の20万円で判定）', () => {
+    const r = ok({ ...base, cost: 250_000, acquiredOn: '2027-05-01' });
+    expect(r.taikoR9Notice).toBe(true);
+    expect(r.unavailable).toContainEqual({ id: 'ikkatsu', reason: 'over200k' });
+  });
+
+  it('帯は大綱の内容・未定であること・現行基準での計算を言う', () => {
+    expect(TAIKO_R9_NOTICE).toContain('令和9年度税制改正大綱');
+    expect(TAIKO_R9_NOTICE).toContain('13万円未満');
+    expect(TAIKO_R9_NOTICE).toContain('26万円未満');
+    expect(TAIKO_R9_NOTICE).toContain('未定');
+    expect(TAIKO_R9_NOTICE).toContain('現行の10万円・20万円で計算');
+  });
+
+  it('適用時期が決まる前なので、帯と FAQ で断定しない', () => {
+    for (const text of [TAIKO_R9_NOTICE, TAIKO_R9_FAQ.q, TAIKO_R9_FAQ.a]) {
+      for (const ng of ['待てば', '4月から', '4月以後', '4月1日以後', '唯一', '他にない']) {
+        expect(text).not.toContain(ng);
+      }
+    }
+  });
+
+  it('FAQ は未定であること・現行基準での判定・青色の特例に触れる', () => {
+    expect(TAIKO_R9_FAQ.q).toBe('13万円未満に変わるのはいつから？');
+    expect(TAIKO_R9_FAQ.a).toContain('まだ決まっていません');
+    expect(TAIKO_R9_FAQ.a).toContain('現行の10万円未満・20万円未満で判定');
+    expect(TAIKO_R9_FAQ.a).toContain('40万円未満');
+    expect(TAIKO_R9_FAQ.a).toContain('2029年3月31日までの取得');
+  });
+
+  it('出典に大綱の原文（自由民主党の PDF）がある', () => {
+    expect(SOURCES.some((s) => s.url === TAIKO_R9_URL && s.label.includes('令和9年度税制改正大綱'))).toBe(true);
   });
 });

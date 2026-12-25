@@ -28,17 +28,40 @@
  * （経費を多めに出さない側）。画面に「会計ソフト・税務署の案内に合わせて」と書く。
  * 計算は円・千分率・十万分率の整数で行い、浮動小数の掛け算を通さない（0.3 × 3 のような誤差で1円ずれないように）。
  *
+ * ■ 令和9年度税制改正大綱（2026-12-18）への追従（docs/features/genka-shokyaku-r9-13man.md）
+ * 自由民主党・日本維新の会「令和9年度税制改正大綱」p.82（法人課税（5）。「所得税についても同様とする」）で、
+ * 少額の減価償却資産を 13万円未満（現行10万円未満）、一括償却資産を 26万円未満（現行20万円未満）、
+ * 少額の繰延資産を 26万円未満に引き上げる方針。p.72（固定資産税（3））で償却資産から除く範囲も 13万円・26万円に連動。
+ * **適用時期（何年何月以後の取得から）は大綱に書かれていない**。措法28条の2（特例）の下限「10万円未満を除く」への言及も無い
+ * （「その他所要の措置を講ずる」のみ）。
+ * 段階1（いま）：計算は現行の 10万円・20万円のまま。10万〜13万円未満・20万〜26万円未満のときだけ帯を出す（`taikoR9Notice()`）。
+ * TODO(段階2・改正政令の公布後)：`SHOGAKU_SWITCH_DATE` と `shogakuLimit(acquiredOn)`・`ikkatsuLimit(acquiredOn)` を足し、
+ * `SHOGAKU_LIMIT` / `IKKATSU_LIMIT` の全参照（calculate・shokyaku-shisanzei の treatmentFits・page・Calculator）を関数経由にする。
+ *
  * 【データ更新箇所】冒頭の定数（10万・20万・30万／40万・切り替え日・期限・年300万円）と、別表の2表・ASSETS の耐用年数。
+ * 大綱の定数（TAIKO_R9_*）は、改正政令が出たら段階2の切り替えに置き換える。
  */
 
 /** データ全体の最終確認日 'YYYY-MM-DD' */
 export const DATA_CHECKED_AT = '2026-10-16';
 
 // 【データ更新箇所】2026-10-16 e-Gov で確認
-/** 所得税法施行令138条：この額**未満**は全額をその年の経費 */
+/** 所得税法施行令138条：この額**未満**は全額をその年の経費（TODO 段階2：大綱の13万円へ取得日で切り替える） */
 export const SHOGAKU_LIMIT = 100_000;
-/** 所得税法施行令139条：この額**未満**は一括償却資産（3年均等）にできる */
+/** 所得税法施行令139条：この額**未満**は一括償却資産（3年均等）にできる（TODO 段階2：大綱の26万円へ取得日で切り替える） */
 export const IKKATSU_LIMIT = 200_000;
+
+// 【データ更新箇所】令和9年度税制改正大綱（2026-12-25 に原文 pp.72・82 を確認）。段階1は帯と FAQ だけに使い、計算には使わない
+/** 大綱の決定日 */
+export const TAIKO_R9_DATE = '2026-12-18';
+/** 大綱の原文を読んだ日 */
+export const TAIKO_R9_CHECKED_AT = '2026-12-25';
+/** 大綱：少額の減価償却資産の引き上げ後の基準（未満） */
+export const TAIKO_R9_SHOGAKU_LIMIT = 130_000;
+/** 大綱：一括償却資産の引き上げ後の基準（未満） */
+export const TAIKO_R9_IKKATSU_LIMIT = 260_000;
+/** 大綱の原文（自由民主党の PDF）。閣議決定後は財務省「税制改正の大綱」に差し替える */
+export const TAIKO_R9_URL = 'https://storage.jimin.jp/pdf/news/policy/214884_1.pdf';
 /** 令和8年法律第12号 附則1条・35条：この日以後に取得した物から 40万円未満 */
 export const TOKUREI_SWITCH_DATE = '2026-04-01';
 /** 〜2026-03-31 取得の上限（未満） */
@@ -334,6 +357,8 @@ export type GenkaResult =
       ok: true;
       /** 使い始めた年（「今年」） */
       year: number;
+      /** 令和9年度大綱の帯を出すか（`taikoR9Notice()`。計算は変えない） */
+      taikoR9Notice: boolean;
       /** 特例の上限（取得日で決まる）。期限後・期限前は null */
       tokureiLimit: number | null;
       /** 年の上限（開業・廃業の年は月割） */
@@ -361,6 +386,39 @@ export type GenkaResult =
 
 /** 令和の年（2019 = 元年） */
 export const reiwa = (year: number) => year - 2018;
+
+/**
+ * 令和9年度大綱の帯を出すか：取得価額が 10万円以上13万円未満、または 20万円以上26万円未満
+ * （大綱どおりなら扱いが変わる金額だけ。範囲外の金額に出すと読み飛ばされる）
+ */
+export function taikoR9Notice(cost: number): boolean {
+  return (
+    (cost >= SHOGAKU_LIMIT && cost < TAIKO_R9_SHOGAKU_LIMIT) ||
+    (cost >= IKKATSU_LIMIT && cost < TAIKO_R9_IKKATSU_LIMIT)
+  );
+}
+
+/** 金額 → 13万円（大綱の帯・FAQ の書式。shokyaku-shisanzei と共有） */
+export const manYen = (v: number) => `${(v / 10_000).toLocaleString('ja-JP')}万円`;
+/** 'YYYY-MM-DD' → 2026年12月18日 */
+export const jaYmd = (s: string) => `${Number(s.slice(0, 4))}年${Number(s.slice(5, 7))}月${Number(s.slice(8, 10))}日`;
+
+/**
+ * 減価償却 計算機の帯の文言。適用時期が決まる前なので「待てば全額経費」のような断定は書かない
+ * （tests/genka-shokyaku.test.ts が文言を検査する）
+ */
+export const TAIKO_R9_NOTICE = `令和9年度税制改正大綱で、全額経費は${manYen(TAIKO_R9_SHOGAKU_LIMIT)}未満・一括償却は${manYen(TAIKO_R9_IKKATSU_LIMIT)}未満に引き上げの方針です。適用時期は未定のため、現行の${manYen(SHOGAKU_LIMIT)}・${manYen(IKKATSU_LIMIT)}で計算しています。`;
+
+/** FAQ「13万円未満に変わるのはいつから？」（page.tsx の FAQ と JSON-LD に出す。帯と同じく断定しない） */
+export const TAIKO_R9_FAQ = {
+  q: `${manYen(TAIKO_R9_SHOGAKU_LIMIT)}未満に変わるのはいつから？`,
+  a:
+    `まだ決まっていません。令和9年度税制改正大綱（${jaYmd(TAIKO_R9_DATE)}）で、全額をその年の経費にできる少額の減価償却資産を${manYen(SHOGAKU_LIMIT)}未満から${manYen(TAIKO_R9_SHOGAKU_LIMIT)}未満に、` +
+    `一括償却資産を${manYen(IKKATSU_LIMIT)}未満から${manYen(TAIKO_R9_IKKATSU_LIMIT)}未満に引き上げる方針が示されました（所得税も法人税と同様）。` +
+    'ただし、いつ以後に取得した物から使えるかは大綱に書かれておらず、改正法・政令で決まります。' +
+    `決まるまでに取得した物は、現行の${manYen(SHOGAKU_LIMIT)}未満・${manYen(IKKATSU_LIMIT)}未満で判定してください。適用時期が決まったら、この計算機も取得日で切り替えます。` +
+    `なお、青色申告の事業所得なら、いまでも中小事業者の少額減価償却資産の特例で、${manYen(TOKUREI_LIMIT_AFTER)}未満の物を年${manYen(TOKUREI_ANNUAL_CAP)}まで全額その年の経費にできる場合があります（${jaYmd(TOKUREI_END_DATE)}までの取得）。`,
+};
 
 /** 取得日で決まる特例の上限（未満）。期限後・始まる前は null */
 export function tokureiLimit(acquiredOn: string): number | null {
@@ -609,6 +667,7 @@ export function calculate(input: GenkaInput): GenkaResult {
   return {
     ok: true,
     year: startYear,
+    taikoR9Notice: taikoR9Notice(cost),
     tokureiLimit: tokureiLimit(input.acquiredOn),
     annualCap: annualCap(input.businessMonths),
     legalYears,
@@ -672,6 +731,11 @@ export const SOURCES: Source[] = [
     label: 'e-Gov法令検索「地方税法施行令」（49条）',
     url: 'https://laws.e-gov.go.jp/law/325CO0000000245',
     checkedAt: DATA_CHECKED_AT,
+  },
+  {
+    label: '自由民主党・日本維新の会「令和9年度税制改正大綱」（2026年12月18日）pp.72・82',
+    url: TAIKO_R9_URL,
+    checkedAt: TAIKO_R9_CHECKED_AT,
   },
 ];
 
