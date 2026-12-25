@@ -12,6 +12,7 @@ import {
   RATE_PERMIL_MAX,
   RATE_PERMIL_MIN,
   STANDARD_RATE_PERMIL,
+  TAIKO_R9_NOTICE,
   TREATMENT_LABEL,
   assess,
   compareKaisei,
@@ -230,6 +231,11 @@ export default function Calculator() {
         </details>
       </div>
 
+      {a.taikoR9Notice && (
+        <div className="note" data-testid="taiko-r9-notice" style={{ marginTop: 18 }}>
+          {TAIKO_R9_NOTICE}
+        </div>
+      )}
       <div className="panel" style={{ marginTop: 18 }} aria-live="polite">
         <div style={{ fontWeight: 700 }}>
           令和{reiwa(nendo)}年度：{verdict(a)}

@@ -14,6 +14,10 @@
  *   附則14条2項で**令和九年度以後の年度分**から適用（施行は2027-04-01だが、賦課期日2027-01-01の資産から180万円）
  * - 351条は「満たない場合」なので**ちょうど免税点の額は課税**
  * - 地方税法施行令49条：所得税法施行令138条（10万円未満）・139条（一括償却）の資産を除く。
+ *   令和9年度税制改正大綱（2026-12-18）p.72 で、除く範囲を 13万円未満（一時に損金算入）・26万円未満（一括償却・リース資産）に
+ *   引き上げる方針。**どの年度分から変わるかは未定**（地方税法・施行令の改正で決まる）。段階1は帯と FAQ だけ（`taikoR9NoticeRows()`）。
+ *   TODO(段階2・改正政令の公布後)：施行年度から `treatmentFits()` を取得年月で `shogakuLimit()` / `ikkatsuLimit()` に切り替える
+ *   （docs/features/genka-shokyaku-r9-13man.md）
  *   租税特別措置法28条の2（個人）・67条の5（法人）の少額減価償却資産の特例で全額経費にした物は除かれない。
  *   特例の上限は 2026-04-01 以後の取得が40万円未満、それより前は30万円未満（`genka-shokyaku` の `tokureiLimit()`）
  * - 1月1日に取得した物：東京都主税局「固定資産税（償却資産）」の計算例
@@ -40,6 +44,12 @@ import {
   TOKUREI_LIMIT_AFTER,
   TOKUREI_LIMIT_BEFORE,
   TOKUREI_SWITCH_DATE,
+  TAIKO_R9_CHECKED_AT,
+  TAIKO_R9_DATE,
+  TAIKO_R9_IKKATSU_LIMIT,
+  TAIKO_R9_SHOGAKU_LIMIT,
+  TAIKO_R9_URL,
+  taikoR9Notice,
   tokureiLimit,
 } from './genka-shokyaku';
 import { addDays, formatDate, isWeekend, type DateParts } from './date-parts';
@@ -380,6 +390,8 @@ export interface Assessment {
   tax: number;
   /** 税率を掛けた額（100円未満を切り捨てる前） */
   taxBeforeRounding: number;
+  /** 令和9年度大綱の帯を出すか（`taikoR9NoticeRows()`。計算は変えない） */
+  taikoR9Notice: boolean;
 }
 
 /** 入力の行が計算できるか */
@@ -395,6 +407,31 @@ export function rowValid(row: AssetRow): boolean {
     ZANZON_RITSU[row.life] !== undefined
   );
 }
+
+/**
+ * 令和9年度大綱の帯を出すか：計算できる行のうち1行でも取得価額が 10万円以上13万円未満・20万円以上26万円未満なら true。
+ * 帯は行ごとではなく結果の上に1回だけ出す
+ */
+export function taikoR9NoticeRows(rows: AssetRow[]): boolean {
+  return rows.some((row) => rowValid(row) && taikoR9Notice(row.cost));
+}
+
+const manYen = (v: number) => `${(v / 10_000).toLocaleString('ja-JP')}万円`;
+const jaYmd = (s: string) => `${Number(s.slice(0, 4))}年${Number(s.slice(5, 7))}月${Number(s.slice(8, 10))}日`;
+
+/** 償却資産税 計算機の帯の文言（断定しない。tests/shokyaku-shisanzei.test.ts が検査する） */
+export const TAIKO_R9_NOTICE = `令和9年度税制改正大綱で、申告から外れる基準は全額経費が${manYen(TAIKO_R9_SHOGAKU_LIMIT)}未満・一括償却が${manYen(TAIKO_R9_IKKATSU_LIMIT)}未満に引き上げの方針です。どの年度分からかは未定のため、現行の${manYen(SHOGAKU_LIMIT)}・${manYen(IKKATSU_LIMIT)}で計算しています。`;
+
+/** FAQ「13万円未満の物は償却資産の申告から外れる？」 */
+export const TAIKO_R9_FAQ = {
+  q: `${manYen(TAIKO_R9_SHOGAKU_LIMIT)}未満の物は償却資産の申告から外れる？`,
+  a:
+    `いまは外れません。令和9年度税制改正大綱（${jaYmd(TAIKO_R9_DATE)}）で、固定資産税の対象から外れる償却資産を、全額経費にした物は${manYen(SHOGAKU_LIMIT)}未満から${manYen(TAIKO_R9_SHOGAKU_LIMIT)}未満に、` +
+    `一括償却にした物は${manYen(IKKATSU_LIMIT)}未満から${manYen(TAIKO_R9_IKKATSU_LIMIT)}未満に引き上げる方針が示されました。` +
+    'ただし、どの年度分の申告から変わるかは地方税法・施行令の改正で決まり、まだ未定です。' +
+    `決まるまでは、${manYen(SHOGAKU_LIMIT)}未満で全額経費にした物と${manYen(IKKATSU_LIMIT)}未満で一括償却にした物だけが外れます。決まったら、この計算機も切り替えます。` +
+    `少額減価償却資産の特例（${manYen(TOKUREI_LIMIT_AFTER)}未満）で全額経費にした物が申告の対象のままなのは変わりません。`,
+};
 
 /** 課税標準・税額・免税点の判定 */
 export function assess(rows: AssetRow[], nendo: number, ratePermil: number = STANDARD_RATE_PERMIL): Assessment {
@@ -433,6 +470,7 @@ export function assess(rows: AssetRow[], nendo: number, ratePermil: number = STA
     taxable,
     tax,
     taxBeforeRounding,
+    taikoR9Notice: taikoR9NoticeRows(rows),
   };
 }
 
@@ -498,6 +536,11 @@ export const SOURCES: Source[] = [
     label: 'e-Gov法令検索「地方税法施行令」（49条）',
     url: 'https://laws.e-gov.go.jp/law/325CO0000000245',
     checkedAt: '2026-10-19',
+  },
+  {
+    label: '自由民主党・日本維新の会「令和9年度税制改正大綱」（2026年12月18日）p.72',
+    url: TAIKO_R9_URL,
+    checkedAt: TAIKO_R9_CHECKED_AT,
   },
   {
     label: '大分市「減価残存率表」（固定資産評価基準 別表15より）',

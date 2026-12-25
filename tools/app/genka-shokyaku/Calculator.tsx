@@ -4,6 +4,7 @@ import { useEffect, useState, type ReactNode } from 'react';
 import {
   ASSETS,
   METHOD_LABEL,
+  TAIKO_R9_NOTICE,
   TOKUREI_LIMIT_AFTER,
   TOKUREI_LIMIT_BEFORE,
   TOKUREI_SWITCH_DATE,
@@ -412,6 +413,11 @@ function Result({ r, acquiredOn }: { r: Ok; acquiredOn: string }) {
   const p = r.primary;
   return (
     <>
+      {r.taikoR9Notice && (
+        <div className="note" data-testid="taiko-r9-notice" style={{ marginTop: 18 }}>
+          {TAIKO_R9_NOTICE}
+        </div>
+      )}
       <div className="panel" style={{ textAlign: 'center', marginTop: 18 }} aria-live="polite">
         <div style={{ fontSize: 'var(--fs-sm)', color: 'var(--muted)' }}>
           今年（{r.year}年・令和{reiwa(r.year)}年分）の経費

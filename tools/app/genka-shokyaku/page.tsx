@@ -10,6 +10,7 @@ import {
   IKKATSU_LIMIT,
   SHOGAKU_LIMIT,
   SOURCES,
+  TAIKO_R9_FAQ,
   TOKUREI_ANNUAL_CAP,
   TOKUREI_LIMIT_AFTER,
   TOKUREI_LIMIT_BEFORE,
@@ -45,6 +46,7 @@ const faq = [
     q: '30万円未満が40万円未満になったのはいつから？',
     a: `2026年4月1日以後に取得した物からです。2026年分（令和8年分）の申告でも、1〜3月に買った物は${man(TOKUREI_LIMIT_BEFORE)}未満のままです（所得税法等の一部を改正する法律〔令和8年法律第12号〕附則35条）。特例の期限は2029年3月31日までに取得した物です。`,
   },
+  TAIKO_R9_FAQ,
   {
     q: '白色申告でも40万円未満の物を全額経費にできますか？',
     a: `できません。中小事業者の少額減価償却資産の特例は青色申告の人だけです。白色申告でも、${man(SHOGAKU_LIMIT)}未満の物は全額をその年の経費に、${man(IKKATSU_LIMIT)}未満の物は3年間の一括償却にできます。`,
