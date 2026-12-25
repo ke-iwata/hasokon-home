@@ -2,13 +2,13 @@
 
 **状態**：提案（2026-12-25 起票。セッション `session_012RoU2E72jvjtHenu4VaNwd`。定期の企画ルーティン）。
 **優先度：高（法改正の追従）。** 令和8年分の確定申告（2027-02-16〜03-15）と、償却資産の申告（2027-02-01 期限）の時期に、
-「少額減価償却資産 13万円 いつから」の検索が集中する。**2027-01-15 までに段階1を本番へ**。
+「少額減価償却資産 13万円 いつから」の検索が集中する。**段階1は 2027-01-15 ごろまでに本番に出したい**（リリースは運営者に依頼する）。
 **着手条件**：段階1はなし。段階2は **改正法（所得税法施行令138条・139条、法人税法施行令133条・133条の2 の改正政令）の公布**
 （例年3月末。適用時期＝「何年何月以後に取得した物から」がそこで決まる）。
 **公開条件**：どちらのツールも `stage: 'public'` のまま。段階1・2とも実装PRのマージで test.hasokon.com、次の `v*` タグで本番
-（[release-gap の運用](./honban-release-gap-2026-12-11.md)に合わせ、段階1は1月前半のリリースに載せる）。
+（本番へのリリースは運営者の承認〔`release.yml`〕が要る。段階1は**1月前半のリリースに載せるよう運営者に依頼する**。[release-gap の運用](./honban-release-gap-2026-12-11.md)）。
 **対象**：`tools/app/genka-shokyaku/page.tsx`・`tools/lib/genka-shokyaku.ts`・`tools/app/shokyaku-shisanzei/page.tsx`・
-`tools/lib/shokyaku-shisanzei.ts`（コメントと文言のみ）・`tools/lib/registry.ts`（2本の `updatedAt`）・`tools/tests/genka-shokyaku.test.ts`・`tools/tests/shokyaku-shisanzei.test.ts`
+`tools/lib/shokyaku-shisanzei.ts`（**段階1はコメントと文言だけ。段階2は判定ロジック `treatmentFits()` も変える**）・`tools/app/genka-shokyaku/Calculator.tsx`（段階2：理由コードの表示文言）・`tools/lib/registry.ts`（2本の `updatedAt`）・`tools/tests/genka-shokyaku.test.ts`・`tools/tests/shokyaku-shisanzei.test.ts`
 **起票**：2026-12-25
 **関連**：[genka-shokyaku-keisan.md](./genka-shokyaku-keisan.md)（元の仕様。40万円未満の特例と切り替え日の扱いの前例）・
 [shokyaku-shisanzei.md](./shokyaku-shisanzei.md)（地方税法施行令49条で、所令138条・139条の資産は償却資産から外れる）・
@@ -54,18 +54,23 @@
 
 ## 何を作るか
 
-### 段階1（大綱の段階・2027-01-15 までに本番）——計算は変えず、文言だけ足す
+### 段階1（大綱の段階・2027-01-15 ごろの本番をめざす）——計算は変えず、文言だけ足す
 
 1. **両ツールの結果の上に1行の帯**（取得価額が 10万円以上 13万円未満、または 20万円以上 26万円未満のときだけ出す）：
    「令和9年度税制改正大綱（2026-12-18）で、全額経費にできる基準を13万円未満、一括償却を26万円未満に引き上げる方針が示されました。
    **適用時期は法律・政令で決まります（未定）**。この計算は現行の基準（10万円・20万円）です」
    - 範囲外の金額では出さない（全員に出すと読み飛ばされる）
+   - **`shokyaku-shisanzei` は資産を複数行入れる形なので、範囲内の資産が1行でもあれば結果の上に1回だけ出す**（行ごとには出さない。スマホで行ごとに帯が並ぶと結果が埋もれる）
+   - **見た目は既存に揃える**：両ページにある `.note`（または同じ大綱追従の前例 `jutaku-shutoku-shikin` の帯）を使い、新しい色・部品を作らない。375px 幅で2〜3行に収まる長さにする
    - 「4月まで待てば全額経費になる」とは**書かない**（適用時期が決まっていない。取得日で切り替わる可能性も、事業年度で切り替わる可能性もある）
 2. **FAQ を1問ずつ足す**：「13万円未満に変わるのはいつから？」——大綱の内容、未定であること、決まったらこのツールを切り替えること、
-   それまでの取得は現行基準で判定すること。償却資産税側は「13万円未満の物は償却資産の申告から外れる？」——同じ構成で、固定資産税は地方税の改正で年度が決まること
+   それまでの取得は現行基準で判定すること。
+   **青色申告の事業所得なら、いまでも中小事業者の特例（40万円未満・年300万円まで、2029-03-31 までの取得。[genka-shokyaku-keisan.md](./genka-shokyaku-keisan.md) の記載どおり）で全額経費にできる場合がある**ことも答えに入れる
+   （10万〜13万円の人に「いま買うと損」と読ませないため）。償却資産税側は「13万円未満の物は償却資産の申告から外れる？」——同じ構成で、固定資産税は地方税の改正で年度が決まること
 3. **lib のコメントに出典と「段階2で切り替える」TODO**を書く（`genka-shokyaku.ts` 冒頭の表・【データ更新箇所】、`shokyaku-shisanzei.ts` 16行）
 4. `registry.ts` の2本の `updatedAt` を上げる（IndexNow と sitemap の `lastmod` に効く）
-5. 出典（`SOURCES`）に大綱の原文を足す（自由民主党の PDF。税理士事務所の記事は出典にしない）
+5. 出典（`SOURCES`）に大綱の原文を足す（自由民主党の PDF。税理士事務所の記事は出典にしない）。**閣議決定後は財務省「税制改正の大綱」に差し替える**
+6. ページの文言に「唯一の」「他にない」のような検証できない比較表現は書かない（下の「期待される効果」は社内の見立て）
 
 ### 段階2（改正政令の公布後）——取得日で基準を切り替える
 
@@ -73,7 +78,14 @@
 
 - 定数：`SHOGAKU_SWITCH_DATE`（政令の適用開始日）・`SHOGAKU_LIMIT_BEFORE = 100_000`・`SHOGAKU_LIMIT_AFTER = 130_000`・
   `IKKATSU_LIMIT_BEFORE = 200_000`・`IKKATSU_LIMIT_AFTER = 260_000`。`shogakuLimit(acquiredOn)`・`ikkatsuLimit(acquiredOn)` を足し、
-  **`SHOGAKU_LIMIT` / `IKKATSU_LIMIT` を直接参照している箇所（`genka-shokyaku/page.tsx` 10・136・142行、`shokyaku-shisanzei/page.tsx` 9・60・186行）をすべて関数経由にする**
+  **`SHOGAKU_LIMIT` / `IKKATSU_LIMIT` の全参照（lib・page・Calculator）を関数経由にし、定数の直接 import を残さない**。
+  2026-12-25 の main で `git grep` した参照は次のとおり（実装時に取り直す）：
+  - `tools/lib/genka-shokyaku.ts` 575行 `if (cost < SHOGAKU_LIMIT)`・596行 `if (cost < IKKATSU_LIMIT)` —— **判定の本体**。ここを変えないと計算が切り替わらない
+  - `tools/lib/shokyaku-shisanzei.ts` 38・39行（import）・322・324行 `treatmentFits()` —— 取得年月 `Acquired` で引くよう、`tokureiLimitFor()` と同じ形にする
+  - `tools/app/genka-shokyaku/page.tsx` 10・11・136・142行と、50・54行の FAQ 文言
+  - `tools/app/shokyaku-shisanzei/page.tsx` 9・60・186行
+  - 理由コード `over100k` / `over200k`（`genka-shokyaku.ts` 329・584・600行、`Calculator.tsx` 45・47行）——名前に金額が入っているので `overShogaku` / `overIkkatsu` に改め、表示文言は取得日で 10万／13万・20万／26万を出し分ける
+  - **テストで、lib の外（`tools/app/**`）から `SHOGAKU_LIMIT` / `IKKATSU_LIMIT` を import していないことを検査する**（書き戻しの防止）
 - 特例の下限（「10万円未満を除く」）が連動するなら `tokureiCheck` も取得日で切り替える（要確認2の結果しだい）
 - 適用開始が「事業年度」単位なら個人（暦年）と法人で切り替えが違う。本ツールは個人事業向けなので、**個人の適用開始日だけ**を持ち、法人は注記に留める
 - 償却資産税：施行年度（要確認3）から、評価の対象外に 13万円未満（全額経費にした物）・26万円未満（一括償却した物）を含める
