@@ -758,6 +758,22 @@ export const tools: ToolDef[] = [
     updatedAt: '2026-11-04',
   },
   {
+    // 仕様: docs/features/kokunen-zenno-keisan.md
+    slug: 'kokunen-zenno',
+    // 「先にまとめて払う」の絵で FastForward。ほかで使っていない
+    icon: 'FastForward',
+    name: '国民年金保険料の前納 計算機',
+    description:
+      '国民年金保険料を毎月払い・早割・6か月／1年／2年前納で払ったときの合計と割引額を、口座振替・現金・クレジット別に比較。申出の期限、途中で就職・60歳到達したときの還付の見込み、2年前納の社会保険料控除を全額その年に入れるか按分するかの税の差まで出します。',
+    category: 'お金・社会保険',
+    // 公開は 2027-02-10 までに（2年前納の申出の2月末に2週間以上残す）。令和9年度の前納額表
+    // （例年1月下旬）を PUBLISHED_ZENNO に足してから。`public` にする PR で
+    // home/index.html・home/404.html のカードと ToolPreview.tsx・ToolArt.tsx の絵を足す
+    stage: 'preview',
+    updatedAt: '2026-12-25',
+    related: ['kokunen-ikuji-menjo', 'taishokugo-kenko-hoken', 'kakutei-shinkoku-hantei', 'tedori-keisan'],
+  },
+  {
     // 仕様: docs/features/ikuji-jitan-kyufu.md
     slug: 'ikuji-jitan-kyufu',
     // Baby・BabyCarriage は出産予定日・育休給付、Timer・ClockCountdown は別ツールが使っている。
