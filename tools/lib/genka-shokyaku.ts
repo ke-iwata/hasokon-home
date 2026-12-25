@@ -387,7 +387,6 @@ export type GenkaResult =
 /** 令和の年（2019 = 元年） */
 export const reiwa = (year: number) => year - 2018;
 
-/** 取得日で決まる特例の上限（未満）。期限後・始まる前は null */
 /**
  * 令和9年度大綱の帯を出すか：取得価額が 10万円以上13万円未満、または 20万円以上26万円未満
  * （大綱どおりなら扱いが変わる金額だけ。範囲外の金額に出すと読み飛ばされる）
@@ -399,9 +398,10 @@ export function taikoR9Notice(cost: number): boolean {
   );
 }
 
-const manYen = (v: number) => `${(v / 10_000).toLocaleString('ja-JP')}万円`;
+/** 金額 → 13万円（大綱の帯・FAQ の書式。shokyaku-shisanzei と共有） */
+export const manYen = (v: number) => `${(v / 10_000).toLocaleString('ja-JP')}万円`;
 /** 'YYYY-MM-DD' → 2026年12月18日 */
-const jaYmd = (s: string) => `${Number(s.slice(0, 4))}年${Number(s.slice(5, 7))}月${Number(s.slice(8, 10))}日`;
+export const jaYmd = (s: string) => `${Number(s.slice(0, 4))}年${Number(s.slice(5, 7))}月${Number(s.slice(8, 10))}日`;
 
 /**
  * 減価償却 計算機の帯の文言。適用時期が決まる前なので「待てば全額経費」のような断定は書かない
@@ -420,6 +420,7 @@ export const TAIKO_R9_FAQ = {
     `なお、青色申告の事業所得なら、いまでも中小事業者の少額減価償却資産の特例で、${manYen(TOKUREI_LIMIT_AFTER)}未満の物を年${manYen(TOKUREI_ANNUAL_CAP)}まで全額その年の経費にできる場合があります（${jaYmd(TOKUREI_END_DATE)}までの取得）。`,
 };
 
+/** 取得日で決まる特例の上限（未満）。期限後・始まる前は null */
 export function tokureiLimit(acquiredOn: string): number | null {
   if (acquiredOn < TOKUREI_START_DATE || acquiredOn > TOKUREI_END_DATE) return null;
   return acquiredOn >= TOKUREI_SWITCH_DATE ? TOKUREI_LIMIT_AFTER : TOKUREI_LIMIT_BEFORE;

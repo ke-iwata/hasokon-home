@@ -49,6 +49,8 @@ import {
   TAIKO_R9_IKKATSU_LIMIT,
   TAIKO_R9_SHOGAKU_LIMIT,
   TAIKO_R9_URL,
+  jaYmd,
+  manYen,
   taikoR9Notice,
   tokureiLimit,
 } from './genka-shokyaku';
@@ -416,11 +418,9 @@ export function taikoR9NoticeRows(rows: AssetRow[]): boolean {
   return rows.some((row) => rowValid(row) && taikoR9Notice(row.cost));
 }
 
-const manYen = (v: number) => `${(v / 10_000).toLocaleString('ja-JP')}万円`;
-const jaYmd = (s: string) => `${Number(s.slice(0, 4))}年${Number(s.slice(5, 7))}月${Number(s.slice(8, 10))}日`;
 
 /** 償却資産税 計算機の帯の文言（断定しない。tests/shokyaku-shisanzei.test.ts が検査する） */
-export const TAIKO_R9_NOTICE = `令和9年度税制改正大綱で、申告から外れる基準は全額経費が${manYen(TAIKO_R9_SHOGAKU_LIMIT)}未満・一括償却が${manYen(TAIKO_R9_IKKATSU_LIMIT)}未満に引き上げの方針です。どの年度分からかは未定のため、現行の${manYen(SHOGAKU_LIMIT)}・${manYen(IKKATSU_LIMIT)}で計算しています。`;
+export const TAIKO_R9_NOTICE = `令和9年度税制改正大綱で、申告が要らない範囲を全額経費は${manYen(TAIKO_R9_SHOGAKU_LIMIT)}未満・一括償却は${manYen(TAIKO_R9_IKKATSU_LIMIT)}未満に引き上げる方針です。どの年度分からかは未定のため、現行の${manYen(SHOGAKU_LIMIT)}・${manYen(IKKATSU_LIMIT)}で計算しています。`;
 
 /** FAQ「13万円未満の物は償却資産の申告から外れる？」 */
 export const TAIKO_R9_FAQ = {
