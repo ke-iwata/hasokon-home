@@ -1,6 +1,6 @@
 # 新ツール「国民年金保険料の前納 計算機（令和9年度）」— 毎月払い・早割・6か月／1年／2年前納を口座振替と現金・クレジットで並べ、いくら得するか・いつまでに申し込むか・社会保険料控除をどの年に入れると税が軽いかまで出す
 
-**状態**：提案（2026-12-25 起票。セッション `session_012RoU2E72jvjtHenu4VaNwd`。定期の企画ルーティン）。
+**状態**：実装済み・`preview`（2026-12-25 実装。セッション `session_012RoU2H9MjYzYqfP7uHpz7z`。令和9年度の前納額表の公表後に `PUBLISHED_ZENNO` へ足し、2027-02-10 までに `public`）。起票は 2026-12-25（セッション `session_012RoU2E72jvjtHenu4VaNwd`。定期の企画ルーティン）。
 **優先度：中〜高。** 2年前納（4月開始）の口座振替の申出は **2027-02-末 必着**。検索は1〜4月に集中する（前納の納付書は4月末が期限）。
 既存の仕様書3本（[mynumber-card-yuko-kigen.md](./mynumber-card-yuko-kigen.md)・[nenkin-seikatsusha-shien-kyufukin.md](./nenkin-seikatsusha-shien-kyufukin.md)・
 [jutaku-shutoku-shikin-hikazei.md](./jutaku-shutoku-shikin-hikazei.md)）で「2027-01 に起票する」と決めていた件を、
@@ -8,7 +8,7 @@
 **着手条件**：日本年金機構が **令和9年度の前納額表**（6か月・1年・2年〔令和9〜10年度〕の口座振替／現金・クレジット）を公表していること。
 例年1月下旬に更新される（いまの「2年前納」ページの最終更新は 2026-01-23）。**令和10年度の月額保険料**（2年前納の後半12か月）も同時に出る。
 公表前に着手する場合は、下記の式で出した額に「概算（年金機構の公表前）」の印を付けて `preview` に留める。
-**公開の期日**：**2027-02-10 までに `public`**（2月末の申出に2週間以上残す）。`public` にするPRで `home/index.html`・`home/404.html` のカードと、
+**公開の期日**：2027-02-10（この日までに `public`。2月末の申出に2週間以上残す）。`public` にするPRで `home/index.html`・`home/404.html` のカードと、
 `tools/app/ToolPreview.tsx` の絵（`node scripts/sync-home-card-art.mjs` で写す）を同時に足す。
 **対象**：`tools/`（`hasokon.com/tools/kokunen-zenno/` を想定）・新規 `tools/lib/kokunen-zenno.ts`・`tools/tests/kokunen-zenno.test.ts`
 **起票**：2026-12-25
