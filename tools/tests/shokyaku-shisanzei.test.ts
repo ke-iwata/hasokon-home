@@ -3,7 +3,10 @@ import { formatDate } from '@/lib/date-parts';
 import {
   COMPARE_UNTIL,
   MENZEITEN,
+  SOURCES,
   STANDARD_RATE_PERMIL,
+  TAIKO_R9_FAQ,
+  TAIKO_R9_NOTICE,
   TITLE_NENDO,
   ZANZON_RITSU,
   assess,
@@ -16,6 +19,7 @@ import {
   selectableNendos,
   showCompareOpen,
   solarLikelyTaxable,
+  taikoR9NoticeRows,
   taxAcquired,
   tokureiLimitFor,
   treatmentFits,
@@ -322,5 +326,71 @@ describe('少額減価償却資産の特例の上限は取得年月で分ける�
     expect(march.rows[0].treatmentMismatch).toBe(true);
     expect(march.tax).toBe(normal.tax);
     expect(march.totalValue).toBe(normal.totalValue);
+  });
+});
+
+// docs/features/genka-shokyaku-r9-13man.md 段階1
+describe('令和9年度税制改正大綱（償却資産から外れる範囲 13万円・26万円）の帯', () => {
+  const row = (cost: number, treatment: AssetRow['treatment'] = 'normal'): AssetRow => ({
+    cost,
+    acquired: { year: 2026, month: 6 },
+    life: 4,
+    treatment,
+  });
+
+  it.each([
+    [99_999, false],
+    [100_000, true],
+    [129_999, true],
+    [130_000, false],
+    [199_999, false],
+    [200_000, true],
+    [259_999, true],
+    [260_000, false],
+  ])('%i円の1行 → 帯 %s', (cost, shown) => {
+    expect(taikoR9NoticeRows([row(cost)])).toBe(shown);
+    expect(assess([row(cost)], 2027).taikoR9Notice).toBe(shown);
+  });
+
+  it('範囲内の行が1行でもあれば出す（行の数によらず1つの判定）', () => {
+    expect(taikoR9NoticeRows([row(50_000), row(500_000), row(120_000)])).toBe(true);
+    expect(taikoR9NoticeRows([row(50_000), row(500_000)])).toBe(false);
+  });
+
+  it('入力が足りない行は数えない', () => {
+    expect(taikoR9NoticeRows([{ ...row(120_000), life: 999 }])).toBe(false);
+  });
+
+  it('帯が出ても計算は変わらない（12万円で全額経費にした物は扱いの上限超えとして申告に載る）', () => {
+    const a = assess([row(120_000, 'shogaku')], 2027);
+    expect(a.taikoR9Notice).toBe(true);
+    expect(a.rows[0].status).toBe('included');
+    expect(a.rows[0].treatmentMismatch).toBe(true);
+    // 25万円の一括償却も現行の20万円で判定
+    expect(assess([row(250_000, 'ikkatsu')], 2027).rows[0].status).toBe('included');
+  });
+
+  it('帯は大綱の内容・未定であること・現行基準での計算を言い、断定しない', () => {
+    expect(TAIKO_R9_NOTICE).toContain('令和9年度税制改正大綱');
+    expect(TAIKO_R9_NOTICE).toContain('13万円未満');
+    expect(TAIKO_R9_NOTICE).toContain('26万円未満');
+    expect(TAIKO_R9_NOTICE).toContain('未定');
+    expect(TAIKO_R9_NOTICE).toContain('現行の10万円・20万円で計算');
+    for (const text of [TAIKO_R9_NOTICE, TAIKO_R9_FAQ.q, TAIKO_R9_FAQ.a]) {
+      for (const ng of ['待てば', '4月から', '4月以後', '唯一', '他にない']) {
+        expect(text).not.toContain(ng);
+      }
+    }
+  });
+
+  it('FAQ は「いまは外れない」「年度は未定」「特例の物は対象のまま」を言う', () => {
+    expect(TAIKO_R9_FAQ.q).toBe('13万円未満の物は償却資産の申告から外れる？');
+    expect(TAIKO_R9_FAQ.a).toContain('いまは外れません');
+    expect(TAIKO_R9_FAQ.a).toContain('未定');
+    expect(TAIKO_R9_FAQ.a).toContain('40万円未満');
+  });
+
+  it('出典に大綱の原文がある', () => {
+    expect(SOURCES.some((s) => s.label.includes('令和9年度税制改正大綱'))).toBe(true);
   });
 });
