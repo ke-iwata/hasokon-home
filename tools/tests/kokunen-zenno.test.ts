@@ -150,9 +150,27 @@ describe('比較（compareZenno）', () => {
     expect(credit.deadline?.date).toBe('2027-02-28');
   });
 
-  test('申出の期限：10月始まりの6か月前納（口座振替）は8月末', () => {
+  test('start 2027-07・口座振替：6か月前納の期限は 2027-08-31（10月始まり）', () => {
     const r = compareZenno({ start: '2027-07', method: 'account' });
-    expect(r.deadline?.date).toBe('2027-08-31');
+    expect(r.plans.find((p) => p.id === '6m')!.deadline?.date).toBe('2027-08-31');
+  });
+
+  test('start 2027-07・口座振替：結論の期限は最も安い払い方（1年前納・2028-04始まり）の 2028-02-29', () => {
+    const r = compareZenno({ start: '2027-07', method: 'account' });
+    expect(r.best?.id).toBe('1y');
+    expect(r.best?.deadline?.date).toBe('2028-02-29');
+    expect(r.deadline?.date).toBe('2028-02-29');
+  });
+
+  test('前納の無い払い方（毎月払い・早割）には期限が無い', () => {
+    const r = compareZenno({ start: '2027-04', method: 'account' });
+    expect(r.plans.find((p) => p.id === 'monthly')!.deadline).toBeNull();
+    expect(r.plans.find((p) => p.id === 'hayawari')!.deadline).toBeNull();
+  });
+
+  test('現金の期限は最初の前納の月の末日', () => {
+    const r = compareZenno({ start: '2027-07', method: 'cash' });
+    expect(r.plans.find((p) => p.id === '6m')!.deadline?.date).toBe('2027-07-31');
   });
 
   test('免除・猶予を選ぶと比較を出さない', () => {

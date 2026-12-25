@@ -213,6 +213,8 @@ export interface PlanResult {
   payments: Payment[];
   /** 加入の終わりで戻る（還付される）見込み額。終わりが比較期間内に無ければ 0 */
   refund: number;
+  /** この払い方の申出（現金は納付）の期限。前納が無い払い方は null */
+  deadline: Deadline | null;
   /** 還付を引いた実質の負担 */
   net: number;
   /** 毎月払い（実際に納める月だけ）との差。プラスなら得 */
@@ -347,6 +349,29 @@ export function refundOnLeave(block: ZennoBlock, lastMonth: string, method: Meth
   return Math.max(0, block.amount - zennoAmount(kept, method));
 }
 
+/**
+ * 1つの払い方の申出（現金は納付）の期限。その払い方の最初の前納のまとまりで決まる。
+ * - 口座振替・クレジット：4月始まりは2月末、10月始まりは8月末までに申出書が必着
+ * - 現金：期間の最初の月の末日までに前納用の納付書で納める
+ */
+export function deadlineFor(blocks: readonly ZennoBlock[], method: Method): Deadline | null {
+  const first = [...blocks].sort((a, b) => parseMonth(a.from)! - parseMonth(b.from)!)[0];
+  if (!first) return null;
+  if (method === 'cash') {
+    return {
+      label: `${monthJa(first.from)}からの前納の納付期限`,
+      date: endOfMonth(first.from),
+      note: '納付書（前納用）で、期間の最初の月の末日までに納めます。手元に納付書が無ければ年金事務所に請求します',
+    };
+  }
+  const applyMonth = addMonths(first.from, -2);
+  return {
+    label: `${monthJa(first.from)}からの前納（${METHOD_LABELS[method]}）の申出`,
+    date: endOfMonth(applyMonth),
+    note: `申出書は${monthJa(applyMonth)}末までに必着。土日にかかる年の扱いは年金事務所で確かめてください`,
+  };
+}
+
 export function compareZenno(input: ZennoInput): ZennoResult {
   const startIdx = parseMonth(input.start);
   const horizonFrom = input.start;
@@ -395,6 +420,7 @@ export function compareZenno(input: ZennoInput): ZennoResult {
     monthlyMonths: payMonths.length,
     payments: monthlyPayments(payMonths, false),
     refund: 0,
+    deadline: null,
     net: regularPay,
     netSaving: 0,
     estimated: anyEstimated,
@@ -413,6 +439,7 @@ export function compareZenno(input: ZennoInput): ZennoResult {
     monthlyMonths: payMonths.length,
     payments: monthlyPayments(payMonths, true),
     refund: 0,
+    deadline: null,
     net: hayawariTotal,
     netSaving: regularPay - hayawariTotal,
     estimated: anyEstimated,
@@ -458,6 +485,7 @@ export function compareZenno(input: ZennoInput): ZennoResult {
       monthlyMonths: rest.length,
       payments,
       refund,
+      deadline: deadlineFor(blocks, method),
       net,
       netSaving: regularPay - net,
       estimated: blocks.some((b) => b.estimated) || anyEstimated,
@@ -467,29 +495,8 @@ export function compareZenno(input: ZennoInput): ZennoResult {
   const candidates = plans.filter((p) => p.available);
   const best = candidates.reduce((a, b) => (b.net < a.net ? b : a), candidates[0]);
 
-  // 申出の期限：選んだ方法で最初の前納（4月始まり・10月始まり）の申出
-  let deadline: Deadline | null = null;
-  const firstAligned = plans
-    .filter((p) => p.available && p.blocks.length > 0)
-    .flatMap((p) => p.blocks)
-    .sort((a, b) => parseMonth(a.from)! - parseMonth(b.from)!)[0];
-  if (firstAligned) {
-    if (method === 'cash') {
-      deadline = {
-        label: `${monthJa(firstAligned.from)}からの前納の納付期限`,
-        date: endOfMonth(firstAligned.from),
-        note: '納付書（前納用）で、期間の最初の月の末日までに納めます。手元に納付書が無ければ年金事務所に請求します',
-      };
-    } else {
-      // 4月始まりは2月末、10月始まりは8月末までに申出書が必着
-      const applyMonth = addMonths(firstAligned.from, -2);
-      deadline = {
-        label: `${monthJa(firstAligned.from)}からの前納（${METHOD_LABELS[method]}）の申出`,
-        date: endOfMonth(applyMonth),
-        note: `申出書は${monthJa(applyMonth)}末までに必着。土日にかかる年の扱いは年金事務所で確かめてください`,
-      };
-    }
-  }
+  // 結論の下に出す期限は、最も安い払い方のもの（#669 レビュー1）
+  const deadline = best?.deadline ?? null;
 
   return {
     exempt: false,

@@ -13,6 +13,7 @@ import {
   monthJa,
   PLAN_LABELS,
   type Method,
+  type PlanId,
   type PlanResult,
   type ZennoResult,
 } from '@/lib/kokunen-zenno';
@@ -27,6 +28,15 @@ const dateJa = (iso: string) => {
 };
 
 const METHODS: Method[] = ['account', 'cash', 'credit'];
+
+/** 比較表の1列目は折り返さないので短く（スマホ幅で「払/い/方」と縦に割れないように。#669 レビュー2） */
+const SHORT_LABELS: Record<PlanId, string> = {
+  monthly: '毎月払い',
+  hayawari: '早割',
+  '6m': '6か月前納',
+  '1y': '1年前納',
+  '2y': '2年前納',
+};
 
 const radioRow = { display: 'flex', gap: 16, flexWrap: 'wrap' as const, fontSize: 'var(--fs-sm)' };
 const radioLabel = { fontWeight: 400, display: 'flex', gap: 6, alignItems: 'center' };
@@ -229,8 +239,8 @@ function Result({
   taxNext: number | null;
 }) {
   const best = r.best!;
-  const two = r.plans.find((p) => p.id === '2y' && p.available);
-  const twoBlock = two?.blocks.find((b) => b.kind === '2y');
+  // 控除の入れ方は2年前納が最も安いときだけ出す（就職で2年前納がほぼ還付になる人に按分を案内しない。#669 レビュー3）
+  const twoBlock = best.id === '2y' ? best.blocks.find((b) => b.kind === '2y') : undefined;
   const deadlinePassed = r.deadline && today ? today > r.deadline.date : false;
   const leaving = r.payTo !== r.horizonTo;
 
@@ -264,7 +274,7 @@ function Result({
             </div>
           </>
         )}
-        {r.deadline && best.blocks.length > 0 && (
+        {r.deadline && (
           <p className="hint" style={{ margin: 0 }}>
             {r.deadline.label}：<strong>{dateJa(r.deadline.date)}まで</strong>。{r.deadline.note}
             {deadlinePassed && '（この開始月の期限は過ぎています。次の期間から申し込めます）'}
@@ -279,10 +289,11 @@ function Result({
       </div>
 
       <div style={{ overflowX: 'auto' }}>
-        <table>
+        {/* 額の「円」や1列目が折り返さないよう nowrap にして、収まらない幅では横スクロールに任せる（#669 レビュー2） */}
+        <table style={{ whiteSpace: 'nowrap' }}>
           <thead>
             <tr>
-              <th>払い方</th>
+              <th style={{ whiteSpace: 'nowrap' }}>払い方</th>
               <th>合計</th>
               <th>割引</th>
               {leaving && <th>還付の見込み</th>}
@@ -395,21 +406,26 @@ function PlanRow({ p, leaving, best }: { p: PlanResult; leaving: boolean; best: 
   if (!p.available) {
     return (
       <tr>
-        <td style={{ textAlign: 'left' }}>{PLAN_LABELS[p.id]}</td>
-        <td colSpan={leaving ? 4 : 3} className="hint" style={{ textAlign: 'left' }}>
+        <td style={{ textAlign: 'left', whiteSpace: 'nowrap' }}>{SHORT_LABELS[p.id]}</td>
+        <td colSpan={leaving ? 4 : 3} className="hint" style={{ textAlign: 'left', whiteSpace: 'normal' }}>
           {p.unavailableReason}
         </td>
       </tr>
     );
   }
-  const label =
-    p.blocks.length > 1 ? `${PLAN_LABELS[p.id]}×${p.blocks.length}回` : PLAN_LABELS[p.id];
+  // 現金で途中の月から始める前納は、24か月・12か月・6か月に満たないので月数を添える（#669 レビュー4）
+  const partial = p.blocks.find((b) => b.kind === 'partial');
+  const base = partial ? `${SHORT_LABELS[p.id]}（${partial.months}か月）` : SHORT_LABELS[p.id];
+  const label = p.blocks.length > 1 ? `${base}×${p.blocks.length}回` : base;
   return (
     <tr style={best ? { fontWeight: 700 } : undefined}>
-      <td style={{ textAlign: 'left' }}>
+      <td style={{ textAlign: 'left', whiteSpace: 'nowrap' }}>
         {label}
         {p.monthlyMonths > 0 && p.blocks.length > 0 && (
-          <span className="hint">（＋毎月払い{p.monthlyMonths}か月）</span>
+          <>
+            <br />
+            <span className="hint">＋毎月払い{p.monthlyMonths}か月</span>
+          </>
         )}
       </td>
       <td>{yen(p.total)}</td>
