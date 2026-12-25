@@ -93,7 +93,14 @@ export default function Game() {
   const workerRef = useRef<Worker | null>(null);
   const requestId = useRef(0);
 
+  /** 3秒で問題集に切り替えるタイマー。Worker と一緒に止める（前の要求のタイマーが新しい Worker を止めないように） */
+  const timeoutRef = useRef<number | null>(null);
+
   const stopWorker = useCallback(() => {
+    if (timeoutRef.current !== null) {
+      window.clearTimeout(timeoutRef.current);
+      timeoutRef.current = null;
+    }
     workerRef.current?.terminate();
     workerRef.current = null;
   }, []);
@@ -143,18 +150,17 @@ export default function Game() {
         return;
       }
       workerRef.current = worker;
-      const timeout = window.setTimeout(() => {
+      timeoutRef.current = window.setTimeout(() => {
         // 3秒を超えたら問題集の別の問題に切り替える（仕様「生成の時間」）
+        timeoutRef.current = null;
         stopWorker();
         fromPack(packIndexFor(next));
       }, GENERATE_TIMEOUT_MS);
       worker.onmessage = (e: MessageEvent<GenResponse>) => {
-        window.clearTimeout(timeout);
         stopWorker();
         accept(e.data.puzzle);
       };
       worker.onerror = () => {
-        window.clearTimeout(timeout);
         stopWorker();
         fromPack(packIndexFor(next));
       };
@@ -194,12 +200,12 @@ export default function Game() {
     (value: number) => {
       if (selected === null || !puzzle || done) return;
       if (puzzle.givens[selected] !== 0) return; // 最初から入っている数字は変えられない
+      if (memo && value !== 0 && board[selected] !== 0) return; // 数字の入ったマスにはメモを書かない
       if (!counted.current) {
         counted.current = true;
         records.start(mode);
       }
       timer.begin();
-      if (memo && value !== 0 && board[selected] !== 0) return;
       setHistory((h) => [...h, { board, notes }]);
       if (memo && value !== 0) {
         setNotes((n) => n.map((m, i) => (i === selected ? m ^ (1 << value) : m)));

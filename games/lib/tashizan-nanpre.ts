@@ -835,6 +835,16 @@ export function memoRects(cellPx: number, hasSum: boolean): Rect[] {
   return [...Array(9).keys()].map((k) => ({ x: (k % 3) * w, y: top + Math.floor(k / 3) * h, w, h }));
 }
 
+/** マスの数字の上に空ける割合（CSS の `.tn-cell { padding-top: 32% }`）。合計の文字の下に数字を置く */
+export const VALUE_TOP_RATIO = 0.32;
+
+/** マスの数字の矩形（幅はおよそ 0.56em、高さは line-height: 1）。上 32% を空けた残りの中央 */
+export function valueRect(cellPx: number, cellFontPx: number): Rect {
+  const top = cellPx * VALUE_TOP_RATIO;
+  const w = cellFontPx * 0.56;
+  return { x: (cellPx - w) / 2, y: top + (cellPx - top - cellFontPx) / 2, w, h: cellFontPx };
+}
+
 export function rectsOverlap(a: Rect, b: Rect): boolean {
   return a.x < b.x + b.w && b.x < a.x + a.w && a.y < b.y + b.h && b.y < a.y + a.h;
 }

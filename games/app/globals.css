@@ -993,7 +993,9 @@ ol {
   align-items: center;
   justify-content: center;
   min-width: 0;
-  padding: 0;
+  /* 数字は上 32% を空けた残りの中央に置く（左上の合計の文字と重ならない。% はマスの幅基準で、
+     マスは正方形なので高さの割合と同じ）。lib/tashizan-nanpre.ts の VALUE_TOP_RATIO と揃える */
+  padding: 32% 0 0;
   font-size: clamp(0.95rem, 4vw, 1.35rem);
   line-height: 1;
   font-weight: 600;
@@ -15436,10 +15438,15 @@ button.hf-card {
   }
 }
 
-/* 足し算ナンプレの狭い画面。390×844 で盤を横幅いっぱい・ボタンを盤の下に収める */
+/* 足し算ナンプレの狭い画面。**盤は高さに合わせず横幅いっぱい**（ナンプレと同じ）。
+   81マスを指で選ぶので、マスの大きさを優先する。高さに合わせると、ブラウザのバーがある
+   実機（iPhone 13 の表示 390×664）で盤が 224px・マス約24px まで縮み、合計と数字が重なった
+   （#670 のレビュー指摘）。カードが1画面を少し超えてスクロールするのは許容する。
+   `--chrome: 0px` で共通の式 `max(200px, calc(100dvh - var(--chrome)))` を画面の高さ以上にし、
+   幅だけで決まるようにする（盤の規則の max-width は書き直さない） */
 @media (max-width: 600px) {
   .tn-game {
-    --chrome: 440px;
+    --chrome: 0px;
   }
 
   .tn-pad {

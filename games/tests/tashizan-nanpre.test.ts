@@ -29,6 +29,8 @@ import {
   rectsOverlap,
   solveLogically,
   SUM_FONT_MIN_PX,
+  VALUE_TOP_RATIO,
+  valueRect,
   sumLabelRect,
   unpackPuzzle,
   UNITS,
@@ -380,6 +382,26 @@ describe('マスの中の描き分け（390 幅でマスは約 40px）', () => {
     }
   });
 
+  it('合計の文字（2桁）とマスの数字が重ならず、数字はマスに収まる（iPhone SE 29px 〜 PC 51px）', () => {
+    // [マスの大きさ, マスの数字の font-size]。数字は clamp(0.95rem, 4vw, 1.35rem)
+    const cases: Array<[number, number]> = [
+      [29, 15.2], // iPhone SE（320 幅）で横幅いっぱい
+      [37, 15.6], // iPhone 13（390 幅）
+      [39, 16.5], // Pixel 7（412 幅）
+      [40, 21.6], // 1366×768
+      [51, 21.6], // 1440×900
+    ];
+    for (const [cell, font] of cases) {
+      const label = sumLabelRect(cell, font, 2);
+      // 実測では 2桁の合計の箱は右端 15px・下端 11px（左右の余白 1px を含む）
+      const measured = { x: 2, y: 1, w: 13, h: 10 };
+      const value = valueRect(cell, font);
+      expect(rectsOverlap(label, value), `${cell}px`).toBe(false);
+      expect(rectsOverlap(measured, value), `${cell}px 実測の箱`).toBe(false);
+      expect(value.y + value.h, `${cell}px`).toBeLessThanOrEqual(cell);
+    }
+  });
+
   it('合計の無いマスはメモを上から並べる（重なる相手がいない）', () => {
     expect(memoRects(40, false)[0].y).toBe(0);
     expect(memoRects(40, true)[0].y).toBeCloseTo(40 * MEMO_TOP_RATIO);
@@ -395,6 +417,7 @@ describe('マスの中の描き分け（390 幅でマスは約 40px）', () => {
     expect(block('.tn-sum')).toContain('font-size: max(9px, 0.24em)');
     expect(block('.tn-sum')).toContain('top: 1px');
     expect(block('.tn-memo.has-sum')).toContain(`top: ${MEMO_TOP_RATIO * 100}%`);
+    expect(block('.tn-cell')).toContain(`padding: ${VALUE_TOP_RATIO * 100}% 0 0`);
     expect(block('.tn-cage')).toContain('1px dotted');
     expect(css).toContain('.tn-cage.ct { top: 3px;');
     // 組み合わせの帯は固定の高さで横スクロール（盤を動かさない）
@@ -402,5 +425,19 @@ describe('マスの中の描き分け（390 幅でマスは約 40px）', () => {
     expect(combos).toContain('height: 28px');
     expect(combos).toContain('overflow-x: auto');
     expect(combos).not.toContain('min-height');
+  });
+
+  it('狭い画面（600px 以下）では盤を高さに合わせず横幅いっぱいにする（#670 のレビュー指摘）', () => {
+    // 高さに合わせると、ブラウザのバーがある iPhone 13（表示 390×664）で盤 224px・マス約24px になり、
+    // 合計の文字と数字が重なった。`--chrome: 0px` で幅だけで決まるようにする
+    const css = readFileSync(`${appDir}globals.css`, 'utf8');
+    const at = css.indexOf('/* 足し算ナンプレの狭い画面。');
+    expect(at).toBeGreaterThan(-1);
+    const media = css.slice(css.indexOf('@media (max-width: 600px)', at));
+    const rule = media.slice(media.indexOf('.tn-game {'), media.indexOf('}', media.indexOf('.tn-game {')));
+    expect(rule).toContain('--chrome: 0px');
+    // 盤の規則で max-width を書き直していない（共通の式が効く）
+    const board = css.slice(css.indexOf('.tn-board {\n  display: grid'));
+    expect(board.slice(0, board.indexOf('}'))).not.toContain('max-width');
   });
 });
