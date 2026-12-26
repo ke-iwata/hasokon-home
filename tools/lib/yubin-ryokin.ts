@@ -60,6 +60,13 @@ export function formatFullDate(ymd: Ymd): string {
   return `${y}年${m}月${d}日`;
 }
 
+/** 'YYYY-MM-DD'（2019-05-01 以降）→ 'R年M月D日'（令和）。出典欄の法令の施行日に使う */
+export function formatReiwaDate(ymd: Ymd): string {
+  const [y, m, d] = ymd.split('-').map(Number);
+  const r = y - 2018;
+  return `令和${r === 1 ? '元' : r}年${m}月${d}日`;
+}
+
 // ---------------------------------------------------------------- 入力の読み取り
 
 /** 全角の数字・小数点・カンマを半角に直して数値にする。空・数値でなければ null */
@@ -124,8 +131,8 @@ export interface RateTable {
  * - 日本郵便「オプションサービス」料金表 https://www.post.japanpost.jp/send/domestic/charge/list/option.html
  * - 日本郵便「レターパック」 https://www.post.japanpost.jp/service/send/domestic/mail/letterpack/
  *
- * 次の値上げ（改正郵便法（令和8年法律第42号、2026年12月1日施行）により、定形郵便の上限料金は
- * 日本郵便が定めて総務大臣の認可を受ける仕組みになる。施行前は省令で定める）は
+ * 次の値上げ（改正郵便法（令和8年法律第42号）が2026年12月1日に施行され、定形郵便の上限料金は
+ * 日本郵便が定めて総務大臣の認可を受ける仕組みになった。それまでは省令で定めていた）は
  * **額・時期とも決まっていない**。認可・発表が出たら、新しい表を `effectiveFrom` つきで末尾に足す。
  * 足したら `tests/post-effective-copy.test.ts` にその `effectiveFrom` を登録する（仕様の「ビルド時に焼き込まれる文面」）
  */
@@ -856,4 +863,29 @@ export function letterPackThreshold(steps: readonly WeightStep[], price: number)
   const i = steps.findIndex((s) => s.fee > price);
   if (i <= 0) return null;
   return { overWeight: steps[i - 1].upTo, fee: steps[i].fee };
+}
+
+/**
+ * 改正郵便法（令和8年法律第42号）の施行日。定形郵便物の料金の上限が総務省令から
+ * 日本郵便が定めて総務大臣の認可を受ける仕組みに変わった日（施行で料金は変わっていない）。
+ * 仕様: docs/features/yubin-ryokin-yubinho-shikogo.md
+ */
+export const YUBINHO_KAISEI_EFFECTIVE_ON = '2026-12-01';
+
+/**
+ * 「日本郵便の上限額の認可申請・総務大臣の認可の発表がまだ無い」ことを一次情報（総務省の報道資料・
+ * 日本郵便のニュースリリース）で確かめた日。ビルド日で組み立てない（確かめていない日付を書かないため）。
+ * 見直したら更新する。申請・認可が出ていたら、この日付ではなく RATE_TABLES に新しい表を足す
+ */
+export const YUBINHO_APPROVAL_CHECKED_ON = '2026-12-26';
+
+/** 「次の値上げはいつ？」の答え（本文と FAQ で事実を食い違わせないため、ここから組み立てる） */
+export function nextRaiseStatus(): { lawText: string; undecidedText: string; faqAnswer: string } {
+  const effective = formatFullDate(YUBINHO_KAISEI_EFFECTIVE_ON);
+  const checked = formatFullDate(YUBINHO_APPROVAL_CHECKED_ON);
+  return {
+    lawText: `${effective}に改正郵便法（令和8年法律第42号）が施行され、25g以下の定形郵便物の料金の上限は、日本郵便が定めて総務大臣の認可を受ける仕組みになりました（それまでは総務省令で定めていました）。認可の審査は、原価と適正な利潤を基準にします。施行で料金は変わっておらず、上限は今の110円のままです。`,
+    undecidedText: `（${checked}時点で、日本郵便の認可申請・総務大臣の認可の発表はありません）`,
+    faqAnswer: `決まっていません。${effective}の改正郵便法の施行で、定形郵便物の料金の上限は日本郵便が定めて総務大臣の認可を受ける仕組みになりましたが、${checked}時点で認可の申請・認可の発表はありません。認可・発表が出たら、このページの料金表に施行日つきで足し、施行日の前から「◯月◯日から◯円になります」と出します。`,
+  };
 }
