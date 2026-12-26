@@ -12,6 +12,7 @@ import {
   daysBetween,
   fewestStamps,
   formatMonthDay,
+  formatReiwaDate,
   HOLDING_STAMPS,
   ippanKakitomeFee,
   isHagakiSize,
@@ -21,6 +22,7 @@ import {
   NENGA_SCHEDULES,
   nengaBanner,
   nengaFaqAnswer,
+  nextRaiseStatus,
   NO_OPTIONS,
   optionLines,
   pageDescription,
@@ -30,6 +32,8 @@ import {
   rateTableAt,
   todayInTokyo,
   upcomingNotice,
+  YUBINHO_APPROVAL_CHECKED_ON,
+  YUBINHO_KAISEI_EFFECTIVE_ON,
   type Input,
   type Options,
   type RateTable,
@@ -521,22 +525,52 @@ describe('焼き込みの文面', () => {
   });
 });
 
-describe('改正郵便法の時制（docs/features/kokai-tool-seikaku-2026-11-04.md B2）', () => {
-  // 施行は 2026-12-01。静的書き出しで時制がビルド日に固定されるので、施行の前後どちらで読んでも正しい文にする
+describe('改正郵便法の施行後の文面（docs/features/yubin-ryokin-yubinho-shikogo.md）', () => {
+  // 施行（2026-12-01）は過ぎた。本文・FAQ は過去形で、一次情報の無い「〜と報じられている」を書かない
   const root = new URL('../', import.meta.url);
   const read = (file: string) => readFileSync(new URL(file, root), 'utf8');
+  const status = nextRaiseStatus();
 
-  it('page.tsx に「変わりました」「認可制に変わった」が無く、「2026年12月1日施行」がある', () => {
-    const page = read('app/yubin-ryokin/page.tsx');
-    expect(page).not.toContain('変わりました');
-    expect(page).not.toContain('認可制に変わった');
-    expect(page).toContain('2026年12月1日施行');
-    expect(page).toContain('施行前は省令で定めます');
+  it('施行日と確認日は定数で持つ', () => {
+    expect(YUBINHO_KAISEI_EFFECTIVE_ON).toBe('2026-12-01');
+    expect(YUBINHO_APPROVAL_CHECKED_ON).toMatch(/^\d{4}-\d{2}-\d{2}$/);
+    // 確認日は施行日より後（施行後に申請・認可が無いことを確かめた日）
+    expect(YUBINHO_APPROVAL_CHECKED_ON > YUBINHO_KAISEI_EFFECTIVE_ON).toBe(true);
   });
 
-  it('lib のコメントも施行日を明記した書き方', () => {
-    const lib = read('lib/yubin-ryokin.ts');
-    expect(lib).not.toContain('認可制に変わった');
-    expect(lib).toContain('2026年12月1日施行');
+  it('formatReiwaDate は令和の日付にする（出典欄の施行日）', () => {
+    expect(formatReiwaDate(YUBINHO_KAISEI_EFFECTIVE_ON)).toBe('令和8年12月1日');
+    expect(formatReiwaDate('2019-05-01')).toBe('令和元年5月1日');
+    expect(formatReiwaDate('2027-01-15')).toBe('令和9年1月15日');
+  });
+
+  it('本文は施行済みの過去形で、上限は110円のまま・審査基準を書く', () => {
+    expect(status.lawText).toContain('2026年12月1日に改正郵便法（令和8年法律第42号）が施行され');
+    expect(status.lawText).toContain('仕組みになりました');
+    expect(status.lawText).toContain('原価と適正な利潤');
+    expect(status.lawText).toContain('110円のまま');
+    expect(status.undecidedText).toBe('（2026年12月26日時点で、日本郵便の認可申請・総務大臣の認可の発表はありません）');
+  });
+
+  it('FAQ の答えは本文と同じ事実（施行日・確認日）', () => {
+    expect(status.faqAnswer.startsWith('決まっていません。')).toBe(true);
+    expect(status.faqAnswer).toContain('2026年12月1日の改正郵便法の施行');
+    expect(status.faqAnswer).toContain('2026年12月26日時点で認可の申請・認可の発表はありません');
+  });
+
+  it('本文・FAQ・lib のコメントに未来形と伝聞が残っていない', () => {
+    const texts = [status.lawText, status.undecidedText, status.faqAnswer, read('app/yubin-ryokin/page.tsx'), read('lib/yubin-ryokin.ts')];
+    for (const t of texts) {
+      expect(t).not.toMatch(/仕組みになります|仕組みになる。|施行前は省令で定め|と報じられている|2027年度/);
+    }
+  });
+
+  it('page.tsx は nextRaiseStatus と施行日の定数から組み立てる（日付を二重に書かない）', () => {
+    const page = read('app/yubin-ryokin/page.tsx');
+    expect(page).toContain('nextRaise.lawText');
+    expect(page).toContain('nextRaise.undecidedText');
+    expect(page).toContain('a: nextRaise.faqAnswer');
+    expect(page).toContain('formatReiwaDate(YUBINHO_KAISEI_EFFECTIVE_ON)');
+    expect(page).not.toContain('令和8年12月1日');
   });
 });

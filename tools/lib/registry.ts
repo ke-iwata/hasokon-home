@@ -326,7 +326,7 @@ export const tools: ToolDef[] = [
     // 2026-11-15 までに preview、11 月中に public（仕様書の「状態」。年賀状の受付開始 12-20 より前に Bing に拾わせる）。
     // `public` にする PR で home/index.html・home/404.html のカードと ToolArt.tsx・ToolPreview.tsx の絵を足す
     stage: 'public',
-    updatedAt: '2026-11-04',
+    updatedAt: '2026-12-26',
   },
   {
     slug: 'zaishoku-rorei-nenkin',

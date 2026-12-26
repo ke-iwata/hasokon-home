@@ -24,7 +24,7 @@ import { HEATED_ALIGNED_FROM } from '@/lib/tabako-zei';
 import { WITHHOLDING_TABLE_EFFECTIVE_ON } from '@/lib/tedori-keisan';
 import { metadata as yubinMeta } from '@/app/yubin-ryokin/page';
 import { metadata as mochuMeta } from '@/app/mochu-kibiki/page';
-import { addDays, NENGA_2027 } from '@/lib/yubin-ryokin';
+import { addDays, NENGA_2027, YUBINHO_KAISEI_EFFECTIVE_ON } from '@/lib/yubin-ryokin';
 
 /**
  * 施行日を過ぎたのに「これから」の文面（未来形）が残っていないかを、施行日を持つツール全体で見る。
@@ -165,6 +165,16 @@ const ENTRIES: Entry[] = [
     effectiveOn: addDays(NENGA_2027.saleTo, 1),
     patterns: [/2027年用年賀状/, /12月20日/, /12月27日/],
     sourcePatterns: [],
+    description: String(yubinMeta.description),
+  },
+  {
+    // 改正郵便法（令和8年法律第42号）の施行（2026-12-01）後に「仕組みになります」「施行前は省令で定めます」の
+    // 未来形や、一次情報の無い「〜と報じられている」が残っていないか。年賀のエントリとは施行日が違うので別に持つ。
+    // 仕様: docs/features/yubin-ryokin-yubinho-shikogo.md
+    slug: 'yubin-ryokin',
+    effectiveOn: YUBINHO_KAISEI_EFFECTIVE_ON,
+    patterns: [/仕組みになります/, /施行前は/],
+    sourcePatterns: [/仕組みになります/, /施行前は省令で定めます/, /と報じられている/],
     description: String(yubinMeta.description),
   },
   {

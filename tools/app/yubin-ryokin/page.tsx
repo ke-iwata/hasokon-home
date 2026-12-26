@@ -13,6 +13,7 @@ import {
   fewestStamps,
   formatCombo,
   formatFullDate,
+  formatReiwaDate,
   formatMonthDay,
   formatWeight,
   LETTER_PACK,
@@ -20,12 +21,14 @@ import {
   LIMITS,
   nengaFaqAnswer,
   nengaScheduleFor,
+  nextRaiseStatus,
   NO_OPTIONS,
   OLD_STAMPS,
   pageDescription,
   pageTitle,
   rateTableAt,
   todayInTokyo,
+  YUBINHO_KAISEI_EFFECTIVE_ON,
 } from '@/lib/yubin-ryokin';
 import Calculator from './Calculator';
 
@@ -62,6 +65,8 @@ const a4Fee = (w: number) => {
 const lightOver = letterPackThreshold(t.kikakunai, t.letterPackLight);
 const plusOver = letterPackThreshold(t.kikakugai, t.letterPackPlus);
 
+const nextRaise = nextRaiseStatus();
+
 const faq = [
   {
     q: '定形郵便の料金はいくら？',
@@ -91,7 +96,7 @@ const faq = [
   },
   {
     q: '郵便料金はまた値上げされる？',
-    a: '改正郵便法（令和8年法律第42号、2026年12月1日施行）により、定形郵便物の料金の上限は日本郵便が定めて総務大臣の認可を受ける仕組みになります（施行前は省令で定めます）。次の値上げは2027年度と報じられている段階で、額も時期もまだ決まっていません。認可・発表が出たら、このページの料金表に施行日つきで足し、施行日の前から「◯月◯日から◯円になります」と出します。',
+    a: nextRaise.faqAnswer,
   },
 ];
 
@@ -326,8 +331,11 @@ export default function Page() {
 
       <h2>次の値上げはいつ？</h2>
       <p>
-        改正郵便法（令和8年法律第42号。2026年6月19日公布、2026年12月1日施行）により、定形郵便物の料金の上限は日本郵便が定めて総務大臣の認可を受ける仕組みになります（施行前は省令で定めます）。次の値上げは2027年度と報じられている段階で、
-        <strong>額も時期もまだ決まっていません</strong>。
+        {nextRaise.lawText}
+      </p>
+      <p>
+        <strong>次の値上げの額も時期も、まだ決まっていません</strong>
+        {nextRaise.undecidedText}。
       </p>
       <p>
         このページの料金表は「いつから」の日付つきで持っています。認可・発表が出たら新しい表を足し、施行日の前は計算結果に「◯月◯日から◯円になります」と出して、施行日からは新しい額で計算します。決まっていない額は書きません。
@@ -390,7 +398,7 @@ export default function Page() {
         <a href="https://www.soumu.go.jp/menu_news/s-news/01ryutsu14_02000181.html" target="_blank" rel="nofollow noopener noreferrer">
           総務省 報道資料（2026年10月30日）
         </a>
-        （施行日 令和8年12月1日）によります。
+        （施行日 {formatReiwaDate(YUBINHO_KAISEI_EFFECTIVE_ON)}）によります。
       </ToolMeta>
     </>
   );
