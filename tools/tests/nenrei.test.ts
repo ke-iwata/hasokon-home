@@ -30,6 +30,7 @@ import {
   gradeTurningAge,
   HAYAMIHYO_BASE_YEAR,
   hatachiRows,
+  SEIJINSHIKI_HINT,
   SEIJINSHIKI_LABEL,
   seijinNoHi,
   isLeapYear,
@@ -898,10 +899,26 @@ describe('学年の目安の「二十歳のつどい（成人式）」の行', (
     expect(ymd(seijin('2007-04-02'))).toBe('2028-01-10');
   });
 
-  it('早生まれの人は式の時点で19歳（2007-01-01〜04-01 生まれ）', () => {
-    expect(ageAt(d('2007-01-01'), d('2027-01-11'))).toBe(20);
-    expect(ageAt(d('2007-01-12'), d('2027-01-11'))).toBe(19);
-    expect(ageAt(d('2007-04-01'), d('2027-01-11'))).toBe(19);
+  it('早生まれの多くは式の時点で19歳。成人の日までに誕生日を迎える1月上旬生まれは20歳', () => {
+    const shiki = d('2027-01-11');
+    expect(ageAt(d('2007-01-01'), shiki)).toBe(20);
+    expect(ageAt(d('2007-01-10'), shiki)).toBe(20);
+    expect(ageAt(d('2007-01-11'), shiki)).toBe(20); // 成人の日が誕生日
+    expect(ageAt(d('2007-01-12'), shiki)).toBe(19);
+    expect(ageAt(d('2007-04-01'), shiki)).toBe(19);
+  });
+
+  it('「早生まれは全員19歳」と書かない（1月上旬生まれの例外を書く）', () => {
+    const texts = [SEIJINSHIKI_HINT, hatachiFaq()[0].a];
+    for (const f of ['page.tsx', 'copy.ts']) {
+      texts.push(readFileSync(resolve(__dirname, '../app/nenrei-keisan', f), 'utf8'));
+    }
+    for (const text of texts) {
+      expect(text).toContain('早生まれ');
+      expect(text).toMatch(/早生まれ[^。]*の多くは/);
+      expect(text).toContain('1月上旬生まれ');
+      expect(text).not.toMatch(/早生まれ[^。]*の人は、?式の時点/);
+    }
   });
 
   it('text は「2027年（令和9年）1月11日（月・祝）」の形', () => {
