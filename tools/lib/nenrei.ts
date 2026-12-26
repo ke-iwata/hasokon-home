@@ -12,6 +12,8 @@
  * 4. 学年の目安（早生まれ＝1月1日〜4月1日の繰り上がりを含む）
  * 5. 満◯歳◯ヶ月と、年齢早見表・逆引き早見表
  *    （仕様: docs/features/nenrei-hayamihyo-seo.md）
+ * 6. 成人の日と二十歳のつどい（成人式）の対象
+ *    （仕様: docs/features/nenrei-hatachi-no-tsudoi.md）
  *
  * 日付そのものの扱い（DateParts・うるう年・日数の差・曜日）は
  * `lib/date-parts.ts` に切り出してある。日数計算ツール（`lib/nissu-keisan.ts`）と
@@ -576,9 +578,11 @@ export interface SchoolMilestone {
   /** '小学校 入学' など */
   label: string;
   year: number;
-  /** 4（入学）または3（卒業） */
+  /** 4（入学）・3（卒業）・1（二十歳のつどい） */
   month: number;
-  /** '2032年（令和14年）4月' の形 */
+  /** 日（二十歳のつどい＝成人の日の行だけが持つ） */
+  day?: number;
+  /** 入学・卒業は '2032年（令和14年）4月'、成人式は '2027年（令和9年）1月11日（月・祝）' の形 */
   text: string;
 }
 
@@ -594,11 +598,14 @@ export interface SchoolYears {
   milestones: SchoolMilestone[];
 }
 
+/** 結果（成人式。仕様: docs/features/nenrei-hatachi-no-tsudoi.md）の「入学・卒業の目安」の行の名前 */
+export const SEIJINSHIKI_LABEL = '二十歳のつどい（成人式）';
+
 /**
  * 【データ更新箇所】学年の節目（小学校入学を0年目としたときの経過年数と月）。
  * 学校教育法の年限（小6・中3・高3）と、4年制大学を前提にしている。
  */
-const MILESTONES: { label: string; offset: number; month: number }[] = [
+const MILESTONES: { label: string; offset: number; month: number; seijin?: true }[] = [
   { label: '小学校 入学', offset: 0, month: 4 },
   { label: '小学校 卒業', offset: 6, month: 3 },
   { label: '中学校 入学', offset: 6, month: 4 },
@@ -606,8 +613,89 @@ const MILESTONES: { label: string; offset: number; month: number }[] = [
   { label: '高校 入学', offset: 9, month: 4 },
   { label: '高校 卒業', offset: 12, month: 3 },
   { label: '大学 入学（現役）', offset: 12, month: 4 },
+  // 小学校入学（cohortYear + 7）から14年後＝cohortYear + 21 年の1月。日は成人の日の規則から出す
+  { label: SEIJINSHIKI_LABEL, offset: 14, month: 1, seijin: true },
   { label: '大学 卒業（4年制）', offset: 16, month: 3 },
 ];
+
+// ---------------------------------------------------------------- 二十歳のつどい（成人式）
+// 仕様: docs/features/nenrei-hatachi-no-tsudoi.md
+
+/** 結果の表の下に出す1文（成人式の行があるときだけ） */
+export const SEIJINSHIKI_HINT =
+  '二十歳のつどいは多くの自治体の基準（その年度中に20歳になる学年。早生まれの人の多くは式の時点で19歳。成人の日までに誕生日を迎える1月上旬生まれは20歳）です。開催日・対象はお住まいの自治体の案内で確かめてください。';
+
+/**
+ * 成人の日（国民の祝日に関する法律2条）。祝日の表には頼らず規則から出す。
+ *
+ * - 2000年以降：1月の第2月曜日（平成10年法律第141号。いわゆるハッピーマンデー）
+ * - 1949〜1999年：1月15日（1948年の制定時の規定）
+ * - 1948年以前：成人の日が無いので null
+ */
+export function seijinNoHi(year: number): DateParts | null {
+  if (year <= 1948) return null;
+  if (year < 2000) return { year, month: 1, day: 15 };
+  // 1月1日の曜日から最初の月曜日を出し、7日足す
+  const firstWeekday = dayOfWeek({ year, month: 1, day: 1 });
+  const firstMonday = 1 + ((8 - firstWeekday) % 7);
+  return { year, month: 1, day: firstMonday + 7 };
+}
+
+/** その日の和暦の年（'令和9年'）。改元の年も日まで見て決める */
+function warekiYearOf(date: DateParts): string | null {
+  const w = toWareki(date);
+  return w ? eraYearLabel(w.era, w.eraYear) : null;
+}
+
+/** 成人式の早見表の1行 */
+export interface HatachiRow {
+  /** 成人の日 */
+  day: DateParts;
+  /** 対象の学年（cohortYear 年4月2日〜翌年4月1日生まれ） */
+  cohortYear: number;
+  from: DateParts;
+  to: DateParts;
+  /** '2027年1月11日（月）' */
+  dayLabel: string;
+  /** '2006年4月2日〜2007年4月1日' */
+  rangeLabel: string;
+  /** '平成18年4月2日〜平成19年4月1日' */
+  warekiRangeLabel: string;
+}
+
+/** 成人の日の年から、早見表の1行を作る */
+export function hatachiRow(year: number): HatachiRow | null {
+  const day = seijinNoHi(year);
+  if (!day) return null;
+  const cohortYear = year - 21;
+  const from = { year: cohortYear, month: 4, day: 2 };
+  const to = { year: cohortYear + 1, month: 4, day: 1 };
+  const ja = (p: DateParts) => `${p.year}年${p.month}月${p.day}日`;
+  return {
+    day,
+    cohortYear,
+    from,
+    to,
+    dayLabel: `${ja(day)}（${WEEKDAY_LABELS[dayOfWeek(day)]}）`,
+    rangeLabel: `${ja(from)}〜${ja(to)}`,
+    warekiRangeLabel: `${toWareki(from)?.label ?? ''}〜${toWareki(to)?.label ?? ''}`,
+  };
+}
+
+/**
+ * 成人式の早見表：基準日（ビルド日）以後で最初の成人の日から `count` 年分。
+ * 成人の日の当日は含む（当日にビルドしてもその年が先頭）。
+ */
+export function hatachiRows(base: DateParts, count = 4): HatachiRow[] {
+  const thisYear = seijinNoHi(base.year);
+  const first = thisYear && compareDate(thisYear, base) >= 0 ? base.year : base.year + 1;
+  const rows: HatachiRow[] = [];
+  for (let y = first; rows.length < count; y++) {
+    const row = hatachiRow(y);
+    if (row) rows.push(row);
+  }
+  return rows;
+}
 
 /**
  * 生年月日から、入学・卒業年の目安を求める。
@@ -628,15 +716,32 @@ export function schoolYears(birth: DateParts): SchoolYears {
   return {
     hayaumare: birth.month < 4 || (birth.month === 4 && birth.day === 1),
     cohortYear,
-    milestones: MILESTONES.map((m) => {
+    milestones: MILESTONES.flatMap((m): SchoolMilestone[] => {
       const year = entryYear + m.offset;
+      if (m.seijin) {
+        // 成人の日が無い年（1927年度以前の生まれ）は行を出さない
+        const day = seijinNoHi(year);
+        if (!day) return [];
+        const wareki = warekiYearOf(day);
+        return [
+          {
+            label: m.label,
+            year,
+            month: day.month,
+            day: day.day,
+            text: `${year}年${wareki ? `（${wareki}）` : ''}${day.month}月${day.day}日（${WEEKDAY_LABELS[dayOfWeek(day)]}・祝）`,
+          },
+        ];
+      }
       const wareki = warekiYearLabelAt(year, m.month);
-      return {
-        label: m.label,
-        year,
-        month: m.month,
-        text: `${year}年${wareki ? `（${wareki}）` : ''}${m.month}月`,
-      };
+      return [
+        {
+          label: m.label,
+          year,
+          month: m.month,
+          text: `${year}年${wareki ? `（${wareki}）` : ''}${m.month}月`,
+        },
+      ];
     }),
   };
 }

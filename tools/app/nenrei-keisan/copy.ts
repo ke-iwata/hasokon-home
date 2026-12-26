@@ -2,10 +2,14 @@ import {
   gradeRangeLabel,
   gradeTurningAge,
   HAYAMIHYO_BASE_YEAR,
+  hatachiRows,
+  parseDate,
+  type DateParts,
   sexagenary,
   warekiYearLabels,
   zodiac,
 } from '@/lib/nenrei';
+import { todayInTokyo } from '@/lib/yubin-ryokin';
 
 /**
  * 年齢計算ページの title・description・FAQ。
@@ -31,8 +35,37 @@ export const grade18 = gradeTurningAge(18, baseYear);
  */
 export const baseYearWarekiLabel = warekiYearLabels(baseYear).at(-1) as string;
 
+/**
+ * 成人式（二十歳のつどい）の早見表の基準日＝ビルド日（Asia/Tokyo）。
+ * `HAYAMIHYO_BASE_YEAR` は元日に上げる運用なので、12月のビルドでは過ぎた1月が先頭に来てしまう。
+ * ここで1回だけ取り、page.tsx の節・FAQ・FAQPage の構造化データはすべてこの値から組み立てる。
+ *
+ * 仕様: docs/features/nenrei-hatachi-no-tsudoi.md の C・E
+ */
+export const buildDay = parseDate(todayInTokyo()) as DateParts;
+/** ビルド日以後で最初の成人の日から4年分 */
+export const hatachi = hatachiRows(buildDay);
+/** 早見表の先頭（いちばん近い成人の日）の年 */
+export const hatachiFirstYear = hatachi[0].day.year;
+
+/** 成人式の FAQ 2問（早生まれの FAQ の直後に入れる） */
+export function hatachiFaq(rows = hatachi): { q: string; a: string }[] {
+  const first = rows[0];
+  const y = first.day.year;
+  return [
+    {
+      q: `${y}年の成人式（二十歳のつどい）は何年生まれ？`,
+      a: `${first.rangeLabel}生まれの人です（多くの自治体の基準）。${y}年の成人の日は${first.dayLabel}です。対象は「その年度中に20歳になる学年」なので、早生まれ（1月1日〜4月1日生まれ）の人の多くは式の時点ではまだ19歳（成人の日までに誕生日を迎える1月上旬生まれの人は20歳）で、同じ暦年に生まれた4月2日以降の人より1年早い式になります。開催日・対象は自治体ごとに決まるので、お住まいの市区町村の案内で確かめてください。`,
+    },
+    {
+      q: '成人は18歳なのに、成人式はなぜ20歳？',
+      a: '民法の成年年齢は2022年4月1日から18歳ですが（民法4条）、成人式（二十歳のつどい）は法律で開き方が決まった行事ではなく、対象年齢は式を開く自治体が決めています。成年年齢が引き下げられたあとも、多くの自治体が20歳の学年を対象に式典を続けています。名前を「二十歳のつどい」「二十歳を祝う会」などに変えている自治体もあります。',
+    },
+  ];
+}
+
 export const title = `年齢計算・年齢早見表【${baseYear}年版】｜満何歳何ヶ月と西暦和暦変換`;
-export const description = `生年月日から満年齢と「満何歳何ヶ月」を計算。${baseYear}年版の年齢早見表（生まれ年→満年齢）と、「18歳は何年生まれ？」を引ける逆引き早見表つき。西暦と和暦（明治・大正・昭和・平成・令和）を相互に変換でき、「昭和45年生まれは何歳」「${baseYearWarekiLabel}は西暦何年」もすぐ分かります。誕生日までの日数・干支・入学卒業年の目安つきの無料ツールです。`;
+export const description = `生年月日から満年齢と「満何歳何ヶ月」を計算。${baseYear}年版の年齢早見表（生まれ年→満年齢）と、「18歳は何年生まれ？」を引ける逆引き早見表つき。西暦と和暦（明治・大正・昭和・平成・令和）を相互に変換でき、「昭和45年生まれは何歳」「${baseYearWarekiLabel}は西暦何年」もすぐ分かります。誕生日までの日数・干支・入学卒業年の目安・成人式（二十歳のつどい）の年つきの無料ツールです。`;
 
 export const faq: { q: string; a: string }[] = [
   {
@@ -59,6 +92,7 @@ export const faq: { q: string; a: string }[] = [
     q: 'なぜ4月1日生まれは早生まれ（1つ上の学年）になるのですか？',
     a: '学校教育法17条は「満6歳に達した日の翌日以後における最初の学年の初め」から小学校に就学すると定めています。年齢は誕生日の前日の終了時に増えるので、4月1日生まれの人は3月31日に満6歳に達し、その翌日である4月1日から始まる学年に入ります。4月2日生まれの人は4月1日に満6歳となり、就学は翌年の4月です。この1日の差で学年が分かれるため、同じ学年になるのは「4月2日生まれ〜翌年4月1日生まれ」の範囲です。',
   },
+  ...hatachiFaq(),
   {
     q: '2月29日生まれの人は、平年には何日に年をとりますか？',
     a: '平年には2月29日が存在しないため、民法143条2項ただし書きにより期間はその月の末日（2月28日）の終了時に満了します。つまり2月28日が終わる瞬間に年齢が増えるので、日付でいえば3月1日から新しい年齢になります。このツールも同じ考え方で、平年は2月28日時点ではまだ増えず、3月1日に増えるものとして計算しています。なお、年齢に達した日を2月28日とする扱いをする制度もあるため、期限が関わる手続きでは窓口に確認してください。',
