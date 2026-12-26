@@ -2,7 +2,15 @@ import { readFileSync } from 'node:fs';
 import { resolve } from 'node:path';
 import { describe, expect, it } from 'vitest';
 import { metadata } from '@/app/nenrei-keisan/page';
-import { baseYearWarekiLabel, faq } from '@/app/nenrei-keisan/copy';
+import {
+  baseYearWarekiLabel,
+  buildDay,
+  faq,
+  hatachi,
+  hatachiFaq,
+  hatachiFirstYear,
+} from '@/app/nenrei-keisan/copy';
+import { HOLIDAYS } from '@/lib/nissu-keisan';
 import {
   ageAt,
   ageDetail,
@@ -21,6 +29,9 @@ import {
   gradeRangeLabel,
   gradeTurningAge,
   HAYAMIHYO_BASE_YEAR,
+  hatachiRows,
+  SEIJINSHIKI_LABEL,
+  seijinNoHi,
   isLeapYear,
   isValidDate,
   isWarekiError,
@@ -390,6 +401,7 @@ describe('学年の目安', () => {
       ['高校 入学', 2034, 4],
       ['高校 卒業', 2037, 3],
       ['大学 入学（現役）', 2037, 4],
+      ['二十歳のつどい（成人式）', 2039, 1],
       ['大学 卒業（4年制）', 2041, 3],
     ]);
   });
@@ -830,5 +842,159 @@ describe('年齢計算ページの年の直書き（基準年に追随する文�
     // 2026 年（いまの値）の組み合わせも確かめておく
     expect(warekiYearLabels(2026).at(-1)).toBe('令和8年');
     expect(sexagenary(2026)).toBe('丙午');
+  });
+});
+
+/**
+ * 二十歳のつどい（成人式）。仕様: docs/features/nenrei-hatachi-no-tsudoi.md
+ * 期待値は仕様書の表（2026-12-26 に手で検算したもの）。
+ */
+describe('成人の日（seijinNoHi）', () => {
+  it('2000年以降は1月の第2月曜日', () => {
+    expect(seijinNoHi(2026)).toEqual(d('2026-01-12'));
+    expect(seijinNoHi(2027)).toEqual(d('2027-01-11'));
+    expect(seijinNoHi(2028)).toEqual(d('2028-01-10'));
+    expect(seijinNoHi(2029)).toEqual(d('2029-01-08'));
+    expect(seijinNoHi(2030)).toEqual(d('2030-01-14'));
+    expect(seijinNoHi(2000)).toEqual(d('2000-01-10'));
+  });
+
+  it('祝日の表（nissu-keisan の HOLIDAYS）の成人の日と一致する', () => {
+    const listed = HOLIDAYS.filter((h) => h.name === '成人の日');
+    expect(listed.length).toBeGreaterThanOrEqual(4);
+    for (const h of listed) {
+      const y = Number(h.date.slice(0, 4));
+      expect(formatDate(seijinNoHi(y) as DateParts), h.date).toBe(h.date);
+    }
+  });
+
+  it('どの年も月曜日で、8日〜14日に入る（2000年以降）', () => {
+    for (let y = 2000; y <= 2100; y++) {
+      const day = seijinNoHi(y) as DateParts;
+      expect(day.month).toBe(1);
+      expect(day.day).toBeGreaterThanOrEqual(8);
+      expect(day.day).toBeLessThanOrEqual(14);
+      expect(new Date(Date.UTC(y, 0, day.day)).getUTCDay(), String(y)).toBe(1);
+    }
+  });
+
+  it('1949〜1999年は1月15日、1948年以前は null（例外を投げない）', () => {
+    expect(seijinNoHi(1999)).toEqual(d('1999-01-15'));
+    expect(seijinNoHi(1949)).toEqual(d('1949-01-15'));
+    expect(seijinNoHi(1948)).toBeNull();
+    expect(seijinNoHi(1900)).toBeNull();
+  });
+});
+
+describe('学年の目安の「二十歳のつどい（成人式）」の行', () => {
+  const seijin = (iso: string) =>
+    schoolYears(d(iso)).milestones.find((m) => m.label === SEIJINSHIKI_LABEL);
+  const ymd = (m: ReturnType<typeof seijin>) =>
+    m ? formatDate({ year: m.year, month: m.month, day: m.day as number }) : null;
+
+  it('4/1 と 4/2 の境目で1年ずれる', () => {
+    expect(ymd(seijin('2006-04-02'))).toBe('2027-01-11');
+    expect(ymd(seijin('2007-04-01'))).toBe('2027-01-11');
+    expect(ymd(seijin('2007-04-02'))).toBe('2028-01-10');
+  });
+
+  it('早生まれの人は式の時点で19歳（2007-01-01〜04-01 生まれ）', () => {
+    expect(ageAt(d('2007-01-01'), d('2027-01-11'))).toBe(20);
+    expect(ageAt(d('2007-01-12'), d('2027-01-11'))).toBe(19);
+    expect(ageAt(d('2007-04-01'), d('2027-01-11'))).toBe(19);
+  });
+
+  it('text は「2027年（令和9年）1月11日（月・祝）」の形', () => {
+    expect(seijin('2006-04-02')?.text).toBe('2027年（令和9年）1月11日（月・祝）');
+    expect(seijin('2006-04-02')?.day).toBe(11);
+  });
+
+  it('入学・卒業の行は day を持たない（今のまま）', () => {
+    const others = schoolYears(d('2006-04-02')).milestones.filter(
+      (m) => m.label !== SEIJINSHIKI_LABEL,
+    );
+    expect(others).toHaveLength(8);
+    for (const m of others) expect(m.day).toBeUndefined();
+  });
+
+  it('古い生まれは1月15日・第2月曜日の境目どおり', () => {
+    expect(ymd(seijin('1970-05-01'))).toBe('1991-01-15');
+    expect(ymd(seijin('1978-04-02'))).toBe('1999-01-15');
+    expect(ymd(seijin('1979-04-02'))).toBe('2000-01-10');
+  });
+
+  it('1989年1月15日は平成元年（改元の年も日まで見て和暦を決める）', () => {
+    expect(seijin('1968-05-01')?.text).toBe('1989年（平成元年）1月15日（日・祝）');
+  });
+
+  it('1927年度以前の生まれは成人式の行が無く、ほかの8行は今のまま', () => {
+    const s = schoolYears(d('1927-05-01'));
+    expect(s.milestones.find((m) => m.label === SEIJINSHIKI_LABEL)).toBeUndefined();
+    expect(s.milestones).toHaveLength(8);
+    // 1928年度の生まれ（1949年の成人の日）からは出る
+    expect(ymd(seijin('1928-05-01'))).toBe('1949-01-15');
+  });
+});
+
+describe('成人式の早見表（hatachiRows）', () => {
+  it('2026-12-26 のビルドなら 2027〜2030 の4行（仕様書の表）', () => {
+    const rows = hatachiRows(d('2026-12-26'));
+    expect(rows.map((r) => [r.dayLabel, r.rangeLabel, r.warekiRangeLabel])).toEqual([
+      ['2027年1月11日（月）', '2006年4月2日〜2007年4月1日', '平成18年4月2日〜平成19年4月1日'],
+      ['2028年1月10日（月）', '2007年4月2日〜2008年4月1日', '平成19年4月2日〜平成20年4月1日'],
+      ['2029年1月8日（月）', '2008年4月2日〜2009年4月1日', '平成20年4月2日〜平成21年4月1日'],
+      ['2030年1月14日（月）', '2009年4月2日〜2010年4月1日', '平成21年4月2日〜平成22年4月1日'],
+    ]);
+  });
+
+  it('成人の日の当日は含み、翌日からは翌年が先頭', () => {
+    expect(formatDate(hatachiRows(d('2027-01-11'))[0].day)).toBe('2027-01-11');
+    expect(formatDate(hatachiRows(d('2027-01-12'))[0].day)).toBe('2028-01-10');
+    expect(formatDate(hatachiRows(d('2027-01-01'))[0].day)).toBe('2027-01-11');
+    for (const iso of ['2026-12-26', '2027-01-11', '2027-01-12']) {
+      expect(hatachiRows(d(iso))).toHaveLength(4);
+    }
+  });
+});
+
+describe('年齢計算ページの成人式の節・FAQ（ビルド日から組み立てる）', () => {
+  it('先頭の行の成人の日はビルド日以後', () => {
+    expect(compareDate(hatachi[0].day, buildDay)).toBeGreaterThanOrEqual(0);
+    expect(hatachi).toHaveLength(4);
+    expect(hatachiFirstYear).toBe(hatachi[0].day.year);
+  });
+
+  it('FAQ 1 の年と範囲は早見表の先頭と一致し、2問とも faq（＝FAQPage）に入っている', () => {
+    const [q1, q2] = hatachiFaq();
+    expect(q1.q).toBe(`${hatachiFirstYear}年の成人式（二十歳のつどい）は何年生まれ？`);
+    expect(q1.a.startsWith(`${hatachi[0].rangeLabel}生まれの人です`)).toBe(true);
+    expect(q1.a).toContain(hatachi[0].dayLabel);
+    expect(q1.a).toContain('19歳');
+    expect(faq).toContainEqual(q1);
+    expect(faq).toContainEqual(q2);
+  });
+
+  it('2026-12-26 の行で組むと仕様書の文になる', () => {
+    const [q1] = hatachiFaq(hatachiRows(d('2026-12-26')));
+    expect(q1.q).toBe('2027年の成人式（二十歳のつどい）は何年生まれ？');
+    expect(q1.a).toContain('2006年4月2日〜2007年4月1日生まれの人です');
+    expect(q1.a).toContain('2027年の成人の日は2027年1月11日（月）です');
+  });
+
+  it('page.tsx・copy.ts に成人式の年・日付を直書きしていない', () => {
+    const dir = resolve(__dirname, '../app/nenrei-keisan');
+    for (const f of ['page.tsx', 'copy.ts']) {
+      const text = readFileSync(resolve(dir, f), 'utf8');
+      for (const row of hatachiRows(d('2026-12-26'))) {
+        expect(text, f).not.toContain(row.dayLabel);
+        expect(text, f).not.toContain(row.rangeLabel);
+        expect(text, f).not.toContain(`${row.day.year}年の成人式`);
+      }
+    }
+  });
+
+  it('description に成人式の年が入り、title は変わらない', () => {
+    expect(metadata.description).toContain('成人式（二十歳のつどい）の年');
+    expect(String(metadata.title)).not.toContain('成人式');
   });
 });

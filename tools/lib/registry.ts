@@ -1291,7 +1291,7 @@ export const tools: ToolDef[] = [
     category: '計算・変換',
     stage: 'public',
     related: ['shichigosan', 'yakudoshi', 'nissu-keisan', 'mynumber-kigen'],
-    updatedAt: '2026-10-14',
+    updatedAt: '2026-12-26',
   },
   {
     slug: 'shichigosan',

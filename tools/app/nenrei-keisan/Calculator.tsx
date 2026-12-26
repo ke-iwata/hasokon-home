@@ -12,6 +12,8 @@ import {
   parseDate,
   toWareki,
   BRANCH_READINGS,
+  SEIJINSHIKI_HINT,
+  SEIJINSHIKI_LABEL,
   type DateParts,
 } from '@/lib/nenrei';
 import { trackToolUse } from '@/lib/analytics';
@@ -318,6 +320,11 @@ export default function Calculator({ buildDate }: { buildDate: string }) {
                   ))}
                 </tbody>
               </table>
+              {result.school.milestones.some((m) => m.label === SEIJINSHIKI_LABEL) && (
+                <p className="hint" style={{ margin: '8px 0 0' }}>
+                  {SEIJINSHIKI_HINT}
+                </p>
+              )}
               <PublicToolLink slug="shichigosan">
                 <p className="hint" style={{ margin: '10px 0 0' }}>
                   <ToolLink slug="shichigosan">この子の七五三はいつ？</ToolLink>

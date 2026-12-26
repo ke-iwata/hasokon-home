@@ -15,7 +15,7 @@ import {
   warekiTable,
 } from '@/lib/nenrei';
 import Calculator from './Calculator';
-import { baseYear, description, faq, grade18, title } from './copy';
+import { baseYear, description, faq, grade18, hatachi, hatachiFirstYear, title } from './copy';
 
 export const metadata: Metadata = {
   title,
@@ -218,6 +218,36 @@ export default function Page() {
         この結果、同じ学年になるのは「4月2日生まれ〜翌年4月1日生まれ」の範囲になります。1月1日から4月1日までに生まれた人がいわゆる早生まれで、同じ暦年に生まれた4月2日以降の人より1学年上になります。上の計算機では、この規則にもとづいて小学校入学から大学卒業（4年制・現役）までの年月を表示します。浪人・留年・飛び級・海外の学校を経た場合は当てはまりません。
       </p>
 
+      <h2 id="seijinshiki">二十歳のつどい（成人式）は何年生まれ？【{hatachiFirstYear}年〜】</h2>
+      <p>
+        成人の日（1月の第2月曜日）ごとの、二十歳のつどい（成人式）の対象の目安です。多くの自治体は、その年度中に20歳になる学年を対象にしています。
+      </p>
+      <table>
+        <thead>
+          <tr>
+            <th scope="col">成人の日</th>
+            <th scope="col">対象（多くの自治体）</th>
+          </tr>
+        </thead>
+        <tbody>
+          {hatachi.map((row) => (
+            <tr key={row.day.year}>
+              <th scope="row">{row.dayLabel}</th>
+              <td style={{ textAlign: 'left' }}>
+                {row.rangeLabel}生まれ
+                <br />
+                <span className="hint">{row.warekiRangeLabel}</span>
+              </td>
+            </tr>
+          ))}
+        </tbody>
+      </table>
+      <p>
+        対象は、その年度中に20歳になる学年（4月2日〜翌年4月1日生まれ）です。
+        <strong>早生まれ（1月1日〜4月1日生まれ）の人は、式の時点ではまだ19歳です</strong>
+        。成年年齢は2022年4月1日から18歳ですが（民法4条）、多くの自治体は20歳の学年を対象に式典を開いています。開催日（成人の日の前日の日曜日などもあります）と対象は自治体が決めるので、お住まいの市区町村の案内で確かめてください。上の計算機に生年月日を入れると、その人の二十歳のつどいの年月日も「学年の目安」に出ます。
+      </p>
+
       <h2>満何歳何ヶ月の数え方</h2>
       <p>
         保育園・幼稚園の申込書や母子健康手帳、健診の案内では「満◯歳◯ヶ月」「生後◯ヶ月」を書く欄があります。月の数え方は満年齢と同じで、
@@ -312,7 +342,23 @@ export default function Page() {
         >
           学校教育法17条
         </a>
-        にもとづいています。学年の目安は浪人・留年・飛び級などがない場合のものです。
+        にもとづいています。成人の日は
+        <a
+          href="https://laws.e-gov.go.jp/law/323AC1000000178"
+          target="_blank"
+          rel="nofollow noopener noreferrer"
+        >
+          国民の祝日に関する法律2条
+        </a>
+        （1月の第2月曜日）から求め、成年年齢は
+        <a
+          href="https://laws.e-gov.go.jp/law/129AC0000000089"
+          target="_blank"
+          rel="nofollow noopener noreferrer"
+        >
+          民法4条
+        </a>
+        によります。学年の目安は浪人・留年・飛び級などがない場合のものです。
       </ToolMeta>
     </>
   );
