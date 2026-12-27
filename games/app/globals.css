@@ -15464,6 +15464,211 @@ button.hf-card {
   }
 }
 
+/* ---- ページワン（docs/features/game-page-one.md） ----
+   席・札・実況は大富豪とハーツの器（.df-seats / .df-slot / .df-msg / .ht-trick）を借りて、
+   ページワンにしか無い枠（いまのマーク・宣言のボタン・重ねて並べる手札）だけを足す。
+   出たり消えたりする行はすべて height で固定する（games/CLAUDE.md 1）。
+   狭い画面の上書きは、後ろの通常の規則に負けないようこのブロックの最後に置く（ジャンル見出しのブロックより前） */
+.po-game {
+  --po-slot: clamp(38px, 9.5vw, 54px);
+}
+
+/* 残り1枚の人に付ける札 */
+.po-one {
+  display: inline-block;
+  margin-left: 4px;
+  padding: 0 6px;
+  border-radius: var(--radius-pill);
+  background: var(--danger);
+  color: #fff;
+  font-size: 0.7rem;
+  font-weight: 700;
+  vertical-align: middle;
+}
+
+.po-seat-state {
+  height: 1.4em;
+}
+
+/* 席の名前・枚数は1行に収める（折り返すと席が伸びて盤が動く） */
+.po-seats .df-seat-name,
+.po-seats .df-seat-count,
+.po-seats .df-seat-state {
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+
+.po-table {
+  display: grid;
+  gap: 4px;
+}
+
+/* いまのマーク・山札の1行。マークが決まる前も同じ高さ */
+.po-info {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: 10px;
+  height: 2.2em;
+  line-height: 1.2;
+  overflow: hidden;
+  white-space: nowrap;
+  font-size: 0.8rem;
+  color: var(--muted);
+}
+
+.po-suit {
+  font-size: 1.8rem;
+  line-height: 1;
+  font-weight: 700;
+  color: var(--text);
+}
+
+.po-suit.red {
+  color: var(--danger);
+}
+
+.po-suit.po-suit-any {
+  font-size: 0.9rem;
+}
+
+.po-stock {
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+
+.po-trick .ht-trick-seat {
+  border-radius: var(--radius-sm);
+  padding: 2px 0;
+}
+
+/* この巡で一番強い札の印 */
+.po-trick .po-best {
+  background: var(--accent-soft);
+}
+
+.po-best-mark {
+  height: 1.3em;
+  line-height: 1.3;
+  overflow: hidden;
+  white-space: nowrap;
+  font-size: 0.7rem;
+  font-weight: 700;
+  color: var(--accent-strong);
+}
+
+/* 自分の枚数と「ページワン！」の行。ボタンが出ていないときも同じ高さを取る（44px 以上） */
+.po-call {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
+  height: 48px;
+  margin: 0;
+  overflow: hidden;
+}
+
+.po-me {
+  font-size: 0.85rem;
+  white-space: nowrap;
+}
+
+.po-me-turn {
+  color: var(--accent-strong);
+  font-weight: 700;
+}
+
+/* 手札と「山札から引く」から離した右上に置き、誤って押しにくくする */
+.po-declare {
+  min-height: 44px;
+  min-width: 132px;
+  padding: 0 14px;
+  border: 2px solid var(--danger);
+  background: var(--surface);
+  color: var(--danger);
+  font-weight: 800;
+}
+
+.po-declare.on {
+  background: var(--danger);
+  color: #fff;
+}
+
+.po-declare-note {
+  font-size: 0.72rem;
+  color: var(--muted);
+  text-align: right;
+  overflow: hidden;
+}
+
+/* 手札。列の数は Game.tsx が枚数から決める（8枚までは1行、それより多ければ2行）。
+   列が札1枚より狭くなると札が重なり、左上のマークと数字だけが見える。横スクロールはしない。
+   高さは2行ぶん＋持ち上げで固定する */
+.po-hand {
+  display: grid;
+  justify-content: center;
+  align-content: start;
+  gap: 4px 0;
+  min-height: 0;
+  height: calc(2 * var(--po-slot) * 1.4 + 4px + 12px);
+  padding-top: 12px;
+  overflow: hidden;
+}
+
+.po-hand .df-slot {
+  width: var(--po-slot);
+  position: relative;
+}
+
+/* 出せる札は重なりの上に持ち上げる */
+.po-hand .df-slot:has(.playing-card.selected) {
+  z-index: 1;
+}
+
+.po-hand.po-hand-result {
+  display: flex;
+  justify-content: center;
+  padding-top: 0;
+}
+
+.po-actions {
+  margin-top: 8px;
+  justify-content: center;
+}
+
+.po-draw {
+  min-height: 44px;
+  min-width: 160px;
+}
+
+.po-rules {
+  margin: 6px 0;
+}
+
+.po-rules .seg {
+  display: inline-flex;
+}
+
+@media (max-width: 600px) {
+  .po-game {
+    --po-slot: 34px;
+  }
+
+  .po-info {
+    height: 2em;
+  }
+
+  .po-suit {
+    font-size: 1.5rem;
+  }
+
+  .po-actions {
+    margin-top: 4px;
+  }
+}
+
+
 /* ---- ゲーム一覧（/games/）のジャンル見出し・目次・列 ----
    仕様: docs/features/games-ichiran-genre.md の B。
    **このブロックだけで閉じる**（スマホ2列が悪かったときに戻せるように）。
