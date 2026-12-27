@@ -1173,6 +1173,21 @@ export const tools: ToolDef[] = [
     related: ['bmi', 'ryori-keiryo', 'sleep-cycle'],
   },
   {
+    // 仕様: docs/features/shohi-calorie-mets.md
+    // 2027-01-15 までに public（bmi・kiso-taisha と同じか次のリリースで）。public にする PR で
+    // home/index.html・home/404.html のカードと ToolArt.tsx・ToolPreview.tsx の絵を足す
+    slug: 'shohi-calorie',
+    // 走る人の絵で PersonSimpleRun
+    icon: 'PersonSimpleRun',
+    name: '消費カロリー 計算機（運動・家事・通勤）',
+    description:
+      '体重と活動・時間から消費カロリーを計算。改訂第2版『身体活動のメッツ表』（2024年版）の主な60活動から選び、運動・家事・通勤を1日分まとめて合計します。週のメッツ・時を身体活動・運動ガイド2023の目安と比べ、安静時を引いた正味も表示。',
+    category: '生活・健康',
+    stage: 'wip',
+    updatedAt: '2026-12-27',
+    related: ['kiso-taisha', 'bmi', 'interval-timer', 'sleep-cycle'],
+  },
+  {
     slug: 'hinode-hinoiri',
     // 地平線から昇る太陽の絵で SunHorizon
     icon: 'SunHorizon',
