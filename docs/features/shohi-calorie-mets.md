@@ -9,7 +9,7 @@
 `tools/lib/registry.ts`（1件追加・`stage: 'wip'`・category は `生活・健康`）・`tools/tests/shohi-calorie.test.ts`（新規）
 **起票**：2026-12-27
 **関連**：[kiso-taisha-calorie.md](./kiso-taisha-calorie.md)（必要カロリー。PAL は1日全体の倍率で、ここは活動ごとの足し算）・[bmi-tekisei-taiju.md](./bmi-tekisei-taiju.md)・
-[interval-timer.md](./interval-timer.md)（運動の道具の並び）・[related-tools-topical.md](./related-tools-topical.md)・[feature-flags.md](./feature-flags.md)
+[related-tools-topical.md](./related-tools-topical.md)・[feature-flags.md](./feature-flags.md)
 
 ---
 
