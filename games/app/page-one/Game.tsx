@@ -506,7 +506,7 @@ export default function Game() {
 
       <div className="btn-row po-actions">
         {over ? (
-          <button type="button" className="btn btn-primary" onClick={() => start(options, nextLeader(game))}>
+          <button type="button" className="btn btn-primary po-draw" onClick={() => start(options, nextLeader(game))}>
             もう一度あそぶ
           </button>
         ) : needPass ? (

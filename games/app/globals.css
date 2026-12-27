@@ -15626,10 +15626,14 @@ button.hf-card {
   z-index: 1;
 }
 
+/* 終局の結果表も手札と同じ枠（高さ・上の余白）に出す。枠ごと縮むと盤が動く（#681 のレビュー） */
 .po-hand.po-hand-result {
   display: flex;
   justify-content: center;
-  padding-top: 0;
+}
+
+.po-hand-result .df-result {
+  margin: 0;
 }
 
 .po-actions {

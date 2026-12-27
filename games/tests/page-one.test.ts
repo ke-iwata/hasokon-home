@@ -309,6 +309,32 @@ describe('終局', () => {
     expect(nextLeader(next)).toBe(1);
   });
 
+  it('1 位で終わるとき、2 位以下は残り枚数の少ない順（同数は 1 位の次の席から）で、席の順ではない', () => {
+    const last = c('heart', 5);
+    // 席 3 が上がる。あなた（席 0）は 4 枚、席 1 は 3 枚、席 2 は 11 枚 → 1 位 3・2 位 1・3 位 0・4 位 2
+    const g = state({
+      hands: [
+        Array.from({ length: 4 }, (_, i) => c('club', i + 2)),
+        Array.from({ length: 3 }, (_, i) => c('spade', i + 2)),
+        Array.from({ length: 11 }, (_, i) => c('diamond', i + 2)),
+        [last],
+      ],
+      turn: 3,
+      leader: 3,
+    });
+    const next = playCard(g, 3, last);
+    expect(next.phase).toBe('over');
+    expect(next.finished).toEqual([3, 1, 0, 2]);
+
+    // 同じ枚数なら、1 位（席 1）の次の席から順：席 2 → 席 3 → 席 0
+    const tie = state({
+      hands: [[c('club', 2), c('club', 3)], [last], [c('spade', 2), c('spade', 3)], [c('diamond', 2), c('diamond', 3)]],
+      turn: 1,
+      leader: 1,
+    });
+    expect(playCard(tie, 1, last).finished).toEqual([1, 2, 3, 0]);
+  });
+
   it('「順位を最後まで」では最後の 1 人まで続く。上がった人は番を飛ばされる', () => {
     const last = c('heart', 5);
     let g = state({

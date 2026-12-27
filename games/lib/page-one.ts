@@ -299,12 +299,26 @@ function advance(state: GameState, from: number): GameState {
   return { ...state, turn: next };
 }
 
+/**
+ * 上がっていない人の順位の並び：**残り枚数の少ない順**、同じ枚数なら最後に上がった人の次の席から順。
+ * 1 位で終わる設定（既定）の 2 位以下はこれで決める（席の順にすると、席 0 のあなたが
+ * 手札の多さに関係なく 2 位になってしまう。#681 のレビュー）
+ */
+export function rankRemaining(state: Pick<GameState, 'hands' | 'finished'>): number[] {
+  const n = state.hands.length;
+  const from = state.finished.length > 0 ? state.finished[state.finished.length - 1] : 0;
+  const distance = (seat: number) => (seat - from + n) % n;
+  return activeSeats(state).sort(
+    (a, b) => state.hands[a].length - state.hands[b].length || distance(a) - distance(b),
+  );
+}
+
 /** 終局の判定。上がりが出たら（最後まで続けるなら残り 1 人になったら）終わり */
 function settle(state: GameState): GameState {
   const remaining = activeSeats(state);
   if (state.finished.length === 0) return state;
   if (!state.options.playToEnd || remaining.length <= 1) {
-    const finished = [...state.finished, ...remaining];
+    const finished = [...state.finished, ...rankRemaining(state)];
     return { ...state, finished, phase: 'over', turn: -1 };
   }
   return state;
