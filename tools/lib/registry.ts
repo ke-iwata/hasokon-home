@@ -1188,6 +1188,23 @@ export const tools: ToolDef[] = [
     updatedAt: '2026-11-14',
   },
   {
+    // 仕様: docs/features/eho-setsubun.md
+    slug: 'eho',
+    // 方角を合わせるツールなので Compass。ほかで使っていない
+    icon: 'Compass',
+    name: '恵方 計算機（恵方巻の方角と節分の日）',
+    // 年は書かない（title・description は app/eho/copy.ts でビルド日から組み立てる）
+    description:
+      '西暦を選ぶと、その年の恵方（恵方巻を食べる方角）を十干から出し、方位角と方位磁石で合わせる角度（都道府県別）、節分の日付を表示。スマホでは方位センサーで今の向きと恵方のずれを矢印で示します。',
+    category: '生活・健康',
+    related: ['nenrei-keisan', 'shichigosan', 'yakudoshi', 'hinode-hinoiri'],
+    // 2027-01-20 までに本番へ（仕様書の「公開の期日」）。テスト環境で iOS／Android の実機を
+    // 方位磁石アプリと並べて ±5° に収まるかを確かめてから、`public` にする PR で
+    // home/index.html・home/404.html のカードと ToolArt.tsx・ToolPreview.tsx の絵を足す
+    stage: 'wip',
+    updatedAt: '2026-12-27',
+  },
+  {
     slug: 'sleep-cycle',
     icon: 'MoonStars',
     name: '睡眠サイクル計算機',
