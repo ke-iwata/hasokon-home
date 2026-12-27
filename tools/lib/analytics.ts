@@ -192,9 +192,11 @@ export function trackEvent(name: string, params?: Record<string, unknown>): void
  *
  * @param tool ツールのslug（例: 'roulette'）
  * @param action 操作の種類（例: 'spin'）
+ * @param extra 入力値を含まない補足（行数・選んだ分類など。消費カロリー 計算機の `rows`・`category`）。
+ *              体重・金額などの入力値は渡さないこと
  */
-export function trackToolUse(tool: string, action: string): void {
-  trackEvent('tool_use', { tool, action });
+export function trackToolUse(tool: string, action: string, extra?: Record<string, string | number>): void {
+  trackEvent('tool_use', { ...extra, tool, action });
 }
 
 /** related_click イベントのパラメータ。名前は GA4 のカスタムディメンションの登録と揃えるので変えない */
