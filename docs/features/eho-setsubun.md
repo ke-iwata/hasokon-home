@@ -9,7 +9,7 @@
 `tools/tests/eho.test.ts`（新規）・`tools/app/ToolPreview.tsx`（public にする PR で絵）
 **起票**：2026-12-27
 **関連**：[shichigosan-yakudoshi-hayamihyo.md](./shichigosan-yakudoshi-hayamihyo.md)（年中行事の「何年？」型の前例）・[nenrei-hatachi-no-tsudoi.md](./nenrei-hatachi-no-tsudoi.md)（季節の検索に日付から間に合わせる前例）・
-[hinode-hinoiri.md](./hinode-hinoiri.md)（暦・天文の計算をブラウザ内でする前例）・[feature-flags.md](./feature-flags.md)
+[hinode-hinoiri-keisan.md](./hinode-hinoiri-keisan.md)（暦・天文の計算をブラウザ内でする前例）・[feature-flags.md](./feature-flags.md)
 
 ---
 
