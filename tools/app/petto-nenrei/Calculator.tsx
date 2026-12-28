@@ -75,6 +75,7 @@ export default function Calculator({ buildDate }: { buildDate: string }) {
     } else {
       const age = petAgeOnDate(birth, today);
       if (!age) error = '誕生日が今日より後になっています。';
+      else if (age.value === 0) error = '1か月以上の年齢を入れてください。';
       else if (age.value > MAX_PET_AGE) error = `${MAX_PET_AGE}歳までの年齢で計算できます。`;
       else resolved = { petAge: age.value, years: age.years, months: age.months, birth };
     }

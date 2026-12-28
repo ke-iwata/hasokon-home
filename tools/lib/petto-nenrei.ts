@@ -138,7 +138,8 @@ export interface PetAgeFraction {
 
 /**
  * 人間の年齢（整数）になる犬・猫の年齢を、分数のまま求める（節目の日付用）。
- * 小・中型犬と猫は分母 4、大型犬は分母 7（2歳・1歳より前はそれぞれの区間の傾き）。
+ * 分母はその区間の傾き（1歳未満は 15／12、小・中型犬と猫の 1〜2歳は 9、それ以降は 4／7。
+ * たとえば成人 20 歳の小型犬は 1〜2歳の区間なので分母 9）。
  */
 export function petAgeFractionForHuman(kind: PetKind, human: number): PetAgeFraction {
   assertKind(kind);
