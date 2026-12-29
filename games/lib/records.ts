@@ -104,6 +104,15 @@ export interface RecordEntry {
    * ベストの比較にも「ベスト更新！」にも使わない（docs/features/game-matchbou-puzzle.md）
    */
   hints?: number;
+  /**
+   * いまの連勝数（ババ抜き）。`PlayResult.countStreak` を渡したゲームだけが使う。
+   * 勝ちで 1 増え、負けで 0 に戻る（日替わりの連続日数 `streak` とは別物）
+   */
+  winStreak?: number;
+  /** 最高の連勝数（`winStreak` の最大値） */
+  bestWinStreak?: number;
+  /** ジョーカーを一度も持たずに終えた局の数（ババ抜き。docs/features/game-babanuki.md） */
+  jokerFree?: number;
 }
 
 /** ゲーム1本ぶんの記録。キーは区分（難易度・レベル）、区分なしは `DEFAULT_VARIANT` */
@@ -135,6 +144,10 @@ export interface PlayResult {
   scoredOn?: DateKey;
   /** そのゲームで使ったヒントの回数。渡すと `hints` に足す（マッチ棒パズル） */
   hints?: number;
+  /** 連勝を数えるか。true なら `outcome` で `winStreak` / `bestWinStreak` を更新する */
+  countStreak?: boolean;
+  /** その局でジョーカーを一度も持たなかったか。true なら `jokerFree` を 1 増やす */
+  jokerFree?: boolean;
 }
 
 /** どのベストが更新されたか（クリア画面で「ベスト更新！」を出すのに使う） */
@@ -222,6 +235,9 @@ export function sanitizeEntry(value: unknown): RecordEntry {
     lastClearedOn: dateKey(v.lastClearedOn),
     streak: count(v.streak),
     hints: count(v.hints),
+    winStreak: count(v.winStreak),
+    bestWinStreak: count(v.bestWinStreak),
+    jokerFree: count(v.jokerFree),
   });
 }
 
@@ -333,6 +349,9 @@ export function mergeEntry(base: RecordEntry, extra: RecordEntry): RecordEntry {
     // 同じ記録を2つ読んだときで、足すと同じゲームを二重に数えてしまう
     scoreSum: best(base.scoreSum, extra.scoreSum, Math.max),
     hints: best(base.hints, extra.hints, Math.max),
+    winStreak: best(base.winStreak, extra.winStreak, Math.max),
+    bestWinStreak: best(base.bestWinStreak, extra.bestWinStreak, Math.max),
+    jokerFree: best(base.jokerFree, extra.jokerFree, Math.max),
     clearedIds: ids,
     // **連続日数は「日付とセット」で選ぶ。** 別々に大きいほうを取ると、
     // 古い日付に新しい連続日数が付いた、ありえない組み合わせができる
@@ -374,6 +393,14 @@ export function applyResult(
       ? entry.streak
       : nextStreak(entry.lastClearedOn, clearedOn, entry.streak);
 
+  // 連勝：渡されたゲームだけ。勝ちで 1 増え、負け・引き分けで 0 に戻る
+  const winStreak =
+    result.countStreak && result.outcome
+      ? result.outcome === 'win'
+        ? (entry.winStreak ?? 0) + 1
+        : 0
+      : entry.winStreak;
+
   return {
     entry: compact({
       ...entry,
@@ -395,6 +422,10 @@ export function applyResult(
       streak,
       // ヒントは合計だけ持つ（0 回のゲームでは項目を増やさない）
       hints: count(result.hints) ? (entry.hints ?? 0) + (count(result.hints) as number) : entry.hints,
+      winStreak,
+      bestWinStreak:
+        winStreak !== undefined && winStreak > (entry.bestWinStreak ?? 0) ? winStreak : entry.bestWinStreak,
+      jokerFree: result.jokerFree ? (entry.jokerFree ?? 0) + 1 : entry.jokerFree,
     }),
     improved,
   };

@@ -26,6 +26,7 @@ import {
   PuzzlePieceIcon,
   RacquetIcon,
   SmileyIcon,
+  SmileyNervousIcon,
   SpadeIcon,
   SquaresFourIcon,
   StackIcon,
@@ -1270,6 +1271,8 @@ const ICONS: Record<string, ComponentType<IconProps>> = {
   HexaStack: HexagonIcon,
   // 足し算ナンプレ。他社アプリの絵柄はまねず、9マスの盤で表す（盤面の絵は `public` にするPRで描く）
   CageGrid: GridNineIcon,
+  // ババ抜き。CPU の顔のくせを、引きつった顔で表す（盤面の絵は `public` にするPRで描く）
+  Babanuki: SmileyNervousIcon,
 };
 
 export default function GameIcon({ name, size = 26 }: { name: string; size?: number }) {
