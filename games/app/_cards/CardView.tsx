@@ -226,6 +226,18 @@ export function JokerView({
   );
 }
 
+/**
+ * 押せない札の絵（セブンブリッジの場の組・捨て札）。組ごと 1 つのボタンにするので、
+ * 札そのものはボタンにしない（ボタンの入れ子は不正なマークアップになる）
+ */
+export function CardFace({ card, className = '' }: { card: Card | null; className?: string }) {
+  return (
+    <span className={`playing-card${className ? ` ${className}` : ''}`} aria-hidden="true">
+      {card ? <FaceSvg card={{ ...card, faceUp: true }} /> : <JokerSvg />}
+    </span>
+  );
+}
+
 /** 裏面のSVG。紺地に斜め格子と二重枠 */
 function BackSvg() {
   const pid = useId();
