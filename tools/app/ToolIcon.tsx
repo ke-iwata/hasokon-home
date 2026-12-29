@@ -19,6 +19,7 @@ import {
   BinaryIcon,
   PaletteIcon,
   PawPrintIcon,
+  DoorOpenIcon,
   BriefcaseIcon,
   CalculatorIcon,
   ChartBarIcon,
@@ -263,6 +264,7 @@ const ICONS: Record<string, PhosphorIcon> = {
   Wallet: WalletIcon,
   Bandaids: BandaidsIcon,
   PawPrint: PawPrintIcon,
+  DoorOpen: DoorOpenIcon,
 };
 
 export default function ToolIcon({ name, size = 22 }: { name: string; size?: number }) {

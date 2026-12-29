@@ -1390,6 +1390,21 @@ export const tools: ToolDef[] = [
     related: ['kakutei-shinkoku-hantei', 'iryohi-kojo', 'furusato-nozei', 'juminzei-keisan'],
   },
   {
+    // 仕様: docs/features/hikkoshi-shoki-hiyo.md
+    slug: 'shoki-hiyo',
+    // 新しい部屋の扉。ほかで使っていない
+    icon: 'DoorOpen',
+    name: '賃貸の初期費用 計算機',
+    description:
+      '家賃・共益費・敷金／礼金・入居日から、賃貸の契約時に払う額を項目ごとに計算。入居月の日割り・前家賃、戻る見込みのある敷金を分け、仲介手数料は告示の上限（承諾がなければ借主からは家賃の0.55か月分）と見積もりを比べます。',
+    category: 'お金・社会保険',
+    // テスト環境で仕様書の「確かめること」を運営者が見てから、2027-02-15 までに public にする。
+    // public にする PR で home/index.html・home/404.html のカードと ToolPreview.tsx・ToolArt.tsx の絵を足す
+    stage: 'wip',
+    updatedAt: '2026-12-29',
+    related: ['hiwari-keisan', 'tsubo-heibei', 'shohizei-keisan', 'jusho-henko-toki'],
+  },
+  {
     // 仕様: docs/features/hiwari-keisan.md
     slug: 'hiwari-keisan',
     // 月の一部を切り出す日割りなので CalendarMinus。ほかで使っていない
