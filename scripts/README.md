@@ -249,6 +249,44 @@ GOOGLE_SERVICE_ACCOUNT_JSON="$(cat sa.json)" \
 Search Console の表示回数がほぼゼロなのと食い違っており、Discover や
 アプリ内ブラウザが混ざっているとみられます。判断には Search Console の実数を使います。
 
+## ga4-custom-definitions.mjs
+
+GA4 のカスタム定義（ディメンション・指標）が、**登録する一覧のとおりに登録されているか**を見ます。
+
+仕様: [docs/features/ga4-custom-definitions.md](../docs/features/ga4-custom-definitions.md)
+
+`tool_use` の `action` や `web_vitals` の `metric_name` は、GA4 の管理画面でカスタム定義に
+登録しないと Data API でも探索でも読めません。**登録した日から先しか溜まらない**ので、
+登録漏れを週1回の監査で warning に出します。
+
+```bash
+# 登録する一覧だけ見る（APIを叩かない）
+node scripts/ga4-custom-definitions.mjs --dry-run
+
+# GA4 のメタデータ API と突き合わせる
+GOOGLE_SERVICE_ACCOUNT_JSON="$(cat sa.json)" node scripts/ga4-custom-definitions.mjs
+```
+
+- **登録する一覧は `ga4-custom-definitions.json`**（11 ディメンション＋1 指標）。運営者はこの表を上から
+  GA4 の管理画面（管理 → データの表示 → カスタム定義）で登録します。登録しないもの（`metric_id` など）は
+  `ignored` に理由つきで並べてあります
+- メタデータ API（`properties.getMetadata`）で `customEvent:<パラメータ名>` を探し、
+  **ディメンションはディメンション側、指標は指標側にあるときだけ**登録済みと数えます
+- スクリプトは読むだけで、登録はしません（Admin API で登録するにはサービスアカウントの権限を
+  広げる必要があり、仕様書で「やらない」としています）
+- 週1回の実行は `.github/workflows/gsc-audit.yml` に相乗りし、表（✓／✗）は Job Summary に出ます
+
+終了コードは 0（全部登録済み）・1（未登録あり。`::warning::` を出す）・2（実行できなかった）です。
+ワークフローではどれもジョブを落としません。
+
+**送るパラメータを増やすときは、この JSON に登録するか `ignored` に入れてください。**
+`test/ga4-custom-definitions.test.mjs` が、`{tools,games,learn}/lib/analytics.ts`・`home/analytics.js`
+（`*Params()` の戻り値・`*Params` インターフェース・送信の呼び出し）と
+`{tools,games,learn}/app/**` の `trackToolUse(` の第 3 引数からキーを字面で拾い
+（`lib/analytics-params.mjs`）、一覧にも `ignored` にも無いキーがあれば落とします。
+`from` / `to` のような汎用名は既存の `tool_learn_click` / `learn_tool_click` の分だけで、
+新しいイベントでは `from_chapter` のように意味の分かる名前を使います。
+
 ## release-gap.mjs
 
 「直したのに本番が古い」を数えます。最後の `v*` タグ（＝本番の最終リリース）以降に

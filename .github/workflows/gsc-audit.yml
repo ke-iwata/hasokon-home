@@ -101,6 +101,25 @@ jobs:
             echo "::warning::AIチャネルの計測に失敗しました（終了コード $code）。サービスアカウントに GA4 プロパティの閲覧権限があるか確認してください。docs/features/ai-assistant-channel.md を参照"
           fi
 
+      - name: GA4 のカスタム定義の登録漏れを見る
+        # 仕様: docs/features/ga4-custom-definitions.md の B
+        # scripts/ga4-custom-definitions.json の全項目が GA4 に登録されているかをメタデータ API で見る。
+        # 未登録があれば ::warning::（スクリプトが出す）と終了コード 1。**ジョブは落とさない**
+        # （登録は運営者の画面作業。ほかの監査と同じく警告どまり）。表は Job Summary に出る
+        if: ${{ !cancelled() }}
+        env:
+          GOOGLE_SERVICE_ACCOUNT_JSON: ${{ secrets.GOOGLE_SERVICE_ACCOUNT_JSON }}
+        run: |
+          if [ -z "$GOOGLE_SERVICE_ACCOUNT_JSON" ]; then
+            echo "::warning::Secret GOOGLE_SERVICE_ACCOUNT_JSON が未設定なので GA4 のカスタム定義の確認を飛ばしました。docs/features/ga4-custom-definitions.md を参照"
+            exit 0
+          fi
+          code=0
+          node scripts/ga4-custom-definitions.mjs || code=$?
+          if [ "$code" -ge 2 ]; then
+            echo "::warning::GA4 のカスタム定義を確認できませんでした（終了コード $code）。サービスアカウントに GA4 プロパティの閲覧権限があるか確認してください。docs/features/ga4-custom-definitions.md を参照"
+          fi
+
       - name: Bing の検索パフォーマンスを取る
         # GSC のステップが飛ばされた・落ちた週でも取る（Bing は Google の認証と関係が無い）
         if: ${{ !cancelled() }}
