@@ -113,6 +113,17 @@ export interface RecordEntry {
   bestWinStreak?: number;
   /** ジョーカーを一度も持たずに終えた局の数（ババ抜き。docs/features/game-babanuki.md） */
   jokerFree?: number;
+  /**
+   * 小さいほうが良い点数のベスト（**0 も記録になる**）。セブンブリッジの「1 回戦の最少失点」。
+   * `bestMoves` は 0 を記録にしない（手数 0 は無意味）ので別に持つ。
+   * 書くのは `useRecords().update` から（`PlayResult` には載せない）
+   */
+  lowScore?: number;
+  /**
+   * ゲーム固有の「決め技」の回数（セブンブリッジの「一度に全部出して上がり」）。
+   * 成績の表示にだけ使い、ベストの比較にも「ベスト更新！」にも使わない
+   */
+  specials?: number;
 }
 
 /** ゲーム1本ぶんの記録。キーは区分（難易度・レベル）、区分なしは `DEFAULT_VARIANT` */
@@ -238,6 +249,8 @@ export function sanitizeEntry(value: unknown): RecordEntry {
     winStreak: count(v.winStreak),
     bestWinStreak: count(v.bestWinStreak),
     jokerFree: count(v.jokerFree),
+    lowScore: count(v.lowScore),
+    specials: count(v.specials),
   });
 }
 
@@ -352,6 +365,8 @@ export function mergeEntry(base: RecordEntry, extra: RecordEntry): RecordEntry {
     winStreak: best(base.winStreak, extra.winStreak, Math.max),
     bestWinStreak: best(base.bestWinStreak, extra.bestWinStreak, Math.max),
     jokerFree: best(base.jokerFree, extra.jokerFree, Math.max),
+    lowScore: best(base.lowScore, extra.lowScore, Math.min),
+    specials: best(base.specials, extra.specials, Math.max),
     clearedIds: ids,
     // **連続日数は「日付とセット」で選ぶ。** 別々に大きいほうを取ると、
     // 古い日付に新しい連続日数が付いた、ありえない組み合わせができる

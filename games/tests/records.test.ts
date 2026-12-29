@@ -97,6 +97,11 @@ describe('sanitizeEntry', () => {
     expect(sanitizeEntry({ clearedIds: [] })).toEqual({});
     expect(sanitizeEntry({ clearedIds: 'a' })).toEqual({});
   });
+
+  it('lowScore は 0 も記録として残す（セブンブリッジの最少失点）。負数は捨てる', () => {
+    expect(sanitizeEntry({ lowScore: 0, specials: 2 })).toEqual({ lowScore: 0, specials: 2 });
+    expect(sanitizeEntry({ lowScore: -1, specials: 'x' })).toEqual({});
+  });
 });
 
 describe('parseRecords', () => {
@@ -186,6 +191,13 @@ describe('mergeEntry', () => {
         { plays: 2, bestTimeMs: 61_000, bestScore: 4096, bestMoves: 100 },
       ),
     ).toEqual({ plays: 5, bestTimeMs: 61_000, bestScore: 4096, bestMoves: 100 });
+  });
+
+  it('lowScore は小さいほう、specials は大きいほうを残す', () => {
+    expect(mergeEntry({ lowScore: 12, specials: 1 }, { lowScore: 0, specials: 3 })).toEqual({
+      lowScore: 0,
+      specials: 3,
+    });
   });
 
   it('解いた問題IDは重複を除いて足し合わせる', () => {
@@ -429,7 +441,8 @@ describe('各ゲームの組み込み', () => {
     // バックギャモンの「相手（強さ・2人）・手番の渡し方」、フリーセルの「自動でホームへ」、
     // すごろくの「遊ぶ人の名前」、麻雀（4人打ち）の「強さ・初心者モード・ルール」と
     // 局の再開（点数・局・本場・供託と局の種。遊んだ記録ではなく、続きから打つための状態）、
-    // ページワンの「強さ・人数・配る枚数・順位を最後まで」、ババ抜きの「遊び方・人数・強さ」は、
+    // ページワンの「強さ・人数・配る枚数・順位を最後まで」、セブンブリッジの「強さ・人数・ジョーカー」、
+    // ババ抜きの「遊び方・人数・強さ」は、
     // 遊んだ記録ではなく設定なので例外
     // （lib/records.ts の LEGACY_KEYS のコメントも参照）
     const allowed = new Set([
@@ -455,6 +468,7 @@ describe('各ゲームの組み込み', () => {
       'mahjong',
       'page-one',
       'babanuki',
+      'seven-bridge',
     ]);
     for (const g of gameFiles) {
       if (allowed.has(g.slug)) continue;

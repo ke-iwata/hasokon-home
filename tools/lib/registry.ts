@@ -1326,6 +1326,21 @@ export const tools: ToolDef[] = [
     updatedAt: '2026-12-26',
   },
   {
+    // 仕様: docs/features/petto-nenrei-keisan.md
+    // 公開条件：テスト環境で運営者が「換算表どおりの値が出るか（1・2・10・17 歳）」
+    // 「節目の日付が分かりやすいか」を確かめたら wip → public（2027-02-28 まで。2/22 猫の日の前）。
+    // public にする PR でカードの絵（ToolPreview / ToolArt）とホームのカードを足す
+    slug: 'petto-nenrei',
+    icon: 'PawPrint',
+    name: '犬・猫の年齢 人間換算',
+    description:
+      '犬・猫の年齢が人間の何歳にあたるかを、環境省の換算表で計算。小型・中型犬／大型犬／猫を選んで誕生日か年齢を入れるだけ。年の途中・1歳未満も補い、人間換算で還暦などを迎える日も出します。',
+    category: '生活・健康',
+    stage: 'wip',
+    related: ['nenrei-keisan', 'yakudoshi', 'bosai-bichiku-keisan'],
+    updatedAt: '2026-12-28',
+  },
+  {
     slug: 'shichigosan',
     icon: 'Baby',
     name: '七五三はいつ？早見表・計算',
@@ -1373,6 +1388,21 @@ export const tools: ToolDef[] = [
     stage: 'wip',
     updatedAt: '2026-12-22',
     related: ['kakutei-shinkoku-hantei', 'iryohi-kojo', 'furusato-nozei', 'juminzei-keisan'],
+  },
+  {
+    // 仕様: docs/features/hikkoshi-shoki-hiyo.md
+    slug: 'shoki-hiyo',
+    // 新しい部屋の扉。ほかで使っていない
+    icon: 'DoorOpen',
+    name: '賃貸の初期費用 計算機',
+    description:
+      '家賃・共益費・敷金／礼金・入居日から、賃貸の契約時に払う額を項目ごとに計算。入居月の日割り・前家賃、戻る見込みのある敷金を分け、仲介手数料は告示の上限（承諾がなければ借主からは家賃の0.55か月分）と見積もりを比べます。',
+    category: 'お金・社会保険',
+    // テスト環境で仕様書の「確かめること」を運営者が見てから、2027-02-15 までに public にする。
+    // public にする PR で home/index.html・home/404.html のカードと ToolPreview.tsx・ToolArt.tsx の絵を足す
+    stage: 'wip',
+    updatedAt: '2026-12-29',
+    related: ['hiwari-keisan', 'tsubo-heibei', 'shohizei-keisan', 'jusho-henko-toki'],
   },
   {
     // 仕様: docs/features/hiwari-keisan.md

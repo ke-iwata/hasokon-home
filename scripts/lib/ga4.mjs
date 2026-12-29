@@ -524,3 +524,82 @@ export async function runReport(params, options = {}) {
 
   return { ok: false, error: lastError };
 }
+
+/**
+ * `properties.getMetadata` を1本読む。カスタム定義（`customEvent:<パラメータ名>`）の登録漏れを
+ * 見るためのもの（仕様: docs/features/ga4-custom-definitions.md の B）。
+ *
+ * 権限は `runReport` と同じ `analytics.readonly`。**新しい権限は要らない**。
+ * 失敗したら maxAttempts まで投げ直す（429 と 5xx だけ。待ち方は `runReport` と同じ）。
+ *
+ * @param {{ propertyId: string, accessToken: string }} params
+ * @param {{ fetchImpl?: typeof fetch, sleep?: (ms: number) => Promise<void>, maxAttempts?: number, baseDelayMs?: number }} [options]
+ * @returns {Promise<{ ok: true, body: object } | { ok: false, error: string }>}
+ */
+export async function getMetadata(params, options = {}) {
+  const fetchImpl = options.fetchImpl ?? fetch;
+  const sleep = options.sleep ?? ((ms) => new Promise((resolve) => setTimeout(resolve, ms)));
+  const maxAttempts = options.maxAttempts ?? 4;
+  const baseDelayMs = options.baseDelayMs ?? 1000;
+  const url = `${DATA_API_ENDPOINT}/properties/${encodeURIComponent(params.propertyId)}/metadata`;
+
+  let lastError = 'unknown';
+  for (let attempt = 0; attempt < maxAttempts; attempt += 1) {
+    let response;
+    try {
+      response = await fetchImpl(url, {
+        method: 'GET',
+        headers: { authorization: `Bearer ${params.accessToken}` },
+      });
+    } catch (error) {
+      lastError = `通信に失敗: ${error.message}`;
+      if (attempt + 1 < maxAttempts) {
+        await sleep(backoffDelay(attempt, baseDelayMs));
+        continue;
+      }
+      break;
+    }
+
+    if (response.ok) return { ok: true, body: await response.json() };
+
+    const text = await response.text();
+    lastError = `HTTP ${response.status}: ${text.slice(0, 200)}`;
+    if (isRetryable(response.status) && attempt + 1 < maxAttempts) {
+      await sleep(backoffDelay(attempt, baseDelayMs));
+      continue;
+    }
+    break;
+  }
+
+  return { ok: false, error: lastError };
+}
+
+/** カスタム定義の apiName の接頭辞。イベントスコープはこれ（ユーザースコープは `customUser:`） */
+export const CUSTOM_EVENT_PREFIX = 'customEvent:';
+
+/**
+ * メタデータのレスポンスと登録する一覧を突き合わせる。
+ *
+ * **ディメンションはディメンション側、指標は指標側にあるときだけ登録済みと数える。**
+ * `metric_value` をディメンションとして登録してしまった（合計・平均が取れない）のを、
+ * 登録済みと読み違えないため。
+ *
+ * @param {{ dimensions?: Array<{ apiName?: string }>, metrics?: Array<{ apiName?: string }> }} body
+ * @param {Array<{ parameterName: string, kind: 'dimension' | 'metric' }>} definitions
+ */
+export function compareCustomDefinitions(body, definitions) {
+  const names = (list) =>
+    new Set(
+      (list ?? [])
+        .map((item) => item?.apiName ?? '')
+        .filter((name) => name.startsWith(CUSTOM_EVENT_PREFIX))
+        .map((name) => name.slice(CUSTOM_EVENT_PREFIX.length)),
+    );
+  const registered = { dimension: names(body?.dimensions), metric: names(body?.metrics) };
+  const rows = definitions.map((def) => ({
+    parameterName: def.parameterName,
+    kind: def.kind,
+    registered: registered[def.kind]?.has(def.parameterName) ?? false,
+  }));
+  return { rows, missing: rows.filter((row) => !row.registered).map((row) => row.parameterName) };
+}

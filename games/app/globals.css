@@ -15673,6 +15673,307 @@ button.hf-card {
 }
 
 
+/* ---- セブンブリッジ（docs/features/game-seven-bridge.md） ----
+   席・札・実況は大富豪の器（.df-seats / .df-slot / .df-msg）を借りて、
+   セブンブリッジにしか無い枠（場の組・山札と捨て札・組にできる札の枠）だけを足す。
+   出たり消えたりする行はすべて height で固定する（games/CLAUDE.md 1）。
+   付ける先は組ごとのボタンで、縦横 44px を割らない（games/CLAUDE.md 4）。
+   狭い画面の上書きは、このブロックの最後に置く（ジャンル見出しのブロックより前） */
+.sb-game {
+  --sb-slot: clamp(36px, 9.5vw, 52px);
+  --sb-mini: 30px;
+}
+
+.sb-joker {
+  min-height: 44px;
+  padding: 0 8px;
+  font-size: 0.78rem;
+  white-space: nowrap;
+}
+
+.sb-joker.on {
+  border-color: var(--accent-strong);
+  color: var(--accent-strong);
+  font-weight: 700;
+}
+
+.sb-one {
+  display: inline-block;
+  margin-left: 4px;
+  padding: 0 6px;
+  border-radius: var(--radius-pill);
+  background: var(--danger);
+  color: #fff;
+  font-size: 0.7rem;
+  font-weight: 700;
+  vertical-align: middle;
+}
+
+.sb-seats .df-seat-name,
+.sb-seats .df-seat-count,
+.sb-seats .df-seat-state {
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+
+.sb-seat-state {
+  height: 1.4em;
+}
+
+.sb-info {
+  display: flex;
+  justify-content: center;
+  gap: 14px;
+  height: 1.6em;
+  line-height: 1.6;
+  overflow: hidden;
+  white-space: nowrap;
+  font-size: 0.8rem;
+  color: var(--muted);
+}
+
+/* 場の組・回戦の結果・付けられる組の一覧を出す枠。高さは固定で、あふれは縦にスクロール */
+.sb-board {
+  /* 人数ぶんの行（1行 50px）。人数は局の途中で変わらないので、局の中では動かない */
+  height: calc(var(--sb-rows, 3) * 51px + 10px);
+  overflow: auto;
+  border: 1px solid var(--border);
+  border-radius: var(--radius-sm);
+  background: var(--surface-2);
+  padding: 4px 6px;
+}
+
+.sb-row,
+.sb-pick-row {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  min-height: 50px;
+}
+
+.sb-row + .sb-row {
+  border-top: 1px dashed var(--border);
+}
+
+.sb-row-name {
+  flex: 0 0 4.2em;
+  font-size: 0.72rem;
+  color: var(--muted);
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+
+.sb-row-melds {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 4px;
+  min-width: 0;
+}
+
+.sb-row-empty {
+  font-size: 0.72rem;
+  color: var(--muted);
+}
+
+/* 組1つが1つのボタン。札は重ねて詰めても、押せる範囲は組の外枠で 44px 以上を取る */
+.sb-meld {
+  display: inline-flex;
+  align-items: center;
+  min-width: 44px;
+  min-height: 44px;
+  padding: 2px 4px;
+  border: 2px solid transparent;
+  border-radius: var(--radius-sm);
+  background: transparent;
+  cursor: default;
+}
+
+.sb-meld:disabled {
+  opacity: 1;
+  color: inherit;
+}
+
+.sb-meld.sb-target {
+  border-color: var(--accent-strong);
+  background: var(--accent-soft);
+  cursor: pointer;
+}
+
+.sb-mini {
+  display: block;
+  width: var(--sb-mini);
+  flex: 0 0 auto;
+}
+
+.sb-meld .sb-mini + .sb-mini {
+  margin-left: calc(var(--sb-mini) * -0.42);
+}
+
+.sb-pick-head {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
+}
+
+.sb-pick-title {
+  margin: 2px 0 4px;
+  font-size: 0.8rem;
+  font-weight: 700;
+}
+
+.sb-meld.sb-meld-listed .sb-mini + .sb-mini {
+  margin-left: 2px;
+}
+
+.sb-pick-cancel {
+  min-height: 44px;
+  flex: 0 0 auto;
+}
+
+.sb-result-note {
+  margin: 0 0 2px;
+  font-size: 0.72rem;
+  color: var(--muted);
+}
+
+.sb-result table {
+  width: 100%;
+  border-collapse: collapse;
+  font-size: 0.72rem;
+  margin: 0;
+}
+
+.sb-result th,
+.sb-result td {
+  padding: 3px 4px;
+  border-bottom: 1px solid var(--border);
+  text-align: left;
+  white-space: nowrap;
+}
+
+.sb-result td.sb-left {
+  white-space: normal;
+}
+
+.sb-result tr.me td {
+  font-weight: 700;
+}
+
+/* 山札・直近の捨て札（小さく重ねる）・一番上の捨て札（大きく） */
+.sb-piles {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: 12px;
+  height: calc(var(--sb-slot) * 1.4 + 8px);
+  margin-top: 6px;
+}
+
+.sb-stock {
+  position: relative;
+  display: inline-flex;
+  align-items: center;
+}
+
+.sb-stock .df-back {
+  width: calc(var(--sb-slot) * 0.8);
+  height: calc(var(--sb-slot) * 1.12);
+}
+
+.sb-stock-count {
+  margin-left: 4px;
+  font-size: 0.8rem;
+  color: var(--muted);
+}
+
+.sb-under {
+  display: inline-flex;
+  width: calc(var(--sb-mini) * 2.2);
+}
+
+.sb-under .sb-mini + .sb-mini {
+  margin-left: calc(var(--sb-mini) * -0.4);
+}
+
+.sb-top {
+  display: block;
+  width: var(--sb-slot);
+}
+
+.sb-actions {
+  justify-content: center;
+  height: 48px;
+  margin: 0;
+  overflow: hidden;
+}
+
+.sb-actions .btn {
+  min-height: 44px;
+  min-width: 88px;
+}
+
+.sb-me {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
+  height: 48px;
+  font-size: 0.85rem;
+}
+
+.sb-me-turn {
+  color: var(--accent-strong);
+  font-weight: 700;
+}
+
+/* 手札。組にできる札は枠（.sb-group）で囲んで左に寄せる。高さは1行＋持ち上げで固定 */
+.sb-hand {
+  display: flex;
+  flex-wrap: nowrap;
+  justify-content: center;
+  align-items: flex-start;
+  gap: 4px;
+  height: calc(var(--sb-slot) * 1.4 + 22px);
+  padding-top: 12px;
+  overflow: hidden;
+}
+
+.sb-group {
+  display: inline-flex;
+  gap: 2px;
+  padding: 2px;
+  border: 2px dashed var(--accent-strong);
+  border-radius: var(--radius-sm);
+}
+
+.sb-slot {
+  width: var(--sb-slot);
+}
+
+@media (max-width: 600px) {
+  .sb-game {
+    --sb-slot: 34px;
+    --sb-mini: 26px;
+  }
+
+  .sb-hand {
+    gap: 2px;
+  }
+
+  .sb-group {
+    padding: 1px;
+    gap: 1px;
+  }
+
+  .sb-actions .btn {
+    min-width: 76px;
+    padding: 0 10px;
+  }
+}
+
 /* ババ抜き（docs/features/game-babanuki.md）。札の枚数で伸び縮みする場所は height で段数ぶんを確保する */
 .bb-seats {
   display: grid;
@@ -15965,3 +16266,4 @@ button.hf-card {
     display: none;
   }
 }
+
