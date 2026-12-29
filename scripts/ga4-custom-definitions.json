@@ -6,7 +6,11 @@
       "displayName": "ツール",
       "kind": "dimension",
       "scope": "EVENT",
-      "sentBy": ["tools/lib/analytics.ts trackToolUse", "games/lib/analytics.ts trackToolUse", "learn/lib/analytics.ts trackToolUse"],
+      "sentBy": [
+        "tools/lib/analytics.ts trackToolUse",
+        "games/lib/analytics.ts trackToolUse",
+        "learn/lib/analytics.ts trackToolUse"
+      ],
       "spec": "docs/features/tool-use-coverage.md"
     },
     {
@@ -14,7 +18,11 @@
       "displayName": "操作",
       "kind": "dimension",
       "scope": "EVENT",
-      "sentBy": ["tools/lib/analytics.ts trackToolUse", "games/lib/analytics.ts trackToolUse", "learn/lib/analytics.ts trackToolUse"],
+      "sentBy": [
+        "tools/lib/analytics.ts trackToolUse",
+        "games/lib/analytics.ts trackToolUse",
+        "learn/lib/analytics.ts trackToolUse"
+      ],
       "spec": "docs/features/desktop-one-screen-card-games.md"
     },
     {
@@ -22,7 +30,9 @@
       "displayName": "カテゴリ",
       "kind": "dimension",
       "scope": "EVENT",
-      "sentBy": ["tools/app/shohi-calorie/Calculator.tsx trackToolUse の第 3 引数"],
+      "sentBy": [
+        "tools/app/shohi-calorie/Calculator.tsx trackToolUse の第 3 引数"
+      ],
       "spec": "docs/features/tool-use-coverage.md"
     },
     {
@@ -30,7 +40,9 @@
       "displayName": "遷移元ツール",
       "kind": "dimension",
       "scope": "EVENT",
-      "sentBy": ["tools/lib/analytics.ts relatedClickParams"],
+      "sentBy": [
+        "tools/lib/analytics.ts relatedClickParams"
+      ],
       "spec": "docs/features/related-tools-topical.md"
     },
     {
@@ -38,7 +50,9 @@
       "displayName": "遷移先ツール",
       "kind": "dimension",
       "scope": "EVENT",
-      "sentBy": ["tools/lib/analytics.ts relatedClickParams"],
+      "sentBy": [
+        "tools/lib/analytics.ts relatedClickParams"
+      ],
       "spec": "docs/features/related-tools-topical.md"
     },
     {
@@ -46,7 +60,9 @@
       "displayName": "リンクの種類",
       "kind": "dimension",
       "scope": "EVENT",
-      "sentBy": ["tools/lib/analytics.ts relatedClickParams"],
+      "sentBy": [
+        "tools/lib/analytics.ts relatedClickParams"
+      ],
       "spec": "docs/features/result-handoff-next-step.md"
     },
     {
@@ -54,7 +70,10 @@
       "displayName": "遷移元",
       "kind": "dimension",
       "scope": "EVENT",
-      "sentBy": ["tools/lib/analytics.ts trackToolLearnClick", "learn/lib/analytics.ts trackLearnToolClick"],
+      "sentBy": [
+        "tools/lib/analytics.ts trackToolLearnClick",
+        "learn/lib/analytics.ts trackLearnToolClick"
+      ],
       "spec": "docs/features/learn-tools-sogo-link.md"
     },
     {
@@ -62,7 +81,10 @@
       "displayName": "遷移先",
       "kind": "dimension",
       "scope": "EVENT",
-      "sentBy": ["tools/lib/analytics.ts trackToolLearnClick", "learn/lib/analytics.ts trackLearnToolClick"],
+      "sentBy": [
+        "tools/lib/analytics.ts trackToolLearnClick",
+        "learn/lib/analytics.ts trackLearnToolClick"
+      ],
       "spec": "docs/features/learn-tools-sogo-link.md"
     },
     {
@@ -70,7 +92,9 @@
       "displayName": "ポータルの遷移先",
       "kind": "dimension",
       "scope": "EVENT",
-      "sentBy": ["home/analytics.js trackPortalClicks"],
+      "sentBy": [
+        "home/analytics.js trackPortalClicks"
+      ],
       "spec": "docs/features/measurement-hygiene.md"
     },
     {
@@ -78,7 +102,10 @@
       "displayName": "Web Vitals 指標名",
       "kind": "dimension",
       "scope": "EVENT",
-      "sentBy": ["tools/lib/analytics.ts webVitalParams", "games/lib/analytics.ts webVitalParams"],
+      "sentBy": [
+        "tools/lib/analytics.ts webVitalParams",
+        "games/lib/analytics.ts webVitalParams"
+      ],
       "spec": "docs/features/mobile-lighthouse-third-party.md"
     },
     {
@@ -86,7 +113,10 @@
       "displayName": "Web Vitals 評価",
       "kind": "dimension",
       "scope": "EVENT",
-      "sentBy": ["tools/lib/analytics.ts webVitalParams", "games/lib/analytics.ts webVitalParams"],
+      "sentBy": [
+        "tools/lib/analytics.ts webVitalParams",
+        "games/lib/analytics.ts webVitalParams"
+      ],
       "spec": "docs/features/mobile-lighthouse-third-party.md"
     },
     {
@@ -96,7 +126,10 @@
       "scope": "EVENT",
       "measurementUnit": "STANDARD",
       "note": "CLS は 1000 倍で送っている。LCP・INP（ミリ秒）と CLS が同じ指標に混ざるので、合計・平均は必ず metric_name で絞ってから読む",
-      "sentBy": ["tools/lib/analytics.ts webVitalParams", "games/lib/analytics.ts webVitalParams"],
+      "sentBy": [
+        "tools/lib/analytics.ts webVitalParams",
+        "games/lib/analytics.ts webVitalParams"
+      ],
       "spec": "docs/features/mobile-lighthouse-third-party.md"
     }
   ],
@@ -112,6 +145,14 @@
     {
       "parameterName": "rows",
       "reason": "tools の一部（消費カロリー 計算機）が件数を送るだけ。必要になってから登録する"
+    },
+    {
+      "parameterName": "kind",
+      "reason": "犬・猫の年齢 人間換算（petto-nenrei。2026-12-29 時点で wip）だけが送る動物の種類（small / large / cat）。汎用名なので、このまま登録するとほかのイベントと混ざる。公開して読む必要が出たら、pet_kind のような意味の分かる名前に替えてから登録する（docs/features/petto-nenrei-keisan.md の「5. 計測」）"
+    },
+    {
+      "parameterName": "input",
+      "reason": "犬・猫の年齢 人間換算（petto-nenrei。2026-12-29 時点で wip）だけが送る入力方法（birthday / age）。汎用名なので、登録するなら名前を替えてから（kind と同じ）"
     }
   ]
 }

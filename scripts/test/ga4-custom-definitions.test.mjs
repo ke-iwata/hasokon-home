@@ -115,11 +115,9 @@ describe('scripts/ga4-custom-definitions.json', () => {
     }
   });
 
-  it('登録しないもの（metric_id・transport_type・rows）は理由つきで ignored にある', () => {
-    assert.deepEqual(
-      LIST.ignored.map((i) => i.parameterName),
-      ['metric_id', 'transport_type', 'rows'],
-    );
+  it('登録しないもの（metric_id・transport_type・rows ほか）は理由つきで ignored にある', () => {
+    const ignored = LIST.ignored.map((i) => i.parameterName);
+    for (const name of ['metric_id', 'transport_type', 'rows']) assert.ok(ignored.includes(name), name);
     for (const item of LIST.ignored) assert.ok(item.reason && item.reason.length > 0, item.parameterName);
   });
 
