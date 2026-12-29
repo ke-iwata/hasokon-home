@@ -12,6 +12,7 @@ import {
   cpuView,
   discardCard,
   drawCard,
+  drawWashes,
   handPoints,
   HUMAN,
   isMeld,
@@ -326,6 +327,14 @@ describe('山札切れ', () => {
       reshuffles: MAX_RESHUFFLES,
     });
     expect(drawCard(s, 0).results[0]?.winner).toBeNull();
+  });
+
+  it('drawWashes：引くと流れるかどうか（画面の文言を分ける）', () => {
+    const base = { stock: [] as SCard[], discard: cs('6c 8c Kd'), reshuffles: 0 };
+    expect(drawWashes(base)).toBe(false);
+    expect(drawWashes({ ...base, reshuffles: MAX_RESHUFFLES })).toBe(true);
+    expect(drawWashes({ ...base, discard: cs('Kd') })).toBe(true);
+    expect(drawWashes({ ...base, stock: cs('2c') , reshuffles: MAX_RESHUFFLES })).toBe(false);
   });
 
   it('山札も捨て札も尽きたら回戦を流す（全員の失点を数えて次へ）', () => {

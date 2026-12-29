@@ -11,6 +11,7 @@ import {
   DEFAULT_PLAYERS,
   discardCard,
   drawCard,
+  drawWashes,
   hasClaim,
   hasMeld,
   HUMAN,
@@ -47,6 +48,16 @@ import { CpuSpeedSeg, delayFor, readCpuSpeed, writeCpuSpeed, type CpuSpeed } fro
  *   CPU の速さの設定が効くのは CPU の手番の演出だけ
  * - 付ける先は組ごとに 44px 以上のボタン。候補が 2 つ以上なら「付ける」で一覧から選べる
  */
+
+/**
+ * 場の組の行の見出し。行の見出しは幅が狭い（4.2em）ので「CPU」を省く
+ * （「CPU 正面」が「CPU …」に切れて誰の組か読めなかった。#690 のレビュー）
+ */
+const ROW_NAMES: Record<number, string[]> = {
+  2: ['あなた', 'CPU'],
+  3: ['あなた', '左', '右'],
+  4: ['あなた', '左', '正面', '右'],
+};
 
 const SEAT_NAMES: Record<number, string[]> = {
   2: ['あなた', 'CPU'],
@@ -213,6 +224,7 @@ export default function Game() {
   }
 
   const names = SEAT_NAMES[game.options.players];
+  const rowNames = ROW_NAMES[game.options.players];
   const humanPlay = game.phase === 'play' && game.turn === HUMAN;
   const humanDraw = game.phase === 'draw' && game.turn === HUMAN;
   const myClaim = game.phase === 'claim' ? claimOptions(game)[HUMAN] : { pon: false, chi: false };
@@ -339,7 +351,11 @@ export default function Game() {
     }
     if (humanDraw) {
       const pre = notice ? `${notice}。` : '';
-      if (game.stock.length === 0) return `${pre}山札を切り直して引きます。「山札から引く」を押してください`;
+      if (game.stock.length === 0) {
+        return drawWashes(game)
+          ? `${pre}山札が尽きました。「山札から引く」を押すと、この回戦は流れます`
+          : `${pre}山札を切り直して引きます。「山札から引く」を押してください`;
+      }
       return `${pre}あなたの番です。「山札から引く」を押してください`;
     }
     if (humanPlay) {
@@ -506,19 +522,22 @@ export default function Game() {
           </div>
         ) : picking ? (
           <div className="sb-pick">
-            <p className="sb-pick-title">付ける組を選んでください</p>
+            {/* 「やめる」は見出しの行に置く。一覧の下に置くと、候補が 2 つで枠の高さからはみ出して隠れた（#690 のレビュー） */}
+            <div className="sb-pick-head">
+              <p className="sb-pick-title">付ける組を選んでください</p>
+              <button type="button" className="btn sb-pick-cancel" onClick={() => setPicking(false)}>
+                やめる
+              </button>
+            </div>
             {targets.map((m) => (
               <div key={m.id} className="sb-pick-row">
-                <span className="sb-row-name">{names[m.owner]}</span>
+                <span className="sb-row-name">{rowNames[m.owner]}</span>
                 {renderMeld(m, true)}
               </div>
             ))}
-            <button type="button" className="btn sb-pick-cancel" onClick={() => setPicking(false)}>
-              やめる
-            </button>
           </div>
         ) : (
-          names.map((name, seat) => (
+          rowNames.map((name, seat) => (
             <div key={seat} className="sb-row">
               <span className="sb-row-name">{name}</span>
               <span className="sb-row-melds">

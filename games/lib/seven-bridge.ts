@@ -450,6 +450,11 @@ function finishRound(state: GameState, winner: number | null, allAtOnce: boolean
   };
 }
 
+/** いま山札から引こうとすると回戦が流れるか（山札が空で、切り直せない）。画面の文言を分けるのに使う */
+export function drawWashes(state: Pick<GameState, 'stock' | 'discard' | 'reshuffles'>): boolean {
+  return state.stock.length === 0 && (state.discard.length <= 1 || state.reshuffles >= MAX_RESHUFFLES);
+}
+
 /**
  * 山札から 1 枚引く。山札が尽きていたら捨て札の一番上を残して切り直す。
  * 山札も捨て札も尽きたら（または切り直しを `MAX_RESHUFFLES` 回使い切ったら）回戦を流す
@@ -461,7 +466,7 @@ export function drawCard(state: GameState, player: number, rng: () => number = M
   let discard = state.discard;
   let reshuffled = false;
   if (stock.length === 0) {
-    if (discard.length <= 1 || state.reshuffles >= MAX_RESHUFFLES) return finishRound(state, null, false);
+    if (drawWashes(state)) return finishRound(state, null, false);
     stock = shuffle(discard.slice(0, -1), rng);
     discard = discard.slice(-1);
     reshuffled = true;

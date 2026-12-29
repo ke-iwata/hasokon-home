@@ -15811,6 +15811,13 @@ button.hf-card {
   margin-left: calc(var(--sb-mini) * -0.42);
 }
 
+.sb-pick-head {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
+}
+
 .sb-pick-title {
   margin: 2px 0 4px;
   font-size: 0.8rem;
@@ -15823,7 +15830,7 @@ button.hf-card {
 
 .sb-pick-cancel {
   min-height: 44px;
-  margin-top: 4px;
+  flex: 0 0 auto;
 }
 
 .sb-result-note {
