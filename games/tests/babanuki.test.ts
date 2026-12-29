@@ -453,6 +453,11 @@ describe('ページ', () => {
   it("robots: robotsFor('babanuki') を書いている", () => {
     expect(page).toContain("robotsFor('babanuki')");
   });
+  it('当サイトの決まりの表に仕様書の 7 行がある', () => {
+    for (const row of ['最初の順番', '順番と引く向き', '3 人・5 人の席', '上がった人', '終わり', '2 人残り', 'ジジ抜きのジョーカー']) {
+      expect(page).toContain(`<td>${row}</td>`);
+    }
+  });
   it('FAQ に仕様書の 5 問がある', () => {
     for (const q of ['ババ抜きとジジ抜きの違い', '最初に何を捨て', 'CPU の顔は当てになる', 'ジョーカーはどこに置く', 'ジジ抜きで負けの札を推理']) {
       expect(page).toContain(q);
