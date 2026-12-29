@@ -1,0 +1,117 @@
+{
+  "$comment": "GA4 に登録するカスタム定義の一覧。仕様: docs/features/ga4-custom-definitions.md。運営者は A の表（= definitions）を上から GA4 の管理画面（管理 → データの表示 → カスタム定義）で登録する。週次の gsc-audit.yml が scripts/ga4-custom-definitions.mjs で登録漏れを warning に出し、scripts/test/ga4-custom-definitions.test.mjs が「送っているパラメータが definitions か ignored のどちらかに入っているか」を見張る。新しいパラメータを送るときは、ここに登録するか ignored に理由つきで入れる。from / to のような汎用名は既存の tool_learn_click / learn_tool_click の分だけで、新しいイベントでは使い回さない（from_chapter のように意味の分かる名前にする）",
+  "definitions": [
+    {
+      "parameterName": "tool",
+      "displayName": "ツール",
+      "kind": "dimension",
+      "scope": "EVENT",
+      "sentBy": ["tools/lib/analytics.ts trackToolUse", "games/lib/analytics.ts trackToolUse", "learn/lib/analytics.ts trackToolUse"],
+      "spec": "docs/features/tool-use-coverage.md"
+    },
+    {
+      "parameterName": "action",
+      "displayName": "操作",
+      "kind": "dimension",
+      "scope": "EVENT",
+      "sentBy": ["tools/lib/analytics.ts trackToolUse", "games/lib/analytics.ts trackToolUse", "learn/lib/analytics.ts trackToolUse"],
+      "spec": "docs/features/desktop-one-screen-card-games.md"
+    },
+    {
+      "parameterName": "category",
+      "displayName": "カテゴリ",
+      "kind": "dimension",
+      "scope": "EVENT",
+      "sentBy": ["tools/app/shohi-calorie/Calculator.tsx trackToolUse の第 3 引数"],
+      "spec": "docs/features/tool-use-coverage.md"
+    },
+    {
+      "parameterName": "from_tool",
+      "displayName": "遷移元ツール",
+      "kind": "dimension",
+      "scope": "EVENT",
+      "sentBy": ["tools/lib/analytics.ts relatedClickParams"],
+      "spec": "docs/features/related-tools-topical.md"
+    },
+    {
+      "parameterName": "to_tool",
+      "displayName": "遷移先ツール",
+      "kind": "dimension",
+      "scope": "EVENT",
+      "sentBy": ["tools/lib/analytics.ts relatedClickParams"],
+      "spec": "docs/features/related-tools-topical.md"
+    },
+    {
+      "parameterName": "link_source",
+      "displayName": "リンクの種類",
+      "kind": "dimension",
+      "scope": "EVENT",
+      "sentBy": ["tools/lib/analytics.ts relatedClickParams"],
+      "spec": "docs/features/result-handoff-next-step.md"
+    },
+    {
+      "parameterName": "from",
+      "displayName": "遷移元",
+      "kind": "dimension",
+      "scope": "EVENT",
+      "sentBy": ["tools/lib/analytics.ts trackToolLearnClick", "learn/lib/analytics.ts trackLearnToolClick"],
+      "spec": "docs/features/learn-tools-sogo-link.md"
+    },
+    {
+      "parameterName": "to",
+      "displayName": "遷移先",
+      "kind": "dimension",
+      "scope": "EVENT",
+      "sentBy": ["tools/lib/analytics.ts trackToolLearnClick", "learn/lib/analytics.ts trackLearnToolClick"],
+      "spec": "docs/features/learn-tools-sogo-link.md"
+    },
+    {
+      "parameterName": "destination",
+      "displayName": "ポータルの遷移先",
+      "kind": "dimension",
+      "scope": "EVENT",
+      "sentBy": ["home/analytics.js trackPortalClicks"],
+      "spec": "docs/features/measurement-hygiene.md"
+    },
+    {
+      "parameterName": "metric_name",
+      "displayName": "Web Vitals 指標名",
+      "kind": "dimension",
+      "scope": "EVENT",
+      "sentBy": ["tools/lib/analytics.ts webVitalParams", "games/lib/analytics.ts webVitalParams"],
+      "spec": "docs/features/mobile-lighthouse-third-party.md"
+    },
+    {
+      "parameterName": "metric_rating",
+      "displayName": "Web Vitals 評価",
+      "kind": "dimension",
+      "scope": "EVENT",
+      "sentBy": ["tools/lib/analytics.ts webVitalParams", "games/lib/analytics.ts webVitalParams"],
+      "spec": "docs/features/mobile-lighthouse-third-party.md"
+    },
+    {
+      "parameterName": "metric_value",
+      "displayName": "Web Vitals 値",
+      "kind": "metric",
+      "scope": "EVENT",
+      "measurementUnit": "STANDARD",
+      "note": "CLS は 1000 倍で送っている。LCP・INP（ミリ秒）と CLS が同じ指標に混ざるので、合計・平均は必ず metric_name で絞ってから読む",
+      "sentBy": ["tools/lib/analytics.ts webVitalParams", "games/lib/analytics.ts webVitalParams"],
+      "spec": "docs/features/mobile-lighthouse-third-party.md"
+    }
+  ],
+  "ignored": [
+    {
+      "parameterName": "metric_id",
+      "reason": "1 ページ表示ごとに一意。高カーディナリティで「(other)」行を増やすだけ"
+    },
+    {
+      "parameterName": "transport_type",
+      "reason": "常に beacon（送信方法の指定で、読む値ではない）"
+    },
+    {
+      "parameterName": "rows",
+      "reason": "tools の一部（消費カロリー 計算機）が件数を送るだけ。必要になってから登録する"
+    }
+  ]
+}

@@ -262,3 +262,33 @@ describe('CloudFront ログの集計（相乗り）', () => {
     assert.doesNotMatch(artifact, /cflogs/);
   });
 });
+
+describe('GA4 のカスタム定義の登録漏れ（相乗り）', () => {
+  // 仕様: docs/features/ga4-custom-definitions.md の B
+  const start = yaml.indexOf('- name: GA4 のカスタム定義の登録漏れを見る');
+  const step = yaml.slice(start, yaml.indexOf('- name:', start + 1));
+
+  it('AIチャネルのステップの後ろ・結果の artifact の前にある', () => {
+    assert.ok(start > yaml.indexOf('AIアシスタント経由の流入を数える'));
+    assert.ok(start < yaml.indexOf('- name: 結果を artifact'));
+  });
+
+  it('ga4-custom-definitions.mjs を同じサービスアカウントで呼ぶ', () => {
+    assert.match(step, /node scripts\/ga4-custom-definitions\.mjs/);
+    assert.match(step, /GOOGLE_SERVICE_ACCOUNT_JSON: \$\{\{ secrets\.GOOGLE_SERVICE_ACCOUNT_JSON \}\}/);
+  });
+
+  it('Secret が未設定なら警告を出して exit 0 で飛ばす', () => {
+    assert.match(
+      step,
+      /if \[ -z "\$GOOGLE_SERVICE_ACCOUNT_JSON" \]; then\n\s+echo "::warning::[^\n]*\n\s+exit 0/,
+    );
+    assert.match(step, /if: \$\{\{ !cancelled\(\) \}\}/);
+  });
+
+  it('終了コード 1（未登録あり）・2（失敗）でもジョブを落とさない', () => {
+    assert.match(step, /\|\| code=\$\?/);
+    assert.match(step, /::warning::/);
+    assert.doesNotMatch(step, /exit "\$code"/);
+  });
+});
