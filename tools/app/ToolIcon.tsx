@@ -18,6 +18,7 @@ import {
   NetworkIcon,
   BinaryIcon,
   PaletteIcon,
+  PawPrintIcon,
   BriefcaseIcon,
   CalculatorIcon,
   ChartBarIcon,
@@ -261,6 +262,7 @@ const ICONS: Record<string, PhosphorIcon> = {
   Wall: WallIcon,
   Wallet: WalletIcon,
   Bandaids: BandaidsIcon,
+  PawPrint: PawPrintIcon,
 };
 
 export default function ToolIcon({ name, size = 22 }: { name: string; size?: number }) {
