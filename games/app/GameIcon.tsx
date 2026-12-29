@@ -21,6 +21,7 @@ import {
   LayoutIcon,
   NumberCircleNineIcon,
   NumberCircleOneIcon,
+  NumberCircleSevenIcon,
   NumpadIcon,
   PathIcon,
   PuzzlePieceIcon,
@@ -1248,6 +1249,8 @@ const ICONS: Record<string, ComponentType<IconProps>> = {
   Doubt: DetectiveIcon,
   // ページワン（残り1枚の宣言）。盤面の絵は public にする PR で BOARD に描く
   PageOne: NumberCircleOneIcon,
+  // セブンブリッジ（7 は 1 枚でも組）。市販アプリの絵柄はまねず、丸で囲んだ 7 で表す（盤面の絵は public にする PR で BOARD に描く）
+  SevenBridge: NumberCircleSevenIcon,
   // 四角わけパズル。他社のパッチ柄・誌面はなぞらず、長方形に区切った枠で表す（盤面の絵は `public` にするPRで描く）
   RectSplit: LayoutIcon,
   // 橋かけパズル。他社の誌面・アプリの絵柄はなぞらず、点と線でつないだ図で表す（盤面の絵は `public` にするPRで描く）
