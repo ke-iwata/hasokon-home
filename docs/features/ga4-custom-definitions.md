@@ -1,6 +1,6 @@
 # GA4 のカスタム定義が 0 件のまま 3 か月 — `tool_use` 16,504 件・`web_vitals` 10,553 件を「どの操作か」「どの指標か」で一度も読めていない。登録する一覧をリポジトリに持ち、週次で登録漏れを warning に出す
 
-**状態**：提案（2026-12-29 起票。セッション `session_012RoU2EhMju3K29fXDAVJwB`。定期の企画ルーティン。**このPRは仕様書だけで、コードは触っていない**）
+**状態**：提案（2026-12-29 起票。セッション `session_012RoU2EhMju3K29fXDAVJwB`。定期の企画ルーティン。**同日の企画レビュー（#687 のコメント。レビュアー `session_012RoU2HFpvDbFtYQzAwctRv`）の要修正（C で拾う範囲：`*Params()` の戻り値・インターフェースと `trackToolUse` の第 3 引数）と任意 2 点（`metric_value` は `metric_name` で絞って読む・汎用名を使い回さない）を反映**。**このPRは仕様書だけで、コードは触っていない**）
 **優先度：高（計測の土台。カスタム定義は登録した日から先しか溜まらず、遅れた日数ぶんのデータは二度と取れない）**
 **着手条件**：なし（A は運営者の画面作業 5 分。B・C は `scripts/` だけで直せる）
 **公開条件**：B・C は main にマージした時点で週次の `gsc-audit.yml` で動く（サイトの見た目は変わらない。`v*` タグは要らない）
@@ -69,7 +69,7 @@
 | ディメンション | ポータルの遷移先 | `destination` | イベント |
 | ディメンション | Web Vitals 指標名 | `metric_name` | イベント |
 | ディメンション | Web Vitals 評価 | `metric_rating` | イベント |
-| 指標 | Web Vitals 値 | `metric_value` | イベント・標準（CLS は 1000 倍で送っている） |
+| 指標 | Web Vitals 値 | `metric_value` | イベント・標準（CLS は 1000 倍で送っている。**LCP・INP（ミリ秒）と CLS が同じ指標に混ざるので、合計・平均は必ず `metric_name` で絞ってから読む**） |
 
 **登録しないもの**（理由も JSON に書く）：`metric_id`（1 ページ表示ごとに一意。高カーディナリティで「(other)」行を増やすだけ）・
 `transport_type`（常に `beacon`）・`rows`（tools の一部が件数を送るだけ。必要になってから）。
@@ -93,9 +93,18 @@
 
 ### C. 送るパラメータと一覧がずれたらテストで落とす
 
-`scripts/test/ga4-custom-definitions.test.mjs`（新規）：`tools/lib/analytics.ts`・`games/lib/analytics.ts`・`learn/lib/analytics.ts`・`home/analytics.js` の
-`trackEvent(` / `gtag('event'` に渡しているオブジェクトのキーを字面で拾い（`scripts/lib/registry.mjs` と同じ「TypeScript を import せず字面で読む」方式）、
-**JSON の登録一覧か `ignored` のどちらかに入っていること**を確かめる。
+`scripts/test/ga4-custom-definitions.test.mjs`（新規）：送っているパラメータのキーを字面で拾い（`scripts/lib/registry.mjs` と同じ「TypeScript を import せず字面で読む」方式）、
+**JSON の登録一覧か `ignored` のどちらかに入っていること**を確かめる。**拾う範囲は次の 2 つ**（`trackEvent(` の呼び出しだけを見ると取りこぼすため。2026-12-29 のレビューで指摘）：
+
+1. `tools/lib/analytics.ts`・`games/lib/analytics.ts`・`learn/lib/analytics.ts`・`home/analytics.js` の中の**すべてのオブジェクトリテラルのキー**と、
+   **送信パラメータのインターフェース（`WebVitalParams`・`RelatedClickParams` など）のプロパティ名**。
+   `web_vitals`・`related_click` は `trackEvent('web_vitals', { ...webVitalParams(metric) })` のようにスプレッドで渡しており、キーは `webVitalParams()` / `relatedClickParams()` の戻り値の側にしか無い
+2. `tools/app/**`・`games/app/**`・`learn/app/**` の `trackToolUse(` の**第 3 引数のオブジェクトリテラルのキー**。
+   tools の `trackToolUse(tool, action, extra)` は `{ ...extra, tool, action }` で送るので、`extra` のキー（`rows`・`category` など）は呼び出し元（例：`tools/app/shohi-calorie/Calculator.tsx`）にしか書かれていない
+
+GA4 の予約・自動のキー（`page_path` など `trackPageView` が送るもの）と `gtag('config'` の引数は対象外として、テスト側に除外の一覧を持つ。
+**`from` / `to` のような汎用名は、既に送っている `tool_learn_click` / `learn_tool_click` の分だけ登録し、新しいイベントでは使い回さない**
+（`tools/lib/analytics.ts` のコメントの「汎用名は避ける」に合わせる。新しいイベントは `from_chapter` のように意味の分かる名前で足す）。
 これで、新しいパラメータを送る PR が登録の要否を決めずにマージされることが無くなる（決めて `ignored` に入れるのは自由）。
 
 ---
@@ -106,6 +115,7 @@
   - メタデータのレスポンスの模擬（0 件・一部・全部）で、未登録の一覧と終了コード（0 / 1）が仕様どおり
   - `customEvent:metric_value` が指標側に、`customEvent:action` がディメンション側にあるときだけ登録済みと数える（取り違えを登録済みにしない）
   - 上の C（コードのキーが一覧か `ignored` に全部入っている）。わざと一覧から `action` を消すと落ちること
+  - **取りこぼしていないことの確認**：模擬のソースで `webVitalParams()` の戻り値から `metric_rating` を消す／足すと結果が変わること、`trackToolUse('x', 'y', { unknown_key: 1 })` を足すと「一覧にも `ignored` にも無いキー：`unknown_key`」で落ちること
   - `--dry-run` で fetch を呼ばない
 - 既存の `scripts/test/gsc-audit-workflow.test.mjs` に、新しいステップが Secret 未設定時に warning で飛ばす形になっているかを足す
 
