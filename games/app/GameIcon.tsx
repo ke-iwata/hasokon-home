@@ -12,6 +12,7 @@ import {
   DotsSixIcon,
   DiceFiveIcon,
   DiceTwoIcon,
+  DiceSixIcon,
   FlagCheckeredIcon,
   GraphIcon,
   GridFourIcon,
@@ -1276,6 +1277,8 @@ const ICONS: Record<string, ComponentType<IconProps>> = {
   CageGrid: GridNineIcon,
   // ババ抜き。CPU の顔のくせを、引きつった顔で表す（盤面の絵は `public` にするPRで描く）
   Babanuki: SmileyNervousIcon,
+  // ドミノ。牌の目（0〜6）はサイコロと同じ並びなので 6 の目で表す（盤面の絵は `public` にするPRで描く）
+  Domino: DiceSixIcon,
 };
 
 export default function GameIcon({ name, size = 26 }: { name: string; size?: number }) {

@@ -1022,6 +1022,20 @@ export const games: GameDef[] = [
     updatedAt: '2026-08-21',
   },
   {
+    // 「ドミノ」は牌をつなぐ伝統的なテーブルゲームの一般名で、ドロー／ブロックも遊び方の一般名。
+    // テスト環境で運営者が仕様書の「確かめること」を見るまで `wip`。
+    // 公開は 2027-04-30 まで（docs/features/game-domino.md の状態行）
+    slug: 'domino',
+    icon: 'Domino',
+    name: 'ドミノ',
+    description:
+      '0〜6の目の牌28枚を、場の両端の目に合わせてつないでいく世界の定番テーブルゲーム。ドローとブロックを選べ、CPU 1〜3人と100点先取で対戦。CPUは3段階。',
+    keywords: ['ドロー', 'ブロック', 'ゾロ目', '手詰まり', '100点先取'],
+    genre: 'board',
+    stage: 'wip',
+    updatedAt: '2026-12-30',
+  },
+  {
     slug: 'pinball',
     icon: 'Pinball',
     name: 'ピンボール',

@@ -105,7 +105,7 @@ export interface RecordEntry {
    */
   hints?: number;
   /**
-   * いまの連勝数（ババ抜き）。`PlayResult.countStreak` を渡したゲームだけが使う。
+   * いまの連勝数（ババ抜き・ドミノ）。`PlayResult.countStreak` を渡したゲームだけが使う。
    * 勝ちで 1 増え、負けで 0 に戻る（日替わりの連続日数 `streak` とは別物）
    */
   winStreak?: number;
@@ -113,6 +113,12 @@ export interface RecordEntry {
   bestWinStreak?: number;
   /** ジョーカーを一度も持たずに終えた局の数（ババ抜き。docs/features/game-babanuki.md） */
   jokerFree?: number;
+  /**
+   * `bestScore` を出したときの目標点（ドミノの 50・100・150 点先取）。
+   * 目標点で最終得点の大きさが変わるので、区分を分けずに最高得点へ添える
+   * （docs/features/game-domino.md の「記録」）
+   */
+  bestScoreTarget?: number;
   /**
    * 小さいほうが良い点数のベスト（**0 も記録になる**）。セブンブリッジの「1 回戦の最少失点」。
    * `bestMoves` は 0 を記録にしない（手数 0 は無意味）ので別に持つ。
@@ -159,6 +165,8 @@ export interface PlayResult {
   countStreak?: boolean;
   /** その局でジョーカーを一度も持たなかったか。true なら `jokerFree` を 1 増やす */
   jokerFree?: boolean;
+  /** スコアの目標点。ベストを更新したら `bestScoreTarget` に残す（ドミノ） */
+  scoreTarget?: number;
 }
 
 /** どのベストが更新されたか（クリア画面で「ベスト更新！」を出すのに使う） */
@@ -249,6 +257,7 @@ export function sanitizeEntry(value: unknown): RecordEntry {
     winStreak: count(v.winStreak),
     bestWinStreak: count(v.bestWinStreak),
     jokerFree: count(v.jokerFree),
+    bestScoreTarget: positive(v.bestScoreTarget),
     lowScore: count(v.lowScore),
     specials: count(v.specials),
   });
@@ -365,6 +374,11 @@ export function mergeEntry(base: RecordEntry, extra: RecordEntry): RecordEntry {
     winStreak: best(base.winStreak, extra.winStreak, Math.max),
     bestWinStreak: best(base.bestWinStreak, extra.bestWinStreak, Math.max),
     jokerFree: best(base.jokerFree, extra.jokerFree, Math.max),
+    // 目標点は残したほうの最高得点に付いていたものを使う
+    bestScoreTarget:
+      (base.bestScore ?? 0) >= (extra.bestScore ?? 0)
+        ? (base.bestScoreTarget ?? extra.bestScoreTarget)
+        : (extra.bestScoreTarget ?? base.bestScoreTarget),
     lowScore: best(base.lowScore, extra.lowScore, Math.min),
     specials: best(base.specials, extra.specials, Math.max),
     clearedIds: ids,
@@ -415,6 +429,7 @@ export function applyResult(
         ? (entry.winStreak ?? 0) + 1
         : 0
       : entry.winStreak;
+  const target = positive(result.scoreTarget);
 
   return {
     entry: compact({
@@ -441,6 +456,7 @@ export function applyResult(
       bestWinStreak:
         winStreak !== undefined && winStreak > (entry.bestWinStreak ?? 0) ? winStreak : entry.bestWinStreak,
       jokerFree: result.jokerFree ? (entry.jokerFree ?? 0) + 1 : entry.jokerFree,
+      bestScoreTarget: improved.score && target !== undefined ? target : entry.bestScoreTarget,
     }),
     improved,
   };

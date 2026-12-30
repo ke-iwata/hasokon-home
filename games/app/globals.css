@@ -15974,6 +15974,456 @@ button.hf-card {
   }
 }
 
+/* ---- ドミノ（docs/features/game-domino.md） ----
+   場の枠・メッセージ・手札の帯は height で確保し、牌の枚数で伸び縮みさせない。
+   場の牌は押さないので小さくしてよい（大きさは Game.tsx が枠の高さから決める）。
+   押すもの（手札・「ここ」・ボタン）は 44px を割らない */
+.dm-game {
+  --dm-face: #fbfaf6;
+  --dm-edge: #57534e;
+  --dm-pip-color: #1c1917;
+  --dm-end: #c2410c;
+  --dm-board-h: 220px;
+  --dm-hand-tile-w: 46px;
+  --dm-hand-tile-h: 84px;
+  position: relative;
+}
+
+.dm-settings {
+  gap: 6px;
+  margin: 4px 0 8px;
+}
+
+.dm-settings .seg button {
+  padding: 8px 11px;
+}
+
+.dm-seats {
+  display: grid;
+  gap: 6px;
+  margin: 8px 0 6px;
+}
+
+.dm-seat {
+  min-width: 0;
+  display: grid;
+  grid-template-columns: auto minmax(0, 1fr);
+  /* 行の高さを固定する（中身の文言・バッジで席が伸び縮みして場が動かないように） */
+  grid-template-rows: 18px 22px;
+  grid-template-areas:
+    'name score'
+    'count note';
+  white-space: nowrap;
+  align-items: baseline;
+  gap: 0 6px;
+  border: 1px solid var(--border);
+  border-radius: var(--radius-sm);
+  background: var(--surface-2);
+  padding: 5px 8px;
+  font-size: 0.8rem;
+  line-height: 1.35;
+}
+
+.dm-seat.active {
+  border-color: var(--accent);
+  box-shadow: 0 0 0 1px var(--accent);
+}
+
+.dm-seat-name {
+  grid-area: name;
+  color: var(--muted);
+  overflow: hidden;
+  white-space: nowrap;
+  text-overflow: ellipsis;
+}
+
+.dm-seat-score {
+  grid-area: score;
+  justify-self: end;
+  font-weight: 700;
+}
+
+/* 残り枚数のバッジ。3〜4人では裏向きの牌を描かず、枚数だけを出す */
+.dm-seat-count {
+  grid-area: count;
+  justify-self: start;
+  padding: 0 8px;
+  border-radius: var(--radius-pill);
+  background: var(--surface);
+  border: 1px solid var(--border);
+  font-weight: 700;
+  line-height: 18px;
+}
+
+.dm-seat-note {
+  grid-area: note;
+  text-align: right;
+  min-width: 0;
+  height: 1.35em;
+  overflow: hidden;
+  white-space: nowrap;
+  text-overflow: ellipsis;
+  color: var(--muted);
+}
+
+/* 場の上の「左端 4 ／ 右端 2」。選んでいるときはここも押せる */
+.dm-info {
+  display: grid;
+  grid-template-columns: 1fr 1fr auto;
+  gap: 6px;
+  align-items: stretch;
+  margin: 4px 0;
+}
+
+.dm-end-box {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: 6px;
+  min-height: 44px;
+  padding: 0 8px;
+  border: 2px solid var(--dm-end);
+  border-radius: var(--radius-sm);
+  background: var(--surface);
+  color: var(--text);
+  font-size: 0.85rem;
+  font-weight: 600;
+}
+
+.dm-end-box strong {
+  font-size: 1.5rem;
+  line-height: 1;
+}
+
+.dm-end-box-choose {
+  cursor: pointer;
+  background: var(--accent-soft);
+  border-color: var(--accent);
+  box-shadow: 0 0 0 2px var(--accent);
+}
+
+.dm-stock {
+  align-self: center;
+  font-size: 0.75rem;
+  line-height: 1.3;
+  color: var(--muted);
+  text-align: right;
+  white-space: nowrap;
+}
+
+/* 場。高さ固定で、牌の大きさのほうを変える */
+.dm-board {
+  height: var(--dm-board-h);
+  padding: 4px;
+  border-radius: var(--radius-sm);
+  background: var(--surface-2);
+  border: 1px solid var(--border);
+  overflow: hidden;
+}
+
+.dm-line {
+  display: flex;
+  flex-direction: column;
+  height: 100%;
+}
+
+.dm-snake {
+  display: flex;
+  flex-direction: column;
+  align-self: flex-start;
+}
+
+.dm-line-empty {
+  margin: auto;
+  color: var(--muted);
+  font-size: 0.9rem;
+}
+
+.dm-row {
+  display: flex;
+  align-items: center;
+  justify-content: flex-start;
+}
+
+.dm-placed {
+  position: relative;
+  flex: 0 0 auto;
+  display: block;
+}
+
+.dm-face {
+  display: block;
+  width: 100%;
+  height: 100%;
+}
+
+.dm-body {
+  fill: var(--dm-face);
+  stroke: var(--dm-edge);
+  stroke-width: 5;
+}
+
+.dm-split {
+  stroke: var(--dm-edge);
+  stroke-width: 5;
+}
+
+.dm-pip {
+  fill: var(--dm-pip-color);
+}
+
+/* 両端の牌の印：枠の色と矢印つきの札（色だけに頼らず「左端」「右端」の文字も出す） */
+.dm-end .dm-body {
+  stroke: var(--dm-end);
+  stroke-width: 10;
+}
+
+.dm-end-tag {
+  position: absolute;
+  top: -2px;
+  left: 50%;
+  transform: translate(-50%, -100%);
+  padding: 0 4px;
+  border-radius: 4px;
+  background: var(--dm-end);
+  color: #fff;
+  font-size: 0.6rem;
+  font-weight: 700;
+  line-height: 1.4;
+  white-space: nowrap;
+  pointer-events: none;
+  z-index: 1;
+}
+
+.dm-end-tag-right {
+  top: auto;
+  bottom: -2px;
+  transform: translate(-50%, 100%);
+}
+
+/* 「ここ」の印。牌が小さくても押す先は 44px を保つ */
+.dm-here {
+  position: absolute;
+  left: 50%;
+  top: 50%;
+  transform: translate(-50%, -50%);
+  min-width: 44px;
+  min-height: 44px;
+  padding: 0 6px;
+  border-radius: var(--radius-pill);
+  border: 2px solid var(--on-accent);
+  background: var(--accent);
+  color: var(--on-accent);
+  font-size: 0.85rem;
+  font-weight: 700;
+  cursor: pointer;
+  z-index: 2;
+  box-shadow: 0 2px 6px rgba(0, 0, 0, 0.3);
+}
+
+.dm-msg {
+  height: 3em;
+  margin: 4px 0;
+}
+
+.dm-me {
+  display: flex;
+  justify-content: space-between;
+  height: 1.4em;
+  line-height: 1.4;
+  font-size: 0.85rem;
+}
+
+.dm-me-name {
+  font-weight: 700;
+}
+
+.dm-me-turn {
+  color: var(--accent);
+}
+
+.dm-me-count {
+  color: var(--muted);
+}
+
+/* 手札。1 行に並べ、あふれたら横に送る（押す先を 44px より狭く重ねない） */
+.dm-hand {
+  display: flex;
+  gap: 6px;
+  align-items: flex-end;
+  height: calc(var(--dm-hand-tile-h) + 16px);
+  padding: 10px 2px 4px;
+  overflow-x: auto;
+  overflow-y: hidden;
+}
+
+.dm-hand-note {
+  margin: auto;
+  color: var(--muted);
+  font-size: 0.85rem;
+}
+
+.dm-hand-tile {
+  flex: 0 0 auto;
+  width: var(--dm-hand-tile-w);
+  height: var(--dm-hand-tile-h);
+  padding: 0;
+  border: none;
+  background: none;
+  border-radius: 8px;
+  cursor: default;
+  touch-action: none;
+  transition: transform 0.12s ease;
+}
+
+.dm-hand-tile.can {
+  cursor: pointer;
+  transform: translateY(-8px);
+}
+
+.dm-hand-tile.can .dm-body {
+  stroke: var(--accent);
+  stroke-width: 9;
+}
+
+.dm-hand-tile.can {
+  filter: drop-shadow(0 0 5px var(--accent));
+}
+
+.dm-hand-tile.sel .dm-body {
+  fill: var(--accent-soft);
+}
+
+.dm-hand-tile.dim {
+  opacity: 0.4;
+}
+
+.dm-hand-tile:disabled {
+  color: inherit;
+}
+
+.dm-hand-tile.dragging {
+  opacity: 0.3;
+}
+
+.dm-ghost {
+  position: fixed;
+  width: var(--dm-hand-tile-w);
+  height: var(--dm-hand-tile-h);
+  transform: translate(-50%, -50%);
+  pointer-events: none;
+  z-index: 50;
+  filter: drop-shadow(0 4px 8px rgba(0, 0, 0, 0.35));
+}
+
+.dm-actions {
+  margin: 6px 0;
+  gap: 8px;
+}
+
+.dm-actions .btn {
+  min-height: 44px;
+  min-width: 96px;
+}
+
+.dm-actions .btn:disabled {
+  opacity: 0.45;
+  cursor: default;
+}
+
+.dm-actions .dm-new {
+  margin-left: auto;
+  min-width: 0;
+  padding: 0 12px;
+  font-size: 0.85rem;
+}
+
+/* 回の結果（場の枠の中に出す。残り牌は全員表向き） */
+.dm-result {
+  height: 100%;
+  overflow-y: auto;
+  padding: 2px 4px;
+  font-size: 0.85rem;
+}
+
+.dm-result h3 {
+  margin: 0 0 4px;
+  font-size: 0.95rem;
+}
+
+.dm-result ul {
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+
+.dm-result li {
+  display: grid;
+  grid-template-columns: 4.5em 1fr auto auto;
+  gap: 6px;
+  align-items: center;
+  padding: 1px 0;
+  border-bottom: 1px solid var(--border);
+}
+
+.dm-result li.win {
+  font-weight: 700;
+  color: var(--accent);
+}
+
+.dm-result-tiles {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 4px;
+  min-width: 0;
+}
+
+.dm-result-tile {
+  display: inline-flex;
+  align-items: center;
+  gap: 2px;
+  font-size: 0.75rem;
+}
+
+.dm-mini {
+  display: inline-block;
+  width: 30px;
+  height: 15px;
+}
+
+.dm-result-note {
+  margin: 4px 0 0;
+  font-size: 0.8rem;
+  color: var(--muted);
+}
+
+@media (prefers-color-scheme: dark) {
+  .dm-game {
+    --dm-face: #e7e5e4;
+    --dm-edge: #a8a29e;
+    --dm-pip-color: #1c1917;
+    --dm-end: #f97316;
+  }
+}
+
+@media (max-width: 600px) {
+  .dm-game {
+    --dm-board-h: 150px;
+    --dm-hand-tile-w: 44px;
+    --dm-hand-tile-h: 72px;
+  }
+
+  .dm-settings .seg button {
+    padding: 7px 8px;
+    font-size: 0.8rem;
+  }
+
+  .dm-end-box strong {
+    font-size: 1.25rem;
+  }
+}
+
+
 /* ババ抜き（docs/features/game-babanuki.md）。札の枚数で伸び縮みする場所は height で段数ぶんを確保する */
 .bb-seats {
   display: grid;
