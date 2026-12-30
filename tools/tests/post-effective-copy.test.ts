@@ -301,3 +301,41 @@ describe('施行日を過ぎたら「これから」の文面が残っていな�
     });
   }
 });
+
+describe('2027-01-01 施行分は施行日の前後どちらでも正しい文面にしてある', () => {
+  // 仕様: docs/features/honban-release-gap-2027-01-01.md の A。
+  // 上の検査は「今日」が施行日を過ぎるまで走らないので、差し替え済みであることを日付に依らず確かめる
+  // （戻すと 01-01 以降の main・本番のデプロイが落ちる）
+  for (const slug of ['tedori-keisan', 'iryohi-kojo']) {
+    it(`${slug} の本文・FAQ に施行日で落ちる未来形が無い`, () => {
+      const e = ENTRIES.find((x) => x.slug === slug)!;
+      expect(e.effectiveOn).toBe('2027-01-01');
+      expect(e.sourcePatterns.length).toBeGreaterThan(0);
+      const body = stripLinks(pageSource(slug));
+      for (const re of e.sourcePatterns) expect(body, `${slug} に ${re}`).not.toMatch(re);
+    });
+  }
+
+  it('tedori-keisan の本文の注記と FAQ の答えで言い回しが揃っている', () => {
+    const src = pageSource('tedori-keisan');
+    const phrase = '2027年1月以降に支払われる給与から';
+    // note（本文）と FAQ（JSON-LD にも出る）の両方に同じ言い回しがある
+    expect(src.split(phrase).length - 1).toBeGreaterThanOrEqual(2);
+    expect(src.split('12月の年末調整（または確定申告）でまとめて精算する扱いです').length - 1).toBe(2);
+    expect(src).toContain('（2026年分は年末調整で精算）');
+    // 「戻ります」の未来形は残さない（施行後も正しい文にする）
+    expect(src).not.toMatch(/精算されて戻ります/);
+    // FAQ の「11月までの源泉徴収事務に変更は生じません」とは矛盾しない（引用は残す）
+    expect(src).toContain('令和8年11月までの給与等の源泉徴収事務に変更は生じません');
+  });
+
+  it('iryohi-kojo の FAQ は「見直されている」（完了形）で書いてある', () => {
+    expect(pageSource('iryohi-kojo')).toContain('同日から対象医薬品の範囲も見直されているので');
+  });
+
+  it('2 本の updatedAt を差し替えた日（2026-12-31）以降に上げてある', () => {
+    for (const slug of ['tedori-keisan', 'iryohi-kojo']) {
+      expect(tools.find((t) => t.slug === slug)!.updatedAt >= '2026-12-31', slug).toBe(true);
+    }
+  });
+});

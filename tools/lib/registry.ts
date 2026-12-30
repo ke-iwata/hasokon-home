@@ -645,7 +645,7 @@ export const tools: ToolDef[] = [
       '年収（額面）から手取りを計算。月あたりの手取りと、健康保険・厚生年金・雇用保険・所得税・住民税の内訳が出ます。2026年（令和8年分）の基礎控除引上げで手取りがいくら増えるかを併記し、年収100万〜1,000万円の早見表つき。',
     category: 'お金・社会保険',
     stage: 'public',
-    updatedAt: '2026-09-27',
+    updatedAt: '2026-12-31',
   },
   {
     // 仕様: docs/features/komuin-bonus-keisan.md。2027-05-31 までに public（間に合えば 2027-01 中）
@@ -1004,7 +1004,7 @@ export const tools: ToolDef[] = [
       '1年間に払った医療費から、控除額と実際に戻る額（所得税の還付＋翌年の住民税の軽減）を計算。セルフメディケーション税制と並べて、どちらが得かも判定します。医療費が10万円以下でも控除できる場合に対応。',
     category: 'お金・社会保険',
     stage: 'public',
-    updatedAt: '2026-10-06',
+    updatedAt: '2026-12-31',
   },
   {
     slug: 'saitei-chingin',
