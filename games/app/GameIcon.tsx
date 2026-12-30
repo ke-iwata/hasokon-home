@@ -12,6 +12,7 @@ import {
   DotsSixIcon,
   DiceFiveIcon,
   DiceTwoIcon,
+  DiceSixIcon,
   FlagCheckeredIcon,
   GraphIcon,
   GridFourIcon,
@@ -1273,6 +1274,8 @@ const ICONS: Record<string, ComponentType<IconProps>> = {
   HexaStack: HexagonIcon,
   // 足し算ナンプレ。他社アプリの絵柄はまねず、9マスの盤で表す（盤面の絵は `public` にするPRで描く）
   CageGrid: GridNineIcon,
+  // ドミノ。牌の目（0〜6）はサイコロと同じ並びなので 6 の目で表す（盤面の絵は `public` にするPRで描く）
+  Domino: DiceSixIcon,
 };
 
 export default function GameIcon({ name, size = 26 }: { name: string; size?: number }) {

@@ -105,6 +105,19 @@ export interface RecordEntry {
    */
   hints?: number;
   /**
+   * いまの連勝数（ドミノ）。`PlayResult.countStreak` を渡したゲームだけが使う。
+   * 勝ちで 1 増え、負けで 0 に戻る（日替わりの連続日数 `streak` とは別物）
+   */
+  winStreak?: number;
+  /** 最高の連勝数（`winStreak` の最大値） */
+  bestWinStreak?: number;
+  /**
+   * `bestScore` を出したときの目標点（ドミノの 50・100・150 点先取）。
+   * 目標点で最終得点の大きさが変わるので、区分を分けずに最高得点へ添える
+   * （docs/features/game-domino.md の「記録」）
+   */
+  bestScoreTarget?: number;
+  /**
    * 小さいほうが良い点数のベスト（**0 も記録になる**）。セブンブリッジの「1 回戦の最少失点」。
    * `bestMoves` は 0 を記録にしない（手数 0 は無意味）ので別に持つ。
    * 書くのは `useRecords().update` から（`PlayResult` には載せない）
@@ -146,6 +159,10 @@ export interface PlayResult {
   scoredOn?: DateKey;
   /** そのゲームで使ったヒントの回数。渡すと `hints` に足す（マッチ棒パズル） */
   hints?: number;
+  /** 連勝を数えるか。true なら `outcome` で `winStreak` / `bestWinStreak` を更新する */
+  countStreak?: boolean;
+  /** スコアの目標点。ベストを更新したら `bestScoreTarget` に残す（ドミノ） */
+  scoreTarget?: number;
 }
 
 /** どのベストが更新されたか（クリア画面で「ベスト更新！」を出すのに使う） */
@@ -233,6 +250,9 @@ export function sanitizeEntry(value: unknown): RecordEntry {
     lastClearedOn: dateKey(v.lastClearedOn),
     streak: count(v.streak),
     hints: count(v.hints),
+    winStreak: count(v.winStreak),
+    bestWinStreak: count(v.bestWinStreak),
+    bestScoreTarget: positive(v.bestScoreTarget),
     lowScore: count(v.lowScore),
     specials: count(v.specials),
   });
@@ -346,6 +366,13 @@ export function mergeEntry(base: RecordEntry, extra: RecordEntry): RecordEntry {
     // 同じ記録を2つ読んだときで、足すと同じゲームを二重に数えてしまう
     scoreSum: best(base.scoreSum, extra.scoreSum, Math.max),
     hints: best(base.hints, extra.hints, Math.max),
+    winStreak: best(base.winStreak, extra.winStreak, Math.max),
+    bestWinStreak: best(base.bestWinStreak, extra.bestWinStreak, Math.max),
+    // 目標点は残したほうの最高得点に付いていたものを使う
+    bestScoreTarget:
+      (base.bestScore ?? 0) >= (extra.bestScore ?? 0)
+        ? (base.bestScoreTarget ?? extra.bestScoreTarget)
+        : (extra.bestScoreTarget ?? base.bestScoreTarget),
     lowScore: best(base.lowScore, extra.lowScore, Math.min),
     specials: best(base.specials, extra.specials, Math.max),
     clearedIds: ids,
@@ -389,6 +416,15 @@ export function applyResult(
       ? entry.streak
       : nextStreak(entry.lastClearedOn, clearedOn, entry.streak);
 
+  // 連勝：渡されたゲームだけ。勝ちで 1 増え、負け・引き分けで 0 に戻る
+  const winStreak =
+    result.countStreak && result.outcome
+      ? result.outcome === 'win'
+        ? (entry.winStreak ?? 0) + 1
+        : 0
+      : entry.winStreak;
+  const target = positive(result.scoreTarget);
+
   return {
     entry: compact({
       ...entry,
@@ -410,6 +446,10 @@ export function applyResult(
       streak,
       // ヒントは合計だけ持つ（0 回のゲームでは項目を増やさない）
       hints: count(result.hints) ? (entry.hints ?? 0) + (count(result.hints) as number) : entry.hints,
+      winStreak,
+      bestWinStreak:
+        winStreak !== undefined && winStreak > (entry.bestWinStreak ?? 0) ? winStreak : entry.bestWinStreak,
+      bestScoreTarget: improved.score && target !== undefined ? target : entry.bestScoreTarget,
     }),
     improved,
   };
