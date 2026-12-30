@@ -405,6 +405,22 @@ export const tools: ToolDef[] = [
     updatedAt: '2026-12-25',
   },
   {
+    // 仕様: docs/features/kotei-shisanzei-keisan.md
+    // 公開条件：テスト環境で運営者が課税明細書の数字と突き合わせ、改正地方税法（例年3月末公布）で
+    // 令和9〜11年度の負担調整の下限率を確かめたら public に（2027-04-01 までに本番へ）。
+    // public にする PR でホームのカードと ToolPreview・ToolArt の絵を足す
+    slug: 'kotei-shisanzei',
+    // 土地・家屋の所有者に届く税なので House
+    icon: 'House',
+    name: '固定資産税・都市計画税 計算機（土地・家屋）',
+    description:
+      '課税明細書の評価額・前年度の課税標準額・地積・床面積から、土地（住宅用地の1/6・1/3、負担調整）と家屋（新築住宅の1/2減額）を分けて今年度の固定資産税・都市計画税を検算。令和9年度の評価替えで「評価額は下がったのに税額が上がった」理由も数字で出します。',
+    category: 'お金・社会保険',
+    stage: 'wip',
+    updatedAt: '2026-12-30',
+    related: ['shokyaku-shisanzei', 'jutaku-loan-kojo', 'sozokuzei-keisan', 'entaizei'],
+  },
+  {
     // 仕様: docs/features/kyuyo-nenkin-kojo-280man.md
     slug: 'kyuyo-nenkin-kojo',
     // 控除の合計に天井（280万円）がかかる絵で ArrowLineUp
