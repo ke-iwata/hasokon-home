@@ -13,6 +13,7 @@ import {
   KOTEI_STANDARD_RATE,
   MENZEITEN_LAND,
   SOURCES,
+  TOKUREI_HAZURE_FAQ_A,
   TOSHI_MAX_RATE,
   calculate,
   formatYen,
@@ -69,7 +70,7 @@ const faq = [
   },
   {
     q: '住宅用地の特例が外れるのはどんなとき？',
-    a: '家を取り壊して更地にした場合（1月1日時点で住宅が無ければその年度から外れます）、空家等対策特別措置法で「特定空家等」や2023年の改正でできた「管理不全空家等」として市区町村から勧告を受けた場合などです。外れると課税標準額が最大で6倍近く（商業地等と同じ扱い）になります。',
+    a: TOKUREI_HAZURE_FAQ_A,
   },
   {
     q: '1月2日に売った・買った土地の税は誰が払う？',

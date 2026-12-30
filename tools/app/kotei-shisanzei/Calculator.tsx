@@ -158,7 +158,7 @@ function TaxRow({ label, r }: { label: string; r: TaxPartResult }) {
       <td style={cell}>{r.prev === null ? '—' : formatYen(r.prev)}</td>
       <td style={cell}>{pct(r.level)}</td>
       <td style={cell}>{formatYen(r.base)}</td>
-      <td>{RULE_LABEL[r.rule]}</td>
+      <td style={{ whiteSpace: 'nowrap' }}>{RULE_LABEL[r.rule]}</td>
     </tr>
   );
 }
@@ -528,7 +528,11 @@ export default function Calculator() {
                     <td style={cell}>{formatYen(result.toshi.houseBase)}</td>
                   </tr>
                   <tr>
-                    <td>課税標準額（1,000円未満切捨て）</td>
+                    <td style={{ minWidth: '9em' }}>
+                      課税標準額
+                      <br />
+                      <span className="hint">（1,000円未満切捨て）</span>
+                    </td>
                     <td style={cell}>{formatYen(result.kotei.taxableBase)}</td>
                     <td style={cell}>{formatYen(result.toshi.taxableBase)}</td>
                   </tr>
@@ -550,8 +554,10 @@ export default function Calculator() {
                     </tr>
                   )}
                   <tr>
-                    <td>
-                      <strong>税額（100円未満切捨て）</strong>
+                    <td style={{ minWidth: '9em' }}>
+                      <strong>税額</strong>
+                      <br />
+                      <span className="hint">（100円未満切捨て）</span>
                     </td>
                     <td style={cell}>
                       <strong>{formatYen(result.kotei.tax)}</strong>
@@ -652,9 +658,14 @@ export default function Calculator() {
                       <tbody>
                         {proj.years.map((y) => (
                           <tr key={y.nendo}>
-                            <td>
+                            <td style={{ whiteSpace: 'nowrap' }}>
                               {nendoLabel(y.nendo)}
-                              {y.gengaku === 'expired-now' ? '（新築減額が終わる）' : ''}
+                              {y.gengaku === 'expired-now' && (
+                                <>
+                                  <br />
+                                  <span className="hint">新築減額が終わる</span>
+                                </>
+                              )}
                             </td>
                             <td style={cell}>{formatYen(y.kotei)}</td>
                             <td style={cell}>{formatYen(y.toshi)}</td>

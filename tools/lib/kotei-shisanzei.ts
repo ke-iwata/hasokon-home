@@ -716,6 +716,19 @@ export const RULE_LABEL: Record<Rule, string> = {
   noPrev: '前年度が空なので上限で概算',
 };
 
+/**
+ * 住宅用地の特例が外れたときに課税標準額の上限が何倍になるか（小数1桁）。
+ * 小規模住宅用地（固定資産税 1/6・都市計画税 1/3）→ 商業地等の上限（評価額 × 70%）。
+ * 「6倍」は特例率の分母だけを見た誤解（tests が FAQ を検査する）
+ */
+export const TOKUREI_HAZURE_MULTIPLE = {
+  kotei: Math.round(((SHOGYO_UPPER_PERCENT / 100) * 6) * 10) / 10,
+  toshi: Math.round(((SHOGYO_UPPER_PERCENT / 100) * 3) * 10) / 10,
+};
+
+/** FAQ「住宅用地の特例が外れるのはどんなとき？」の答え */
+export const TOKUREI_HAZURE_FAQ_A = `家を取り壊して更地にした場合（1月1日時点で住宅が無ければその年度から外れます）、空家等対策特別措置法で「特定空家等」や2023年の改正でできた「管理不全空家等」として市区町村から勧告を受けた場合などです。外れると商業地等と同じ扱いになり、小規模住宅用地なら固定資産税の課税標準額は最大で約${TOKUREI_HAZURE_MULTIPLE.kotei}倍（都市計画税は約${TOKUREI_HAZURE_MULTIPLE.toshi}倍）になります。負担調整があるので、多くは数年かけて上がります。`;
+
 /** 結果に必ず出す断り書き（tests が検査する） */
 export const DISCLAIMER = '市区町村の通知書の額が正です。この計算は検算のための目安です。';
 

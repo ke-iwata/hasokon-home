@@ -360,3 +360,17 @@ describe('内訳表', () => {
     expect(r.kotei.landTax + r.kotei.houseTax - r.kotei.gengaku).toBe(r.kotei.tax);
   });
 });
+
+describe('FAQ の文面', () => {
+  it('特例が外れたときの上限は 70% ÷ 1/6 ＝ 約4.2倍（都市計画税は 70% ÷ 1/3 ＝ 約2.1倍）で、「6倍」と書かない', async () => {
+    const { TOKUREI_HAZURE_FAQ_A, TOKUREI_HAZURE_MULTIPLE } = await import('@/lib/kotei-shisanzei');
+    expect(TOKUREI_HAZURE_MULTIPLE).toEqual({ kotei: 4.2, toshi: 2.1 });
+    expect(TOKUREI_HAZURE_FAQ_A).toContain('約4.2倍');
+    expect(TOKUREI_HAZURE_FAQ_A).toContain('約2.1倍');
+    expect(TOKUREI_HAZURE_FAQ_A).not.toMatch(/6倍/);
+    const { readFileSync } = await import('node:fs');
+    const page = readFileSync(new URL('../app/kotei-shisanzei/page.tsx', import.meta.url), 'utf8');
+    expect(page).not.toMatch(/6倍/);
+    expect(page).toContain('TOKUREI_HAZURE_FAQ_A');
+  });
+});
