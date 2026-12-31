@@ -1365,7 +1365,7 @@ export const tools: ToolDef[] = [
     category: '計算・変換',
     stage: 'public',
     related: ['nenrei-keisan', 'yakudoshi', 'shussan-teate', 'kosodate-shienkin'],
-    updatedAt: '2026-10-07',
+    updatedAt: '2026-12-31',
   },
   {
     slug: 'yakudoshi',
