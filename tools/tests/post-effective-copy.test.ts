@@ -152,9 +152,14 @@ const ENTRIES: Entry[] = [
     // FAQ の「精算します」は仕組みの説明なので見ない。仕様: docs/features/nenkin-gensen-12gatsu-seisan.md
     slug: 'nenkin-gensen',
     effectiveOn: SETTLEMENT_PAYMENT_ON,
+    // 2027-01-01 に 1〜3 月向けへ並べ替えたとき（nenkin-gensen-1-3gatsu-seisango.md の C-3・E）、
+    // title と Calculator.tsx の「が戻ります」（12月の前の書き方）も見るようにした
     patterns: [/が戻ります/, /精算されます/],
     sourcePatterns: [/足りなければ戻ります/, /差し引かれます/],
+    extraFiles: ['Calculator.tsx'],
+    extraPatterns: [/が戻ります/, /12月は0円で戻る/, /12月の「支払通知書」/],
     description: String(nenkinGensenMeta.description),
+    title: String(nenkinGensenMeta.title),
   },
   {
     // 年賀状の帯の期日（2027 年用の販売終了 saleTo の翌日。当日まではまだ正しい文面）を過ぎたら、

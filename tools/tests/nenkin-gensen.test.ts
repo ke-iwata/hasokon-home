@@ -3,6 +3,7 @@ import {
   EXEMPT_BELOW,
   TAX_RATE,
   calc,
+  februaryChange,
   monthlyDeductionAfter,
   monthlyDeductionBefore,
   monthlyDeductionSettlement,
@@ -224,5 +225,96 @@ describe('テスト5：老人配偶者＋扶養1人で、12月が0円＋還付',
     expect(r.withheldFebToOct).toBe(19_140);
     expect(r.decemberTax).toBe(0);
     expect(r.refund).toBe(2_298);
+  });
+});
+
+/**
+ * 仕様: docs/features/nenkin-gensen-1-3gatsu-seisango.md の C・C-2（テスト）
+ * 12月より減る額 ＝ perPayment2027 − decemberTax + refund（12月の振込には精算の還付が上乗せされていた）
+ * 10月より増える額 ＝ perPaymentBefore − perPayment2027
+ */
+describe('2月の振込は12月・10月と比べていくら変わるか（所得税の分だけ）', () => {
+  const check = (input: NenkinGensenInput) => {
+    const r = calc(input);
+    const c = februaryChange(r);
+    expect(c.lessThanDecember).toBe(r.perPayment2027 - r.decemberTax + r.refund);
+    expect(c.moreThanOctober).toBe(r.perPaymentBefore - r.perPayment2027);
+    // 振込額（年金 − 所得税 ＋ 還付）の差として読んでも同じ
+    const decemberNet = r.payment - r.decemberTax + r.refund;
+    const februaryNet = r.payment - r.perPayment2027;
+    expect(decemberNet - februaryNet).toBe(c.lessThanDecember);
+    return { r, c };
+  };
+
+  it('refund > 0：240万円・65歳以上・扶養なし。12月は所得税0円＋508円の還付 → 2月は2,550円減る・10月より510円増える', () => {
+    const { r, c } = check(base);
+    expect(r.decemberTax).toBe(0);
+    expect(r.refund).toBe(508);
+    expect(r.perPayment2027).toBe(2_042);
+    expect(c).toEqual({ lessThanDecember: 2_550, moreThanOctober: 510 });
+  });
+
+  it('decemberTax > 0：400万円・65歳以上。12月も所得税が残る → 2月は12月より5,105円減る', () => {
+    const { r, c } = check({ ...base, annualPension: 4_000_000 });
+    expect(r.refund).toBe(0);
+    expect(r.decemberTax).toBe(9_189);
+    expect(r.perPayment2027).toBe(14_294);
+    expect(c).toEqual({ lessThanDecember: 5_105, moreThanOctober: 1_021 });
+  });
+
+  it('214万円未満（perPayment2027 = 0）：200万円・65歳以上。どの回も0円で差も0', () => {
+    const { r, c } = check({ ...base, annualPension: 2_000_000 });
+    expect(r.exempt2027).toBe(true);
+    expect(r.perPayment2027).toBe(0);
+    expect(c).toEqual({ lessThanDecember: 0, moreThanOctober: 0 });
+  });
+
+  it('扶養あり：300万円・65歳以上・控除対象配偶者', () => {
+    const { r, c } = check({ ...base, annualPension: 3_000_000, spouse: 'general' });
+    expect(r.refund).toBe(3_832);
+    expect(c).toEqual({ lessThanDecember: 7_660, moreThanOctober: 1_532 });
+  });
+
+  it('12月の所得税が2月の1回分より大きければマイナス（2月のほうが多い）として返す', () => {
+    expect(februaryChange({ perPayment2027: 1_000, decemberTax: 3_000, refund: 0, perPaymentBefore: 1_200 })).toEqual({
+      lessThanDecember: -2_000,
+      moreThanOctober: 200,
+    });
+  });
+});
+
+describe('2027年分の年齢の基準日（2026年末は64歳・2027年中に65歳）', () => {
+  const turning = { ...base, age65: false, age65In2027: true, annualPension: 2_000_000 };
+
+  it('2027年分は65歳以上の控除と214万円の線 → 200万円は対象外（0円）', () => {
+    const r = calc(turning);
+    expect(r.exempt2027).toBe(true);
+    expect(r.perPayment2027).toBe(0);
+    expect(r.monthlyBasic.after2027).toBe(monthlyDeductionAfter(true, 2_000_000));
+    expect(r.monthlyBasic.after2027).toBe(180_000);
+  });
+
+  it('2026年分（2〜10月・精算）は65歳未満の控除のまま', () => {
+    const r = calc(turning);
+    const under = calc({ ...base, age65: false, annualPension: 2_000_000 });
+    expect(r.exempt2026).toBe(false);
+    expect(r.monthlyBasic.before).toBe(monthlyDeductionBefore(false, 2_000_000));
+    expect(r.monthlyBasic.settlement).toBe(monthlyDeductionSettlement(false, 2_000_000));
+    expect(r.perPaymentBefore).toBe(under.perPaymentBefore);
+    expect(r.perPaymentSettlement).toBe(under.perPaymentSettlement);
+    expect(r.refund).toBe(under.refund);
+    expect(r.refund).toBe(1_024);
+    // 65歳未満のままなら 2027年分は164万円の線の上で、所得税が引かれる
+    expect(under.exempt2027).toBe(false);
+    expect(under.perPayment2027).toBeGreaterThan(0);
+  });
+
+  it('age65In2027 を省略すると age65 と同じ（既存の結果は変わらない）', () => {
+    for (const age65 of [true, false]) {
+      for (const annualPension of [1_500_000, 2_000_000, 2_400_000, 4_000_000]) {
+        const input = { ...base, age65, annualPension };
+        expect(calc({ ...input, age65In2027: age65 })).toEqual(calc(input));
+      }
+    }
   });
 });

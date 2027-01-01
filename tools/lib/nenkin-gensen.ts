@@ -2,6 +2,7 @@
  * 年金の源泉徴収税額（令和8年12月の精算・2027年以後の1回あたりの額）
  *
  * 仕様: docs/features/nenkin-gensen-12gatsu-seisan.md
+ *       docs/features/nenkin-gensen-1-3gatsu-seisango.md（1〜3月向けの並べ替え・2月の振込の差・2027年分の年齢）
  *
  * 日本年金機構が2か月ごとに支払う老齢年金から引かれる所得税（復興・防衛特別所得税を含む）を、
  *   ①令和8年2〜10月の各回（改正前の基礎的控除額）
@@ -117,8 +118,15 @@ export type Disability = 'none' | 'general' | 'special';
 export type WidowStatus = 'none' | 'widow' | 'singleParent';
 
 export interface NenkinGensenInput {
-  /** 令和8年12月31日時点で65歳以上か */
+  /** 令和8年12月31日時点で65歳以上か（2026年分＝2〜10月・12月の精算に使う） */
   age65: boolean;
+  /**
+   * 令和9年12月31日時点で65歳以上か（2027年分＝2027年2月以後の各回と214万円の線に使う）。
+   * 省略すると `age65` と同じ。2026年末は64歳で2027年中に65歳になる人だけ true にする
+   * （1962年1月2日〜1963年1月1日生まれ。年齢計算ニ関スル法律で誕生日の前日に年齢が加わるため）。
+   * 仕様: docs/features/nenkin-gensen-1-3gatsu-seisango.md の C-2
+   */
+  age65In2027?: boolean;
   /** 年金の年額（円） */
   annualPension: number;
   /** 1回あたり（2か月分）の社会保険料（介護保険料・国保／後期高齢者医療保険料の特別徴収。円） */
@@ -254,15 +262,16 @@ export function calc(input: NenkinGensenInput): NenkinGensenResult {
   const annual = nonNeg(input.annualPension);
   const payment = paymentAmount(annual);
   const social = nonNeg(input.socialInsurancePerPayment);
-  const k = ageKey(input.age65);
+  // 2026年分は2026年末の年齢、2027年分は2027年末の年齢で控除が決まる（C-2）
+  const age65In2027 = input.age65In2027 ?? input.age65;
 
-  const exempt2026 = annual < EXEMPT_BELOW[2026][k];
-  const exempt2027 = annual < EXEMPT_BELOW[2027][k];
+  const exempt2026 = annual < EXEMPT_BELOW[2026][ageKey(input.age65)];
+  const exempt2027 = annual < EXEMPT_BELOW[2027][ageKey(age65In2027)];
 
   const monthlyBasic = {
     before: monthlyDeductionBefore(input.age65, annual),
     settlement: monthlyDeductionSettlement(input.age65, annual),
-    after2027: monthlyDeductionAfter(input.age65, annual),
+    after2027: monthlyDeductionAfter(age65In2027, annual),
   };
   const monthlyDeduction = {
     before: monthlyBasic.before + personalMonthly(input, 2026),
@@ -288,5 +297,28 @@ export function calc(input: NenkinGensenInput): NenkinGensenResult {
     perPayment2027WithoutForm,
     withoutFormIncrease: perPayment2027WithoutForm - perPayment2027,
     ...settleFromPerPayment(perPaymentBefore, perPaymentSettlement),
+  };
+}
+
+export interface FebruaryChange {
+  /**
+   * 2027年2月の振込が2026年12月より少ない額（所得税の分だけ。マイナスなら多い）。
+   * ＝ 2027年以後の1回分 − 12月の所得税 ＋ 12月に戻った額（12月の振込には精算の還付が上乗せされていた）
+   */
+  lessThanDecember: number;
+  /** 2027年2月の振込が2026年10月（2〜10月の各回）より多い額（所得税の分だけ。マイナスなら少ない） */
+  moreThanOctober: number;
+}
+
+/**
+ * 2月の振込が12月・10月と比べていくら変わるか（所得税の差だけ。住民税・介護保険料などの変化は含まない）。
+ * 仕様: docs/features/nenkin-gensen-1-3gatsu-seisango.md の C
+ */
+export function februaryChange(
+  r: Pick<NenkinGensenResult, 'perPayment2027' | 'perPaymentBefore' | 'decemberTax' | 'refund'>,
+): FebruaryChange {
+  return {
+    lessThanDecember: r.perPayment2027 - r.decemberTax + r.refund,
+    moreThanOctober: r.perPaymentBefore - r.perPayment2027,
   };
 }

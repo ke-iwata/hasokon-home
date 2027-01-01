@@ -6,6 +6,7 @@ import NextStep from '@/app/NextStep';
 import {
   EXEMPT_BELOW,
   calc,
+  februaryChange,
   type Disability,
   type Spouse,
   type WidowStatus,
@@ -14,10 +15,17 @@ import {
 const yen = (v: number) => `${Math.round(v).toLocaleString('ja-JP')}円`;
 /** 円 → 「214万円」。線のような区切りのいい額は万円で見せる */
 const man = (v: number) => `${(Math.round(v / 1000) / 10).toLocaleString('ja-JP')}万円`;
+/** 「12月より ◯円 減る」「12月と同じ」。v は正なら less、負なら more の向き */
+const diffText = (when: string, v: number, less: string, more: string) =>
+  v === 0 ? `${when}と同じ` : `${when}より ${v > 0 ? yen(v) : yen(-v)} ${v > 0 ? less : more}`;
 
 export default function Calculator() {
-  // 既定値は「65歳以上・年金240万円・社会保険料1回2万円」。開いた瞬間に「12月は0円で戻る」が出る
+  // 既定値は「65歳以上・年金240万円・社会保険料1回2万円」。開いた瞬間に、2027年2月以後の1回分と
+  // 「2026年12月は所得税0円で精算の還付があった」例が出る
+  // 仕様: docs/features/nenkin-gensen-1-3gatsu-seisango.md の C
   const [age65, setAge65] = useState(true);
+  // 2026年末は65歳未満で、2027年中に65歳になる（2027年分の控除と214万円の線だけに効く。C-2）
+  const [turns65In2027, setTurns65In2027] = useState(false);
   const [annual, setAnnual] = useState('2400000');
   const [social, setSocial] = useState('20000');
   const [submitted, setSubmitted] = useState(true);
@@ -28,8 +36,10 @@ export default function Calculator() {
   const [disability, setDisability] = useState<Disability>('none');
   const [widow, setWidow] = useState<WidowStatus>('none');
 
+  const age65In2027 = age65 || turns65In2027;
   const r = calc({
     age65,
+    age65In2027,
     annualPension: Number(annual) || 0,
     socialInsurancePerPayment: Number(social) || 0,
     submitted,
@@ -43,7 +53,8 @@ export default function Calculator() {
     widow,
   });
 
-  const exemptLine = EXEMPT_BELOW[2027][age65 ? 'over65' : 'under65'];
+  const exemptLine = EXEMPT_BELOW[2027][age65In2027 ? 'over65' : 'under65'];
+  const change = februaryChange(r);
   const overpaid = r.withheldFebToOct - r.perPaymentSettlement * 5;
   const noTaxAtAll = r.perPaymentBefore === 0 && r.perPaymentSettlement === 0;
 
@@ -71,6 +82,19 @@ export default function Calculator() {
             </button>
           ))}
         </div>
+        {!age65 && (
+          <label style={{ display: 'flex', gap: 6, alignItems: 'center', marginTop: 6, fontSize: 'var(--fs-sm)' }}>
+            <input
+              type="checkbox"
+              checked={turns65In2027}
+              onChange={(e) => {
+                setTurns65In2027(e.target.checked);
+                trackToolUse('nenkin-gensen', 'select-age-2027');
+              }}
+            />
+            2027年中に65歳になる（1962年1月2日〜1963年1月1日生まれ）
+          </label>
+        )}
       </div>
 
       <div className="field-row">
@@ -156,34 +180,36 @@ export default function Calculator() {
           </label>
         </div>
         <p className="hint" style={{ marginTop: 6 }}>
-          扶養の人数は申告書に書いた人だけ。年齢は2026年12月31日時点
+          扶養の人数は申告書に書いた人だけ。年齢は、2026年分（2〜10月・12月の精算）は2026年12月31日時点、2027年2月以後は2027年12月31日時点
         </p>
       </details>
 
       <div className="panel" style={{ lineHeight: 1.7 }}>
+        <p style={{ margin: 0 }}>
+          2027年2月以後の1回あたりの所得税
+          <strong style={{ fontSize: 'var(--fs-lg)', color: 'var(--accent)' }}>
+            {' '}
+            {r.exempt2027 ? '0円（対象外）' : yen(r.perPayment2027)}
+          </strong>
+        </p>
         {r.exempt2027 && (
-          <p style={{ margin: '0 0 6px', fontWeight: 700 }}>
-            2027年からは年金から所得税が引かれなくなります（年金{man(exemptLine)}未満）。
+          <p style={{ margin: '4px 0 0' }}>
+            年金{man(exemptLine)}未満なので、2027年からは年金から所得税が引かれません。
+            <strong>税金がかからなくなるという意味ではありません</strong>（年金以外の所得があれば確定申告で税額が出ることがあります）。
           </p>
         )}
-        {noTaxAtAll ? (
-          <p style={{ margin: 0 }}>
-            2026年は2〜10月も12月も<strong>所得税は0円</strong>で、12月の精算で戻るお金もありません。
-          </p>
-        ) : r.refund > 0 ? (
-          <p style={{ margin: 0 }}>
-            12月の年金では<strong>所得税0円</strong>、さらに
-            <strong style={{ fontSize: 'var(--fs-lg)', color: 'var(--accent)' }}> {yen(r.refund)} が戻ります</strong>
-            （年金と一緒に振り込まれます。10月まで1回 {yen(r.perPaymentBefore)}）。
-          </p>
-        ) : (
-          <p style={{ margin: 0 }}>
-            12月の年金では、所得税が
-            <strong style={{ fontSize: 'var(--fs-lg)', color: 'var(--accent)' }}> {yen(r.decemberTax)}</strong>
-            （10月まで1回 {yen(r.perPaymentBefore)}）。差額 <strong>{yen(Math.max(0, overpaid))}</strong>{' '}
-            の取りすぎが12月に精算されます。
-          </p>
-        )}
+        <p style={{ margin: '6px 0 0' }}>
+          2月の振込は、<strong>{diffText('12月', change.lessThanDecember, '減る', '増える')}</strong>
+          ／<strong>{diffText('10月', change.moreThanOctober, '増える', '減る')}</strong>
+          （所得税の分だけ。住民税・介護保険料などの天引きの変化は含みません）。
+        </p>
+        <p className="hint" style={{ margin: '6px 0 0' }}>
+          {noTaxAtAll
+            ? '2026年12月の精算（済み）：2026年は2〜10月も12月も所得税0円で、精算で戻ったお金もありません。'
+            : r.refund > 0
+              ? `2026年12月の年金で戻った額：${yen(r.refund)}（所得税0円。10月まで1回 ${yen(r.perPaymentBefore)}）。`
+              : `2026年12月の年金で引かれた所得税：${yen(r.decemberTax)}（10月まで1回 ${yen(r.perPaymentBefore)}。取りすぎ ${yen(Math.max(0, overpaid))} は精算済み）。`}
+        </p>
       </div>
 
       {/* 年金の年額と年齢を住民税非課税の判定へ（docs/features/result-handoff-next-step.md） */}
@@ -220,7 +246,7 @@ export default function Calculator() {
         </tbody>
       </table>
 
-      <h3 style={{ marginTop: 22 }}>12月の精算</h3>
+      <h3 style={{ marginTop: 22 }}>2026年12月の精算（済み）</h3>
       <table>
         <tbody>
           <tr>
@@ -232,13 +258,13 @@ export default function Calculator() {
             <td>− {yen(r.withheldFebToOct)}</td>
           </tr>
           <tr>
-            <td style={{ textAlign: 'left' }}>＝ 12月に引かれる所得税</td>
+            <td style={{ textAlign: 'left' }}>＝ 12月に引かれた所得税</td>
             <td>
               <strong>{yen(r.decemberTax)}</strong>
             </td>
           </tr>
           <tr>
-            <td style={{ textAlign: 'left' }}>＝ 12月に戻る額</td>
+            <td style={{ textAlign: 'left' }}>＝ 12月に戻った額</td>
             <td>
               <strong>{yen(r.refund)}</strong>
             </td>
@@ -264,7 +290,7 @@ export default function Calculator() {
       <p className="hint">当てはまるかの判定はしていません。条件を並べているだけです。</p>
 
       <div className="note">
-        本計算は目安です。正確な金額は日本年金機構から届く12月の「支払通知書」で確認してください（問い合わせはねんきんダイヤル）。
+        本計算は目安です。正確な金額は、2026年分は日本年金機構から届く「令和8年分 公的年金等の源泉徴収票」、2027年分は2月の「年金振込通知書」「支払通知書」で確認してください（問い合わせはねんきんダイヤル）。
         年額を1つ入れる設計なので、2月払い（前年度の額）と4月改定後の額の違いや、年度の途中での介護保険料・国保／後期高齢者医療保険料の変更は反映していません。
         複数の公的年金（共済年金・企業年金など）を受けている場合は支払者ごとに別々に計算されます。この計算は日本年金機構が支払う年金1つ分です。
       </div>
