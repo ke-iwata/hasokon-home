@@ -502,6 +502,22 @@ export const tools: ToolDef[] = [
     updatedAt: '2026-08-14',
   },
   {
+    // 仕様: docs/features/shugaku-shien-hantei.md（公開の期日 2027-02-15）
+    // 公開条件：テスト環境で仕様書の「確かめること」を見る → JASSO・文科省の令和9年度の資料で定数を照合し
+    // lib/shugaku-shien.ts の PRIMARY_SOURCE_CHECKED を true にする（false の間は public にできない。テストが落とす）→ public。
+    // public にする PR で home/index.html・home/404.html のカードと ToolPreview.tsx・ToolArt.tsx の絵を足す
+    slug: 'shugaku-shien',
+    // 大学生（学生）なので Student（GraduationCap は高校授業料で使用済み）
+    icon: 'Student',
+    name: '大学無償化（修学支援新制度）判定',
+    description:
+      '住民税の課税証明書の「課税標準額」「調整控除額」から支給額算定基準額を出し、第I〜第IV区分・多子世帯のどれに当たるか、授業料・入学金の減免と給付型奨学金の月額、4年間の合計を判定。上の子が扶養を外れて多子世帯でなくなる半期も表で示します。',
+    category: 'お金・社会保険',
+    stage: 'wip',
+    related: ['juminzei-hikazei', 'juminzei-keisan', 'koko-jugyoryo', 'jido-teate'],
+    updatedAt: '2027-01-01',
+  },
+  {
     slug: 'yoikuhi-keisan',
     icon: 'HandHeart',
     name: '養育費 計算ツール',
