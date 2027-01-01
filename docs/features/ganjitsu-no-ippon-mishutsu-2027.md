@@ -1,6 +1,6 @@
 # 「元日の1本」が出ないまま 2027-01-01 09:00（JST）を越えた。tools の `npm test` が2件落ち、**次に main へ入るマージはテスト環境へデプロイできず、どのタグでリリースしても本番に出ない**。年の定数2つ（年齢早見表の基準年・ふるさと納税の既定の年分）を 2027 に上げる1本を、他の PR より先に入れる
 
-**状態**：提案（2027-01-01 起票。セッション `session_012RoU2FWtE9br1ZUubXQ97d`。定期の企画ルーティン。**このPRは仕様書だけで、コードは触っていない**）
+**状態**：提案（2027-01-01 起票。セッション `session_012RoU2FWtE9br1ZUubXQ97d`。定期の企画ルーティン。**このPRは仕様書だけで、コードは触っていない**）。同日の企画レビュー（#703 のコメント。レビュアー `session_012RoU2Et98CP6wCAopyWC4o`）の必須1点（description に「令和8年分」を残すと検査が落ちる）と任意1点（本文の改正の年は触らない）を反映
 **優先度：最優先（デプロイとリリースが止まる）。** 期日は**いますぐ**（元日のうちに main へ）
 **対象**：`tools/lib/nenrei.ts`（`HAYAMIHYO_BASE_YEAR`）・`tools/lib/furusato-nozei.ts`（`DEFAULT_TAX_YEAR`）・
 `tools/app/furusato-nozei/page.tsx`（title・description の「令和8年分」）・`tools/lib/registry.ts`（`nenrei-keisan`・`furusato-nozei` の `updatedAt`）
@@ -53,8 +53,13 @@ main（`00d16a2`、#702 のマージ）で `cd tools && npm test`：
 2. `tools/lib/furusato-nozei.ts`：`DEFAULT_TAX_YEAR = 2027`
    - `TAX_YEARS` は `[2026, 2027]` のままでよい（`TAX_YEAR_SELECTOR_UNTIL = '2027-03-15'` まで令和8年分もラジオで選べる）
 3. `tools/app/furusato-nozei/page.tsx`：title の「令和8年分」→「令和9年分」。description の「2026年（令和8年分）の税制改正に対応しています」は
-   「令和9年分（2027年の寄附）に対応。令和8年分も選べます」の趣旨に（テストのメッセージが求めているのは「令和N年分」の書き換え）
-   - FAQ の「令和8年分から基礎控除が…」は制度の説明として正しいので触らない
+   **「令和9年分（2027年の寄附）に対応しています。」**に差し替える
+   - **description と title の中の「令和N年分」は全部 `DEFAULT_TAX_YEAR` と一致しないといけない**（`furusato-tax-year.test.ts` の
+     「metadata の title／description の『令和N年分』が DEFAULT_TAX_YEAR と一致する」が全件比べる）。「令和8年分も選べます」のように
+     前年分の字を残すと落ちる。前年分を選べることは本文とラジオで伝える（description に書くと、`TAX_YEAR_SELECTOR_UNTIL` を過ぎて
+     ラジオが消えたあとも次のデプロイまで検索結果の説明に残り、嘘になる）
+   - FAQ の「令和8年分から基礎控除が…」と、本文の「2026年（令和8年）の税制改正に対応」「令和8年分の基礎控除・給与所得控除の改正も織り込み済み」は
+     **改正の年を言っているので触らない**（検査の対象外）
    - #443（年末の締切の帯）と同じファイルなので、#443 の実装より**先に**入れ、#443 側が取り込む
 4. `tools/lib/registry.ts`：`nenrei-keisan`・`furusato-nozei` の `updatedAt` を `2027-01-01`（IndexNow の差分送信が拾う）
 5. 検査は**緩めない**。`furusato-tax-year.test.ts`・`nenrei.test.ts` はそのまま通るようにする
