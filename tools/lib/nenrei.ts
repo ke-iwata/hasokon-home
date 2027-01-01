@@ -118,7 +118,7 @@ export const TABLE_END_YEAR = 2040;
  *
  * 年が変わったらこの値だけを直せば、title・見出し・本文・2つの表がまとめて追随する。
  */
-export const HAYAMIHYO_BASE_YEAR = 2026;
+export const HAYAMIHYO_BASE_YEAR = 2027;
 
 /** 逆引き早見表（年齢→生まれ年）に載せる最大の年齢 */
 export const GYAKUBIKI_MAX_AGE = 100;

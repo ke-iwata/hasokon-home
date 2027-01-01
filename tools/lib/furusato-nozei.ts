@@ -101,7 +101,7 @@ export const TAX_YEARS: readonly TaxYear[] = [2026, 2027];
  * 「令和N年分」も直す。直し忘れは tests/furusato-tax-year.test.ts が元日以降の CI で落とす。
  * 切り替えは本番リリース（運営者の承認）で行う。
  */
-export const DEFAULT_TAX_YEAR: TaxYear = 2026;
+export const DEFAULT_TAX_YEAR: TaxYear = 2027;
 
 /**
  * 年分の切り替え（画面のラジオ）を出しておく最後の日。1〜3月は前年分を確定申告で

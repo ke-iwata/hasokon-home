@@ -20,9 +20,9 @@ import RelatedTools from '@/app/RelatedTools';
 import ToolMeta from '@/app/ToolMeta';
 import Calculator from './Calculator';
 
-const title = 'ふるさと納税 控除額の計算機・上限額早見表｜令和8年分';
+const title = 'ふるさと納税 控除額の計算機・上限額早見表｜令和9年分';
 const description =
-  'ふるさと納税の控除上限額を年収×家族構成の早見表で確認でき、所得税・住民税それぞれからいくら控除されるかも内訳まで計算できます。住民税の基本分・特例分、ワンストップ特例にも対応。2026年（令和8年分）の税制改正に対応しています。';
+  'ふるさと納税の控除上限額を年収×家族構成の早見表で確認でき、所得税・住民税それぞれからいくら控除されるかも内訳まで計算できます。住民税の基本分・特例分、ワンストップ特例にも対応。令和9年分（2027年の寄附）に対応しています。';
 
 export const metadata: Metadata = {
   title,
