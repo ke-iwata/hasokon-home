@@ -204,7 +204,7 @@ export const tools: ToolDef[] = [
       'tedori-keisan',
       'juminzei-hikazei',
     ],
-    updatedAt: '2026-10-14',
+    updatedAt: '2027-01-01',
   },
   {
     slug: 'nenmatsu-chosei',
@@ -1339,7 +1339,7 @@ export const tools: ToolDef[] = [
     category: '計算・変換',
     stage: 'public',
     related: ['shichigosan', 'yakudoshi', 'nissu-keisan', 'mynumber-kigen'],
-    updatedAt: '2026-12-26',
+    updatedAt: '2027-01-01',
   },
   {
     // 仕様: docs/features/petto-nenrei-keisan.md
