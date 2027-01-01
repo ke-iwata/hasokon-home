@@ -1590,6 +1590,22 @@ export const tools: ToolDef[] = [
     related: ['zaishoku-rorei-nenkin', 'nenkin-gensen', 'kyuyo-nenkin-kojo', 'juminzei-hikazei', 'ideco'],
   },
   {
+    // 仕様: docs/features/nenkin-kaitei-keisan.md
+    slug: 'nenkin-kaitei',
+    // 年金額が上がる絵。TrendUp はほかで使っているので ChartLineUp
+    icon: 'ChartLineUp',
+    name: '年金額 改定 計算機',
+    description:
+      'いまの年金額を老齢基礎年金と厚生年金（報酬比例）に分けて入れると、4月分からの改定後の年額・6月の振込額（2か月分）・増える額を計算。厚生労働省の公表値だけを使い、新規裁定者・既裁定者の違いとマクロ経済スライドの内訳も表で。',
+    category: 'お金・社会保険',
+    // 段階 A（令和8年度の値で計算の仕組みだけ）。厚生労働省が令和9年度の改定率を発表したら（1月下旬）
+    // REVISIONS に1行足して、公表日から2週間以内・遅くとも 2027-02-06 までに public。
+    // public にする PR で home/index.html・home/404.html のカードと ToolArt.tsx・ToolPreview.tsx の絵を足す
+    stage: 'wip',
+    updatedAt: '2027-01-01',
+    related: ['nenkin-gensen', 'nenkin-kurisage', 'zaishoku-rorei-nenkin', 'nenkin-shien-kyufukin', 'kyuyo-nenkin-kojo'],
+  },
+  {
     // 仕様: docs/features/gensen-hoshu-keisan.md
     slug: 'gensen-hoshu',
     // 請求書の絵。Receipt は源泉徴収票・インボイスほかが使っているので別にした
