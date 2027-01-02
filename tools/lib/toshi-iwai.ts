@@ -30,10 +30,12 @@ import {
  * **11-16 以降、年内に翌年へ上げる**（11-15 を過ぎると「今年の七五三」の検索は終わり、
  * 翌年の準備の検索に変わる）。上げる作業はこの 1 行と registry の `updatedAt`。
  * `tests/toshi-iwai.test.ts` が「今年か来年」であることを見張っている。
+ * 2026-12-31 に 2027 へ上げた（11-16 に上げ忘れ。docs/features/shichigosan-year-2027.md）。
+ * 次の切り替えは 2027-11-16 以降に 2028 へ。
  *
  * `HAYAMIHYO_BASE_YEAR`（年齢計算）は「今年と一致する」ことを強制されているので使わない。
  */
-export const SHICHIGOSAN_YEAR = 2026;
+export const SHICHIGOSAN_YEAR = 2027;
 
 /**
  * 【データ更新箇所】厄年・長寿祝いのページの title・description・早見表（SSR）の年。

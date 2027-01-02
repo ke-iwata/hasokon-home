@@ -62,7 +62,7 @@ const faq = [
   },
   {
     q: 'セルフメディケーション税制は2026年で終わるのですか？',
-    a: `2026年で終わりません。令和8年度の税制改正（${SELF_MED_REFORM_LAW}）で、${formatDate(SELF_MED_REFORM_EFFECTIVE_ON)}から、スイッチOTC医薬品は期限が無くなり、それ以外の対象医薬品も${formatDate(OTHER_EXPIRES_AT)}までの購入分に延長されました（${formatDate(SELF_MED_CHECKED_AT)}時点）。同じ日に対象医薬品の範囲も見直されるので、2027年以降に買う薬が対象かは厚生労働省の対象品目一覧で確かめてください。なお、使う年ごとに健康診断などの「一定の取組」を済ませておく必要がある点は変わりません。`,
+    a: `2026年で終わりません。令和8年度の税制改正（${SELF_MED_REFORM_LAW}）で、${formatDate(SELF_MED_REFORM_EFFECTIVE_ON)}から、スイッチOTC医薬品は期限が無くなり、それ以外の対象医薬品も${formatDate(OTHER_EXPIRES_AT)}までの購入分に延長されました（${formatDate(SELF_MED_CHECKED_AT)}時点）。同日から対象医薬品の範囲も見直されているので、2027年以降に買う薬が対象かは厚生労働省の対象品目一覧で確かめてください。なお、使う年ごとに健康診断などの「一定の取組」を済ませておく必要がある点は変わりません。`,
   },
   {
     q: '高額療養費とは何が違いますか？',

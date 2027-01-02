@@ -83,12 +83,20 @@ describe('七五三', () => {
     ]);
   });
 
+  it('2027 年の早見表：数え 2025/2023/2021・満 2024/2022/2020', () => {
+    expect(shichigosanTable(2027)).toEqual([
+      { age: 3, kazoeBirthYear: 2025, manBirthYear: 2024 },
+      { age: 5, kazoeBirthYear: 2023, manBirthYear: 2022 },
+      { age: 7, kazoeBirthYear: 2021, manBirthYear: 2020 },
+    ]);
+  });
+
   it('和暦の境：2019 年生まれは「平成31年／令和元年」', () => {
     expect(yearWithWareki(2019)).toBe('2019年（平成31年／令和元年）');
     expect(yearWithWareki(2024)).toBe('2024年（令和6年）');
   });
 
-  it('11 月 15 日の曜日（2026 年は日曜）', () => {
+  it('11 月 15 日の曜日（2026 年は日曜、2027 年は月曜）', () => {
     expect(shichigosanWeekday(2026)).toBe('日');
     expect(shichigosanWeekday(2027)).toBe('月');
   });
@@ -162,6 +170,12 @@ describe('年の定数と年またぎ', () => {
     expect(page).not.toMatch(/new Date\(\)\.getFullYear|defaultShichigosanYear/);
     expect(defaultShichigosanYear(d('2026-11-16'))).toBe(2027);
     expect(shichigosanTable(SHICHIGOSAN_YEAR)[0].kazoeBirthYear).toBe(SHICHIGOSAN_YEAR - 2);
+  });
+
+  it('SHICHIGOSAN_YEAR は 2027 以降（2026-11-16 に上げ忘れた分。shichigosan-year-2027.md）', () => {
+    // 2026 のまま残すと、2027-01-01 から「実行した年か翌年」が落ちて tools のデプロイが止まる
+    expect(SHICHIGOSAN_YEAR).toBeGreaterThanOrEqual(2027);
+    expect(shichigosanTable(SHICHIGOSAN_YEAR)[0].manBirthYear).toBe(SHICHIGOSAN_YEAR - 3);
   });
 });
 

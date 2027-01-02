@@ -7,6 +7,7 @@ import {
   CirclesFourIcon,
   ClubIcon,
   CrownIcon,
+  CrownSimpleIcon,
   DetectiveIcon,
   DotsNineIcon,
   DotsSixIcon,
@@ -1251,6 +1252,8 @@ const ICONS: Record<string, ComponentType<IconProps>> = {
   Doubt: DetectiveIcon,
   // ページワン（残り1枚の宣言）。盤面の絵は public にする PR で BOARD に描く
   PageOne: NumberCircleOneIcon,
+  // ナポレオン（宣言で一番強い人が将軍になる）。他社アプリの絵柄はまねず、簡素な冠で表す（盤面の絵は public にする PR で BOARD に描く）
+  Napoleon: CrownSimpleIcon,
   // セブンブリッジ（7 は 1 枚でも組）。市販アプリの絵柄はまねず、丸で囲んだ 7 で表す（盤面の絵は public にする PR で BOARD に描く）
   SevenBridge: NumberCircleSevenIcon,
   // 四角わけパズル。他社のパッチ柄・誌面はなぞらず、長方形に区切った枠で表す（盤面の絵は `public` にするPRで描く）

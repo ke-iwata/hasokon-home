@@ -204,7 +204,7 @@ export const tools: ToolDef[] = [
       'tedori-keisan',
       'juminzei-hikazei',
     ],
-    updatedAt: '2026-10-14',
+    updatedAt: '2027-01-01',
   },
   {
     slug: 'nenmatsu-chosei',
@@ -405,6 +405,22 @@ export const tools: ToolDef[] = [
     updatedAt: '2026-12-25',
   },
   {
+    // 仕様: docs/features/kotei-shisanzei-keisan.md
+    // 公開条件：テスト環境で運営者が課税明細書の数字と突き合わせ、改正地方税法（例年3月末公布）で
+    // 令和9〜11年度の負担調整の下限率を確かめたら public に（2027-04-01 までに本番へ）。
+    // public にする PR でホームのカードと ToolPreview・ToolArt の絵を足す
+    slug: 'kotei-shisanzei',
+    // 土地・家屋の所有者に届く税なので House
+    icon: 'House',
+    name: '固定資産税・都市計画税 計算機（土地・家屋）',
+    description:
+      '課税明細書の評価額・前年度の課税標準額・地積・床面積から、土地（住宅用地の1/6・1/3、負担調整）と家屋（新築住宅の1/2減額）を分けて今年度の固定資産税・都市計画税を検算。令和9年度の評価替えで「評価額は下がったのに税額が上がった」理由も数字で出します。',
+    category: 'お金・社会保険',
+    stage: 'wip',
+    updatedAt: '2026-12-30',
+    related: ['shokyaku-shisanzei', 'jutaku-loan-kojo', 'sozokuzei-keisan', 'entaizei'],
+  },
+  {
     // 仕様: docs/features/kyuyo-nenkin-kojo-280man.md
     slug: 'kyuyo-nenkin-kojo',
     // 控除の合計に天井（280万円）がかかる絵で ArrowLineUp
@@ -417,18 +433,18 @@ export const tools: ToolDef[] = [
     updatedAt: '2026-10-11',
   },
   {
-    // 仕様: docs/features/nenkin-gensen-12gatsu-seisan.md
+    // 仕様: docs/features/nenkin-gensen-12gatsu-seisan.md・nenkin-gensen-1-3gatsu-seisango.md（1〜3月向け）
     slug: 'nenkin-gensen',
     // 12月の精算で取りすぎた分が戻る絵で ArrowCounterClockwise
     icon: 'ArrowCounterClockwise',
     name: '年金の源泉徴収税額 計算機',
     description:
-      '年金から引かれる所得税を、2026年2〜10月・12月の精算・2027年以後の3つで計算。令和8年度改正で、12月の年金支払時に1年分を精算する仕組みです（取りすぎた分は12月の所得税と相殺し、相殺しきれない分は還付）。2027年からは年金214万円未満（65歳未満164万円未満）なら源泉徴収されません。',
+      '2027年2月15日の年金から引かれる所得税を1回あたりで計算。214万円未満（65歳未満164万円未満）なら天引きなし。2月の振込額が12月より減る理由、令和8年分の源泉徴収票の「源泉徴収税額」が12月の精算後の1年分であることの確かめ方、確定申告が要る場合も。',
     category: 'お金・社会保険',
     // 公開は遅くとも 2026-12-01 まで（仕様書の「公開条件」。12月の支払通知書が届く前）。
     // `public` にする PR で home/index.html・home/404.html のカードと ToolArt.tsx・ToolPreview.tsx の絵を足す
     stage: 'public',
-    updatedAt: '2026-12-14',
+    updatedAt: '2027-01-01',
   },
   {
     // 仕様: docs/features/nenkin-seikatsusha-shien-kyufukin.md
@@ -484,6 +500,22 @@ export const tools: ToolDef[] = [
     category: 'お金・社会保険',
     stage: 'public',
     updatedAt: '2026-08-14',
+  },
+  {
+    // 仕様: docs/features/shugaku-shien-hantei.md（公開の期日 2027-02-15）
+    // 公開条件：テスト環境で仕様書の「確かめること」を見る → JASSO・文科省の令和9年度の資料で定数を照合し
+    // lib/shugaku-shien.ts の PRIMARY_SOURCE_CHECKED を true にする（false の間は public にできない。テストが落とす）→ public。
+    // public にする PR で home/index.html・home/404.html のカードと ToolPreview.tsx・ToolArt.tsx の絵を足す
+    slug: 'shugaku-shien',
+    // 大学生（学生）なので Student（GraduationCap は高校授業料で使用済み）
+    icon: 'Student',
+    name: '大学無償化（修学支援新制度）判定',
+    description:
+      '住民税の課税証明書の「課税標準額」「調整控除額」から支給額算定基準額を出し、第I〜第IV区分・多子世帯のどれに当たるか、授業料・入学金の減免と給付型奨学金の月額、4年間の合計を判定。上の子が扶養を外れて多子世帯でなくなる半期も表で示します。',
+    category: 'お金・社会保険',
+    stage: 'wip',
+    related: ['juminzei-hikazei', 'juminzei-keisan', 'koko-jugyoryo', 'jido-teate'],
+    updatedAt: '2027-01-01',
   },
   {
     slug: 'yoikuhi-keisan',
@@ -645,7 +677,7 @@ export const tools: ToolDef[] = [
       '年収（額面）から手取りを計算。月あたりの手取りと、健康保険・厚生年金・雇用保険・所得税・住民税の内訳が出ます。2026年（令和8年分）の基礎控除引上げで手取りがいくら増えるかを併記し、年収100万〜1,000万円の早見表つき。',
     category: 'お金・社会保険',
     stage: 'public',
-    updatedAt: '2026-09-27',
+    updatedAt: '2026-12-31',
   },
   {
     // 仕様: docs/features/komuin-bonus-keisan.md。2027-05-31 までに public（間に合えば 2027-01 中）
@@ -1004,7 +1036,7 @@ export const tools: ToolDef[] = [
       '1年間に払った医療費から、控除額と実際に戻る額（所得税の還付＋翌年の住民税の軽減）を計算。セルフメディケーション税制と並べて、どちらが得かも判定します。医療費が10万円以下でも控除できる場合に対応。',
     category: 'お金・社会保険',
     stage: 'public',
-    updatedAt: '2026-10-06',
+    updatedAt: '2026-12-31',
   },
   {
     slug: 'saitei-chingin',
@@ -1323,7 +1355,7 @@ export const tools: ToolDef[] = [
     category: '計算・変換',
     stage: 'public',
     related: ['shichigosan', 'yakudoshi', 'nissu-keisan', 'mynumber-kigen'],
-    updatedAt: '2026-12-26',
+    updatedAt: '2027-01-01',
   },
   {
     // 仕様: docs/features/petto-nenrei-keisan.md
@@ -1349,7 +1381,7 @@ export const tools: ToolDef[] = [
     category: '計算・変換',
     stage: 'public',
     related: ['nenrei-keisan', 'yakudoshi', 'shussan-teate', 'kosodate-shienkin'],
-    updatedAt: '2026-10-07',
+    updatedAt: '2026-12-31',
   },
   {
     slug: 'yakudoshi',
@@ -1572,6 +1604,22 @@ export const tools: ToolDef[] = [
     stage: 'wip',
     updatedAt: '2026-12-03',
     related: ['zaishoku-rorei-nenkin', 'nenkin-gensen', 'kyuyo-nenkin-kojo', 'juminzei-hikazei', 'ideco'],
+  },
+  {
+    // 仕様: docs/features/nenkin-kaitei-keisan.md
+    slug: 'nenkin-kaitei',
+    // 年金額が上がる絵。TrendUp はほかで使っているので ChartLineUp
+    icon: 'ChartLineUp',
+    name: '年金額 改定 計算機',
+    description:
+      'いまの年金額を老齢基礎年金と厚生年金（報酬比例）に分けて入れると、4月分からの改定後の年額・6月の振込額（2か月分）・増える額を計算。厚生労働省の公表値だけを使い、新規裁定者・既裁定者の違いとマクロ経済スライドの内訳も表で。',
+    category: 'お金・社会保険',
+    // 段階 A（令和8年度の値で計算の仕組みだけ）。厚生労働省が令和9年度の改定率を発表したら（1月下旬）
+    // REVISIONS に1行足して、公表日から2週間以内・遅くとも 2027-02-06 までに public。
+    // public にする PR で home/index.html・home/404.html のカードと ToolArt.tsx・ToolPreview.tsx の絵を足す
+    stage: 'wip',
+    updatedAt: '2027-01-01',
+    related: ['nenkin-gensen', 'nenkin-kurisage', 'zaishoku-rorei-nenkin', 'nenkin-shien-kyufukin', 'kyuyo-nenkin-kojo'],
   },
   {
     // 仕様: docs/features/gensen-hoshu-keisan.md
