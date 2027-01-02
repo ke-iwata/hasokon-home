@@ -16594,8 +16594,10 @@ button.hf-card {
   color: var(--muted);
 }
 
-/* トリックの記録。狭い画面は直前1件（押すと3件）、パソコン幅は3件。高さは行数ぶん固定 */
+/* トリックの記録。パソコン幅は3件を並べ、狭い画面は直前1件と「▼ 直前3件」の2行（押す先は44px）。
+   狭い画面で開いた3件は、下に重ねて浮かべる（枠の高さは変えない。games/CLAUDE.md 1・4） */
 .np-history {
+  position: relative;
   display: block;
   width: 100%;
   margin: 4px 0 0;
@@ -16608,6 +16610,11 @@ button.hf-card {
   text-align: center;
   cursor: pointer;
   height: calc(3 * 1.4em);
+}
+
+.np-history-lines {
+  display: block;
+  height: calc(3 * 1.4em);
   overflow: hidden;
 }
 
@@ -16618,6 +16625,10 @@ button.hf-card {
   white-space: nowrap;
   overflow: hidden;
   text-overflow: ellipsis;
+}
+
+.np-history-more {
+  display: none;
 }
 
 .np-msg {
@@ -16851,9 +16862,48 @@ button.hf-card {
 }
 
 @media (max-width: 899px) {
-  /* 狭い画面はトリックの記録を直前1件に。押すと3件に広がる */
-  .np-history:not(.open) {
+  /* 狭い画面はトリックの記録を直前1件＋「▼ 直前3件」の2行に。押す先は44px */
+  .np-history {
+    height: 44px;
+    display: flex;
+    flex-direction: column;
+    justify-content: center;
+  }
+
+  .np-history-lines {
     height: 1.4em;
+  }
+
+  .np-history-more {
+    display: block;
+    height: 1.4em;
+    line-height: 1.4;
+    font-weight: 700;
+    color: var(--accent-strong);
+  }
+
+  /* 開いた3件は枠の上に重ねて浮かべる（下の実況・手札は動かさない） */
+  .np-history.open .np-history-lines {
+    position: absolute;
+    top: 0;
+    left: 0;
+    right: 0;
+    z-index: 5;
+    /* 3件＋「▲ 閉じる」の1行ぶん。閉じる行も同じ箱の中に置き、下の実況と重ねない */
+    height: calc(4 * 1.4em + 8px);
+    padding: 4px;
+    border: 1px solid var(--border);
+    border-radius: var(--radius-sm);
+    background: var(--surface);
+    box-shadow: 0 4px 12px rgba(0, 0, 0, 0.18);
+  }
+
+  .np-history.open .np-history-more {
+    position: absolute;
+    top: calc(3 * 1.4em + 4px);
+    left: 0;
+    right: 0;
+    z-index: 6;
   }
 }
 

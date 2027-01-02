@@ -471,18 +471,36 @@ export function strengthLadder(trump: Suit | null): { label: string; card: { sui
     { label: 'オールマイティ', card: { suit: 'spade', rank: 1 } },
     { label: '正J', card: { suit: t, rank: 11 } },
     { label: '裏J', card: { suit: sameColorSuit(t), rank: 11 } },
-    { label: '切り札', card: { suit: t, rank: 1 } },
+    // 切り札が♠なら♠Aはオールマイティなので、切り札の見本は♠K にする
+    { label: '切り札', card: { suit: t, rank: t === 'spade' ? 13 : 1 } },
     { label: '台札', card: null },
   ];
 }
 
-/** 副官の指定のよく使う候補：切り札の A・K、♠A（自分が持っていなければ）、正ジャック */
+/** 副官の指定の候補に並べる数 */
+export const CALL_SUGGESTIONS = 5;
+
+/**
+ * 副官の指定のよく使う候補：♠A・正ジャック・切り札の A・K・裏ジャック…の順に、
+ * **自分の手札に無い札だけ**を 5 枚まで（自分の札を指定すると単独になるので、候補には出さない。
+ * 単独を選ぶときは「ほかの札」から選ぶ）
+ */
 export function callSuggestions(hand: readonly Card[], trump: Suit): { suit: Suit; rank: Rank }[] {
-  const list: { suit: Suit; rank: Rank }[] = [];
-  if (!hand.some(isMighty)) list.push({ suit: 'spade', rank: 1 });
-  list.push({ suit: trump, rank: 11 });
-  if (trump !== 'spade') list.push({ suit: trump, rank: 1 });
-  list.push({ suit: trump, rank: 13 });
-  list.push({ suit: sameColorSuit(trump), rank: 11 });
-  return list;
+  const order: { suit: Suit; rank: Rank }[] = [
+    { suit: 'spade', rank: 1 },
+    { suit: trump, rank: 11 },
+    { suit: trump, rank: 1 },
+    { suit: trump, rank: 13 },
+    { suit: sameColorSuit(trump), rank: 11 },
+    { suit: trump, rank: 12 },
+    ...(['spade', 'heart', 'diamond', 'club'] as const).map((suit) => ({ suit, rank: 1 as Rank })),
+    { suit: trump, rank: 10 },
+  ];
+  const out: { suit: Suit; rank: Rank }[] = [];
+  for (const c of order) {
+    if (out.length >= CALL_SUGGESTIONS) break;
+    if (hand.some((h) => sameCard(h, c)) || out.some((o) => sameCard(o, c))) continue;
+    out.push(c);
+  }
+  return out;
 }

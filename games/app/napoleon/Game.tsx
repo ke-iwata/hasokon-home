@@ -690,13 +690,18 @@ export default function Game() {
         className={`np-history${showAllHistory ? ' open' : ''}`}
         onClick={() => setShowAllHistory((v) => !v)}
         aria-expanded={showAllHistory}
-        aria-label="トリックの記録（押すと3件に広がる）"
+        aria-label={showAllHistory ? 'トリックの記録（押すと閉じる）' : 'トリックの記録（押すと3件に広がる）'}
       >
-        {[0, 1, 2].map((i) => (
-          <span key={i} className="np-history-line">
-            {aid ? historyLine(i) : ''}
-          </span>
-        ))}
+        <span className="np-history-lines">
+          {[0, 1, 2].map((i) => (
+            <span key={i} className="np-history-line">
+              {aid ? historyLine(i) : ''}
+            </span>
+          ))}
+        </span>
+        <span className="np-history-more" aria-hidden="true">
+          {aid && game.history.length > 1 ? (showAllHistory ? '▲ 閉じる' : '▼ 直前3件') : ''}
+        </span>
       </button>
 
       <p className="df-msg np-msg" aria-live="polite">

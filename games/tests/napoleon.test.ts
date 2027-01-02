@@ -3,6 +3,8 @@ import { seededRng, type Card, type Rank, type Suit } from '@/lib/cards';
 import {
   bidBeats,
   callAdjutant,
+  callSuggestions,
+  CALL_SUGGESTIONS,
   collectTrick,
   deal,
   DEFAULT_RULES,
@@ -22,6 +24,7 @@ import {
   roundResult,
   scoreRound,
   startRound,
+  strengthLadder,
   trickWinner,
   winningNow,
   type GameState,
@@ -407,6 +410,37 @@ describe('通しで1試合', () => {
     expect(s.phase).toBe('matchEnd');
     expect(rounds).toBe(5);
     expect(sum(s.totals)).toBe(0);
+  });
+});
+
+describe('副官の指定の候補', () => {
+  it('手札にある札は候補に出ない（押すと知らせずに単独になるのを防ぐ）', () => {
+    // 切り札♠で、手札に♠J（正J）と♠A（オールマイティ）・♠K がある
+    const hand = [S(1), S(11), S(13), H(2), D(3), C(4), C(5), D(6), H(7), S(9)];
+    const list = callSuggestions(hand, 'spade');
+    expect(list).toHaveLength(CALL_SUGGESTIONS);
+    for (const c of list) expect(hand.some((h) => h.suit === c.suit && h.rank === c.rank), `${c.suit}${c.rank}`).toBe(false);
+    // 空いた分は次の候補（裏J＝♣J・♠Q・ほかのマークの A）で埋める
+    expect(list[0]).toEqual({ suit: 'club', rank: 11 });
+  });
+
+  it('自分に無ければ ♠A・正J・切り札の A が先頭に並ぶ', () => {
+    const list = callSuggestions([C(2), C(3)], 'heart');
+    expect(list.slice(0, 3)).toEqual([
+      { suit: 'spade', rank: 1 },
+      { suit: 'heart', rank: 11 },
+      { suit: 'heart', rank: 1 },
+    ]);
+    expect(new Set(list.map((c) => `${c.suit}${c.rank}`)).size).toBe(list.length);
+  });
+});
+
+describe('強さの順の帯', () => {
+  it('切り札が♠のとき、切り札の見本は♠K（♠Aはオールマイティなので2回出さない）', () => {
+    const cards = strengthLadder('spade').flatMap((s) => (s.card ? [`${s.card.suit}${s.card.rank}`] : []));
+    expect(new Set(cards).size).toBe(cards.length);
+    expect(strengthLadder('spade')[3].card).toEqual({ suit: 'spade', rank: 13 });
+    expect(strengthLadder('heart')[3].card).toEqual({ suit: 'heart', rank: 1 });
   });
 });
 
