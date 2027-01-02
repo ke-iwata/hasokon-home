@@ -1183,8 +1183,22 @@ export const games: GameDef[] = [
     stage: 'wip',
     updatedAt: '2026-12-22',
   },
+  {
+    // 仕様: docs/features/game-babanuki.md。「ババ抜き」「ジジ抜き」は遊びの一般名で、商標の確認は要らない（仕様書）。
+    // ルールは lib/babanuki.ts の純関数。CPU の呼び名は大富豪・麻雀の SEAT_NAMES（3・5 人だけ seatNames で持つ）。
+    // `preview` でテスト環境に出し、運営者が「CPU のくせが見分けられるか」「スマホ 1 画面に収まるか」を確かめて `public`。
+    // 目標は 2027-03-15 までに `public`。そのPRで home のカード・GamePreview・GameIcon の BOARD を描く
+    slug: 'babanuki',
+    icon: 'Babanuki',
+    name: 'ババ抜き',
+    description:
+      'CPU 3人と遊ぶババ抜き（ジジ抜きも・3〜5人）。引く札を持ち上げるとCPUの顔が変わることも。ジョーカーの置き場所も選べ、連勝と勝率を記録します。',
+    keywords: ['ババ抜き', 'ジジ抜き', 'ジョーカー', 'トランプ', '捨て札の一覧', 'CPU の顔', '連勝'],
+    genre: 'trump',
+    stage: 'wip',
+    updatedAt: '2026-12-29',
+  },
 ];
-
 /**
  * 公開中のゲームだけ。**一覧・「他のゲーム」・sitemap はすべてここを通す。**
  * `games` を直に filter しないこと（見落としが公開事故になる）

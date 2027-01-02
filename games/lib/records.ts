@@ -105,12 +105,14 @@ export interface RecordEntry {
    */
   hints?: number;
   /**
-   * いまの連勝数（ドミノ）。`PlayResult.countStreak` を渡したゲームだけが使う。
+   * いまの連勝数（ババ抜き・ドミノ）。`PlayResult.countStreak` を渡したゲームだけが使う。
    * 勝ちで 1 増え、負けで 0 に戻る（日替わりの連続日数 `streak` とは別物）
    */
   winStreak?: number;
   /** 最高の連勝数（`winStreak` の最大値） */
   bestWinStreak?: number;
+  /** ジョーカーを一度も持たずに終えた局の数（ババ抜き。docs/features/game-babanuki.md） */
+  jokerFree?: number;
   /**
    * `bestScore` を出したときの目標点（ドミノの 50・100・150 点先取）。
    * 目標点で最終得点の大きさが変わるので、区分を分けずに最高得点へ添える
@@ -161,6 +163,8 @@ export interface PlayResult {
   hints?: number;
   /** 連勝を数えるか。true なら `outcome` で `winStreak` / `bestWinStreak` を更新する */
   countStreak?: boolean;
+  /** その局でジョーカーを一度も持たなかったか。true なら `jokerFree` を 1 増やす */
+  jokerFree?: boolean;
   /** スコアの目標点。ベストを更新したら `bestScoreTarget` に残す（ドミノ） */
   scoreTarget?: number;
 }
@@ -252,6 +256,7 @@ export function sanitizeEntry(value: unknown): RecordEntry {
     hints: count(v.hints),
     winStreak: count(v.winStreak),
     bestWinStreak: count(v.bestWinStreak),
+    jokerFree: count(v.jokerFree),
     bestScoreTarget: positive(v.bestScoreTarget),
     lowScore: count(v.lowScore),
     specials: count(v.specials),
@@ -368,6 +373,7 @@ export function mergeEntry(base: RecordEntry, extra: RecordEntry): RecordEntry {
     hints: best(base.hints, extra.hints, Math.max),
     winStreak: best(base.winStreak, extra.winStreak, Math.max),
     bestWinStreak: best(base.bestWinStreak, extra.bestWinStreak, Math.max),
+    jokerFree: best(base.jokerFree, extra.jokerFree, Math.max),
     // 目標点は残したほうの最高得点に付いていたものを使う
     bestScoreTarget:
       (base.bestScore ?? 0) >= (extra.bestScore ?? 0)
@@ -449,6 +455,7 @@ export function applyResult(
       winStreak,
       bestWinStreak:
         winStreak !== undefined && winStreak > (entry.bestWinStreak ?? 0) ? winStreak : entry.bestWinStreak,
+      jokerFree: result.jokerFree ? (entry.jokerFree ?? 0) + 1 : entry.jokerFree,
       bestScoreTarget: improved.score && target !== undefined ? target : entry.bestScoreTarget,
     }),
     improved,
