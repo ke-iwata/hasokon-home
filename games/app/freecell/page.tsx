@@ -90,11 +90,15 @@ export default function Page() {
       <Breadcrumb trail={trail} />
 
       <h1>フリーセル</h1>
+      {/* 低い画面では導入文を盤の下へ回す。DOM の順は変えず、CSS の order で見た目だけ入れ替える
+          （docs/features/freecell-hikui-gamen.md の 1.。globals.css の .fc-page） */}
+      <div className="fc-page">
       <p className="lead">
         最初から<strong>52枚すべてが見えている</strong>、運にほとんど左右されないトランプパズル。<strong>ドラッグでもタップでも</strong>動かせます。ダブルクリック（2回タップ）で自動移動。まとめて動かせる枚数も自動で計算します。
       </p>
 
       <Game />
+      </div>
 
       <AdUnit position="below-tool" />
 

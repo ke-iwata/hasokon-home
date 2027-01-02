@@ -20,7 +20,8 @@ import {
   type Source,
 } from '@/lib/freecell';
 import { trackToolUse } from '@/lib/analytics';
-import { CardView, DragGhost, EmptySlot, stackMargin } from '@/app/_cards/CardView';
+import { CardView, DragGhost, EmptySlot } from '@/app/_cards/CardView';
+import { FAN_MAX, fanPx, freecellStackMarginTop } from '@/lib/freecell-layout';
 import { useCardDrag } from '@/app/_cards/useCardDrag';
 import { firstMoveAction, type DropTarget, type FirstMoveVia } from '@/lib/card-drag';
 import { BestBadge, RecordStrip, useRecords, useStopwatch } from '@/app/_records/Records';
@@ -65,6 +66,15 @@ function writeAutoplay(on: boolean): void {
   } catch {
     // 覚えられなくても、その回は普通に遊べる
   }
+}
+
+/**
+ * フリーセル専用の場札の重なり。共通の stackMargin() はクロンダイク・スパイダーも使うので触らない
+ * （docs/features/freecell-hikui-gamen.md の 3.）
+ */
+function freecellStackMargin(index: number, fan: number): React.CSSProperties {
+  const marginTop = freecellStackMarginTop(index, fan);
+  return marginTop ? { marginTop } : {};
 }
 
 function prefersReducedMotion(): boolean {
@@ -130,6 +140,9 @@ export default function Game() {
   const flightTimer = useRef<ReturnType<typeof setTimeout> | null>(null);
   const boardRef = useRef<HTMLDivElement>(null);
   const flyFrom = useRef<DOMRect | null>(null);
+  // 場札の帯（px）。低い画面では一番下の札の数字とマークが最初の画面に入るよう詰める
+  const tableauRef = useRef<HTMLDivElement>(null);
+  const [fan, setFan] = useState(FAN_MAX);
 
   useEffect(() => {
     setState(deal());
@@ -202,6 +215,45 @@ export default function Game() {
       slot.style.zIndex = '';
     };
   }, [flight]);
+
+  // 画面に出している盤の最も深い列（動きの途中は途中の盤）
+  const viewNow = flight ? flight.frames[flight.index] : state;
+  const depth = viewNow ? Math.max(1, ...viewNow.tableau.map((p) => p.length)) : 1;
+  const hasRecords = !!(entry.bestTimeMs || entry.bestMoves || entry.plays);
+
+  // 帯を測り直すのは、リサイズと列の枚数が変わったときだけ（スクロールでは測らない。盤が揺れる）
+  useLayoutEffect(() => {
+    const measure = () => {
+      const el = tableauRef.current;
+      if (!el) return;
+      const top = el.getBoundingClientRect().top + window.scrollY;
+      setFan(fanPx(window.innerHeight, top, depth));
+    };
+    measure();
+    window.addEventListener('resize', measure);
+    const ro = typeof ResizeObserver === 'undefined' ? null : new ResizeObserver(measure);
+    if (ro && boardRef.current) ro.observe(boardRef.current);
+    return () => {
+      window.removeEventListener('resize', measure);
+      ro?.disconnect();
+    };
+  }, [depth, hasRecords, !!state]);
+
+  // ヒントで光らせた札が画面の外にあれば、見えるところまで動かす（5.）
+  useEffect(() => {
+    if (!hint) return;
+    const lit = Array.from(boardRef.current?.querySelectorAll<HTMLElement>('.hinted') ?? []);
+    if (lit.length === 0) return;
+    const rects = lit.map((el) => el.getBoundingClientRect());
+    const outside = rects.some((r) => r.top < 0 || r.top + Math.min(r.height, 24) > window.innerHeight);
+    if (!outside) return;
+    // 一番下の光（動かす札の並びの末尾か、行き先の列）が見えるところまで
+    let lowest = 0;
+    rects.forEach((r, i) => {
+      if (r.bottom > rects[lowest].bottom) lowest = i;
+    });
+    lit[lowest].scrollIntoView?.({ block: 'nearest', behavior: prefersReducedMotion() ? 'auto' : 'smooth' });
+  }, [hint]);
 
   // つかんで運ぶ（docs/features/card-games-drag-drop.md）。置けるかは move() が決める
   const drag = useCardDrag<Source>({
@@ -465,12 +517,14 @@ export default function Game() {
 
   return (
     <div className="card cardgame" ref={boardRef} {...drag.boardProps}>
+      {/* 低い画面（幅 900px 以上・高さ 800px 以下）では、この3つを1行にまとめる（globals.css の .fc-head） */}
+      <div className="fc-head">
       <div className="status-bar">
-        <span>
+        <span className="fc-stat">
           手数: {state.moves}
           {'　'}⏱ {formatTime(timer.ms)}
         </span>
-        <span style={{ display: 'flex', gap: 8 }}>
+        <span className="fc-btns" style={{ display: 'flex', gap: 8 }}>
           <button type="button" className="btn" onClick={undo} disabled={history.current.length === 0}>
             もどす
           </button>
@@ -522,6 +576,7 @@ export default function Game() {
           '動かしたい札をドラッグするか、タップして選択します。'
         )}
       </p>
+      </div>
 
       {/* 上段: フリーセル4つ・ホームセル4つ */}
       <div className="top-row">
@@ -567,7 +622,7 @@ export default function Game() {
       </div>
 
       {/* 場札8列。タップで選択 → タップで行き先指定 */}
-      <div className="tableau cols8">
+      <div className="tableau cols8" ref={tableauRef}>
         {view.tableau.map((pile, col) => (
           <div
             key={col}
@@ -582,7 +637,7 @@ export default function Game() {
                 key={c.id}
                 card={c}
                 selected={isSelected(col, i)}
-                style={stackMargin(i, pile[i - 1]?.faceUp)}
+                style={freecellStackMargin(i, fan)}
                 onClick={() => onTableau(col, i)}
                 className={withHint(
                   cardClass({ kind: 'tableau', col, cardIndex: i }),
