@@ -671,6 +671,22 @@ export const games: GameDef[] = [
     updatedAt: '2026-09-30',
   },
   {
+    // 「ナポレオン」は日本で広く遊ばれてきたトランプの遊び方の一般名で、ルールも公有
+    // （docs/features/game-napoleon.md の「名称と権利」）。他社のアプリ名はページに出さない。
+    // **名称の J-PlatPat 確認（第9類・第41類）は運営者のタスク**で、登録があれば
+    // 表示名を「副官を探すトランプ（ナポレオン）」にし、`preview` のうちに slug を変える。
+    // `public` にする PR で home のカードと絵（GameIcon の BOARD・GamePreview）を足す
+    slug: 'napoleon',
+    icon: 'Napoleon',
+    name: 'ナポレオン',
+    description:
+      '宣言で一番強い人がナポレオン。指定カードの副官は出るまで誰か分からない、CPU 4人と5人で遊ぶ日本のトランプ。オールマイティ・正ジャック・裏ジャックの強さを画面で覚えられます。',
+    keywords: ['オールマイティ', '正ジャック', '裏ジャック', 'よろめき', 'セイム2', '副官', '単独'],
+    genre: 'trump',
+    stage: 'preview',
+    updatedAt: '2027-01-02',
+  },
+  {
     // 「ページワン」は日本で古くから遊ばれているトランプ遊びの一般名で、ルールも公有
     // （docs/features/game-page-one.md）。ルールは Wikibooks「トランプ/ページワン」に沿い、
     // 違う点はページの「当サイトの決まり」に並べる。アメリカンページワン（特殊札）は入れない。

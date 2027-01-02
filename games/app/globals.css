@@ -16484,6 +16484,568 @@ button.hf-card {
   }
 }
 
+
+/* ---- ナポレオン（docs/features/game-napoleon.md） ----
+   席・札・実況・結果は大富豪の器（.df-seats / .df-slot / .df-msg / .df-result）を借りて、
+   ナポレオンにしか無い枠（強さの順の帯・5 人の場・トリックの記録・宣言と副官の指定の枠）だけを足す。
+   出たり消えたりする行はすべて height で固定する（games/CLAUDE.md 1）。
+   狭い画面の上書きはこのブロックの最後に置く（ジャンル見出しのブロックより前） */
+.np-game {
+  --np-slot: clamp(38px, 9.5vw, 54px);
+  --np-trick-slot: clamp(40px, 11vw, 54px);
+  --np-ladder-slot: 30px;
+}
+
+.np-settings {
+  margin-bottom: 6px;
+}
+
+.np-seats {
+  grid-template-columns: repeat(4, 1fr);
+}
+
+.np-seats .df-seat-name,
+.np-seat-state,
+.np-seat-sub {
+  display: block;
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+
+.np-seat-state {
+  height: 1.4em;
+  line-height: 1.4;
+  font-weight: 700;
+}
+
+.np-seat-sub {
+  height: 1.35em;
+  color: var(--muted);
+  font-size: 0.75rem;
+}
+
+/* 「ナポレオン」「副官」の札。名前の横に付け、行の高さは変えない */
+.np-badge {
+  display: inline-block;
+  margin-left: 4px;
+  padding: 0 5px;
+  border-radius: var(--radius-pill);
+  font-size: 0.66rem;
+  font-weight: 700;
+  line-height: 1.5;
+  vertical-align: middle;
+  color: #fff;
+}
+
+.np-badge-nap {
+  background: var(--danger);
+}
+
+.np-badge-adj {
+  background: var(--accent-strong);
+}
+
+.np-red {
+  color: var(--danger);
+}
+
+/* 宣言・切り札・副官の札の1行。決まる前も同じ高さ */
+.np-info {
+  height: 1.5em;
+  line-height: 1.5;
+  margin: 0 0 4px;
+  overflow: hidden;
+  white-space: nowrap;
+  text-overflow: ellipsis;
+  text-align: center;
+  font-size: 0.85rem;
+  font-weight: 700;
+}
+
+/* 場と強さの順の帯。狭い画面では帯を場の上に1行、900px 以上は場の右横に縦に置く */
+.np-table {
+  display: grid;
+  gap: 4px;
+}
+
+.np-ladder {
+  display: flex;
+  justify-content: center;
+  gap: 6px;
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+
+.np-ladder li {
+  display: flex;
+  align-items: center;
+  gap: 3px;
+  padding: 0;
+  font-size: 0.68rem;
+  line-height: 1.2;
+  white-space: nowrap;
+  color: var(--muted);
+}
+
+/* 強いほうから並べ、間に「＞」を挟む */
+.np-ladder li + li::before {
+  content: '＞';
+  margin-right: 3px;
+  color: var(--muted);
+}
+
+/* 切り札が決まる前は、例（♥）として薄く出す */
+.np-ladder li.np-ladder-tbd .np-ladder-card {
+  opacity: 0.45;
+}
+
+.np-ladder-card {
+  display: block;
+  width: var(--np-ladder-slot);
+  flex: 0 0 auto;
+}
+
+.np-ladder-led {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  height: calc(var(--np-ladder-slot) * 1.4);
+  border: 1px dashed var(--border);
+  border-radius: 4px;
+  font-weight: 700;
+}
+
+.np-trick {
+  display: grid;
+  grid-template-columns: repeat(5, 1fr);
+  gap: 4px;
+  padding: 6px 4px;
+  border-radius: var(--radius-sm);
+  background: var(--surface-2);
+  border: 1px solid var(--border);
+}
+
+.np-trick-seat {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 2px;
+  min-width: 0;
+  border-radius: var(--radius-sm);
+  padding: 2px 0;
+}
+
+.np-trick-seat .df-slot {
+  width: var(--np-trick-slot);
+}
+
+/* いま勝っている札 */
+.np-trick-seat.np-leading {
+  background: var(--accent-soft);
+}
+
+.np-trick-name {
+  font-size: 0.72rem;
+  line-height: 1.3;
+  height: 1.3em;
+  overflow: hidden;
+  white-space: nowrap;
+  color: var(--muted);
+}
+
+/* トリックの記録。パソコン幅は3件を並べ、狭い画面は直前1件と「▼ 直前3件」の2行（押す先は44px）。
+   狭い画面で開いた3件は、下に重ねて浮かべる（枠の高さは変えない。games/CLAUDE.md 1・4） */
+.np-history {
+  position: relative;
+  display: block;
+  width: 100%;
+  margin: 4px 0 0;
+  padding: 0 4px;
+  border: none;
+  background: none;
+  color: var(--muted);
+  font: inherit;
+  font-size: 0.75rem;
+  text-align: center;
+  cursor: pointer;
+  height: calc(3 * 1.4em);
+}
+
+.np-history-lines {
+  display: block;
+  height: calc(3 * 1.4em);
+  overflow: hidden;
+}
+
+.np-history-line {
+  display: block;
+  height: 1.4em;
+  line-height: 1.4;
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+
+.np-history-more {
+  display: none;
+}
+
+.np-msg {
+  height: 3em;
+  margin: 2px 0;
+}
+
+/* 宣言・副官の指定・捨てる・次へ・自分の点。局面で中身を替えても高さは同じ */
+.np-panel {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  gap: 4px;
+  height: 118px;
+  overflow: hidden;
+}
+
+.np-rows {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 4px;
+}
+
+.np-bid-row,
+.np-call-row {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: 8px;
+  flex-wrap: nowrap;
+}
+
+.np-stepper {
+  display: inline-flex;
+  align-items: center;
+  gap: 4px;
+}
+
+.np-stepper .btn {
+  min-width: 44px;
+  min-height: 44px;
+  padding: 0;
+}
+
+.np-count {
+  display: inline-block;
+  min-width: 3.2em;
+  text-align: center;
+  font-weight: 800;
+  font-size: 1.05rem;
+}
+
+.np-suits button {
+  min-width: 44px;
+  min-height: 44px;
+  padding: 0 10px;
+  font-size: 1.15rem;
+}
+
+.np-suits button.active .np-red {
+  color: var(--on-accent);
+}
+
+.np-bid-row .btn,
+.np-call-row .btn,
+.np-discard .btn,
+.np-next .btn {
+  min-height: 44px;
+}
+
+.np-call-btn {
+  min-width: 52px;
+  padding: 0 10px;
+}
+
+.np-call-label {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  font-size: 0.85rem;
+}
+
+.np-call-label select {
+  min-height: 44px;
+  font: inherit;
+}
+
+.np-aid-line {
+  height: 1.4em;
+  line-height: 1.4;
+  margin: 0;
+  overflow: hidden;
+  white-space: nowrap;
+  text-overflow: ellipsis;
+  font-size: 0.75rem;
+  color: var(--muted);
+}
+
+.np-me-line {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: 6px;
+  height: 1.5em;
+  line-height: 1.5;
+  margin: 0;
+  white-space: nowrap;
+  font-size: 0.85rem;
+}
+
+.np-me-turn {
+  color: var(--accent-strong);
+  font-weight: 700;
+}
+
+/* 手札。12枚（捨てる前）まで2行に収める。高さは2行ぶん＋持ち上げで固定 */
+.np-hand {
+  min-height: 0;
+  height: calc(2 * var(--np-slot) * 1.4 + 4px + 12px);
+  padding-top: 12px;
+  margin-top: 0;
+  align-content: flex-start;
+  overflow: hidden;
+}
+
+.np-hand .df-slot {
+  width: var(--np-slot);
+  position: relative;
+}
+
+/* 「いま出すと勝つ札」の小さな印 */
+.np-hand .df-slot.np-win::after {
+  content: '勝';
+  position: absolute;
+  top: -8px;
+  right: -4px;
+  z-index: 2;
+  padding: 0 3px;
+  border-radius: var(--radius-pill);
+  background: var(--accent-strong);
+  color: #fff;
+  font-size: 0.62rem;
+  font-weight: 800;
+  line-height: 1.5;
+  pointer-events: none;
+}
+
+.np-hand.np-hand-result {
+  padding-top: 0;
+}
+
+.np-result {
+  margin: 0;
+  padding: 4px 12px;
+  width: 100%;
+  max-width: 360px;
+  overflow: auto;
+}
+
+.np-result h3 {
+  font-size: 0.9rem;
+  margin: 0 0 4px;
+}
+
+.np-result li {
+  font-size: 0.85rem;
+  padding: 0;
+  line-height: 1.35;
+}
+
+/* パソコン幅：強さの帯を場の右横に縦に置く */
+@media (min-width: 900px) {
+  .np-table {
+    grid-template-columns: 1fr auto;
+    align-items: stretch;
+  }
+
+  .np-ladder {
+    order: 2;
+    flex-direction: column;
+    justify-content: center;
+    gap: 1px;
+  }
+
+  .np-ladder li + li::before {
+    content: none;
+  }
+
+  .np-game {
+    --np-slot: 50px;
+    --np-trick-slot: 48px;
+    --np-ladder-slot: 15px;
+  }
+
+  .np-ladder li {
+    font-size: 0.64rem;
+  }
+
+  /* 宣言・副官の指定は2行を横に並べて1行にする（低い画面の 1366×657 に収めるため） */
+  .np-rows {
+    flex-direction: row;
+    flex-wrap: nowrap;
+    justify-content: center;
+    gap: 12px;
+  }
+
+  .np-panel {
+    height: 76px;
+  }
+
+  .np-msg {
+    height: 2.8em;
+  }
+
+  /* 手札は12枚（捨てる前）でも1行に並ぶので、高さも1行ぶん */
+  .np-hand {
+    height: calc(var(--np-slot) * 1.4 + 12px + 2px);
+  }
+
+  .np-hand.np-hand-result {
+    height: calc(var(--np-slot) * 1.4 + 12px + 2px);
+  }
+
+  .np-result ol {
+    columns: 2;
+    column-gap: 16px;
+    margin: 0;
+  }
+}
+
+@media (max-width: 899px) {
+  /* 狭い画面はトリックの記録を直前1件＋「▼ 直前3件」の2行に。押す先は44px */
+  .np-history {
+    height: 44px;
+    display: flex;
+    flex-direction: column;
+    justify-content: center;
+  }
+
+  .np-history-lines {
+    height: 1.4em;
+  }
+
+  .np-history-more {
+    display: block;
+    height: 1.4em;
+    line-height: 1.4;
+    font-weight: 700;
+    color: var(--accent-strong);
+  }
+
+  /* 開いた3件は枠の上に重ねて浮かべる（下の実況・手札は動かさない） */
+  .np-history.open .np-history-lines {
+    position: absolute;
+    top: 0;
+    left: 0;
+    right: 0;
+    z-index: 5;
+    /* 3件＋「▲ 閉じる」の1行ぶん。閉じる行も同じ箱の中に置き、下の実況と重ねない */
+    height: calc(4 * 1.4em + 8px);
+    padding: 4px;
+    border: 1px solid var(--border);
+    border-radius: var(--radius-sm);
+    background: var(--surface);
+    box-shadow: 0 4px 12px rgba(0, 0, 0, 0.18);
+  }
+
+  .np-history.open .np-history-more {
+    position: absolute;
+    top: calc(3 * 1.4em + 4px);
+    left: 0;
+    right: 0;
+    z-index: 6;
+  }
+}
+
+@media (max-width: 600px) {
+  .np-game {
+    --np-slot: 34px;
+    --np-trick-slot: 40px;
+    --np-ladder-slot: 18px;
+  }
+
+  .np-settings .seg button {
+    padding: 7px 10px;
+    font-size: 0.8rem;
+  }
+
+  .np-seats {
+    gap: 4px;
+  }
+
+  .np-seats .df-seat {
+    padding: 4px 2px;
+    font-size: 0.72rem;
+  }
+
+  .np-badge {
+    margin-left: 2px;
+    padding: 0 3px;
+    font-size: 0.58rem;
+  }
+
+  .np-ladder {
+    gap: 2px;
+  }
+
+  .np-ladder li {
+    gap: 1px;
+    font-size: 0.6rem;
+  }
+
+  .np-ladder li + li::before {
+    margin-right: 1px;
+  }
+
+  .np-trick {
+    padding: 4px 2px;
+    gap: 2px;
+  }
+
+  .np-trick-name {
+    font-size: 0.64rem;
+  }
+
+  .np-info {
+    font-size: 0.78rem;
+  }
+
+  .np-msg {
+    font-size: 0.8rem;
+  }
+
+  .np-panel {
+    height: 112px;
+  }
+
+  .np-hand {
+    padding-top: 10px;
+    height: calc(2 * var(--np-slot) * 1.4 + 3px + 10px);
+  }
+
+  .np-result h3 {
+    font-size: 0.82rem;
+    margin: 0 0 2px;
+  }
+
+  .np-result li {
+    font-size: 0.78rem;
+    line-height: 1.3;
+  }
+}
+
+
 /* ---- ゲーム一覧（/games/）のジャンル見出し・目次・列 ----
    仕様: docs/features/games-ichiran-genre.md の B。
    **このブロックだけで閉じる**（スマホ2列が悪かったときに戻せるように）。
