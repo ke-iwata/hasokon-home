@@ -12,6 +12,7 @@ import {
   ppi,
   readInchQuery,
   roundTo,
+  sameHeightCounterpart,
   screenSize,
   toCm,
   viewingDistance,
@@ -109,6 +110,13 @@ describe('2 画面の比べ', () => {
     const text = compareSentence(a, b);
     expect(text).toContain('約1.3倍の広さ');
     expect(text).toContain('高さはほぼ同じ');
+  });
+
+  it('比べる側の既定は同じ高さの別の縦横比（27型 16:9 → 34型 21:9）', () => {
+    expect(sameHeightCounterpart(27, '16:9')).toEqual({ inch: 34, ratio: '21:9' });
+    expect(sameHeightCounterpart(34, '21:9')).toEqual({ inch: 27, ratio: '16:9' });
+    expect(sameHeightCounterpart(55, '16:9')).toEqual({ inch: 68, ratio: '21:9' });
+    expect(sameHeightCounterpart(0, '16:9')).toBeNull();
   });
 
   it('同じ画面ならほぼ同じ広さ', () => {

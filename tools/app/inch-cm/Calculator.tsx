@@ -16,8 +16,10 @@ import {
   PRESET_RESOLUTIONS,
   readInchQuery,
   roundTo,
+  sameHeightCounterpart,
   screenSize,
   UNIT_LABEL,
+  VIEWING_DISTANCE_H,
   viewingDistance,
   type LengthUnit,
   type ScreenSize,
@@ -76,12 +78,15 @@ function RatioField({
   onBlur: () => void;
 }) {
   const isPreset = (PRESET_RATIOS as readonly string[]).includes(value);
-  const [custom, setCustom] = useState(!isPreset);
+  // 自由入力を選んだか。プリセット以外の値（URL の ?ratio=32:9 など）が後から入っても
+  // 自由入力として見せる（初回の描画で決め打ちすると選択欄に 16:9 が出たままになる）
+  const [custom, setCustom] = useState(false);
+  const showCustom = custom || !isPreset;
   return (
     <label>
       縦横比
       <select
-        value={custom ? CUSTOM : value}
+        value={showCustom ? CUSTOM : value}
         onChange={(e) => {
           if (e.target.value === CUSTOM) {
             setCustom(true);
@@ -99,7 +104,7 @@ function RatioField({
         ))}
         <option value={CUSTOM}>自由入力</option>
       </select>
-      {custom && (
+      {showCustom && (
         <input
           type="text"
           inputMode="decimal"
@@ -416,7 +421,7 @@ function ScreenTab({
             </p>
           )}
           <p style={{ margin: '10px 0 0', fontSize: 'var(--fs-sm)', color: 'var(--muted)' }}>
-            型は画面の見える部分の対角です。スタンド・ふちを含む外形は製品の仕様表で確認してください。視聴距離は画面の高さの3.1倍（フルHD）・1.5倍（4K）の目安です。
+            型は画面の見える部分の対角です。スタンド・ふちを含む外形は製品の仕様表で確認してください。視聴距離は画面の高さの{VIEWING_DISTANCE_H.fhd}倍（フルHD）・{VIEWING_DISTANCE_H['4k']}倍（4K）の目安です。
           </p>
         </div>
       ) : (
@@ -438,6 +443,12 @@ function ScreenTab({
             type="button"
             className="btn btn-outline"
             onClick={() => {
+              // 比べる側は「同じ高さの別の縦横比」で開く（27型 16:9 → 34型 21:9）
+              const c = a ? sameHeightCounterpart(a.inch, a.ratio) : null;
+              if (c) {
+                setInch2(String(c.inch));
+                setRatio2(c.ratio);
+              }
               setComparing(true);
               trackToolUse(SLUG, 'compare-add');
             }}

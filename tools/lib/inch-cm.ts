@@ -174,6 +174,20 @@ export function compareSentence(a: ScreenSize, b: ScreenSize): string {
   return `${name(b)} は ${name(a)} ${area}。${dim('横幅', c.widthDiffCm)}、${dim('高さ', c.heightDiffCm)}。`;
 }
 
+/**
+ * 比べる画面の既定値：同じ高さで縦横比だけ違う画面（整数の型に四捨五入）。
+ * 16:9 以外なら 16:9、16:9 なら 21:9 を相手にする（27型 16:9 → 34型 21:9）
+ */
+export function sameHeightCounterpart(inch: number, ratio: Ratio | string): { inch: number; ratio: string } | null {
+  const s = screenSize(inch, ratio);
+  if (!s) return null;
+  const isStd = s.ratio.w * 9 === s.ratio.h * 16;
+  const other = parseRatio(isStd ? '21:9' : '16:9')!;
+  const d = (s.heightCm * Math.hypot(other.w, other.h)) / other.h / toCm(1, 'inch');
+  const n = Math.max(1, Math.round(d));
+  return { inch: n, ratio: `${other.w}:${other.h}` };
+}
+
 // ---------------------------------------------------------------------------
 // 画素密度
 // ---------------------------------------------------------------------------
