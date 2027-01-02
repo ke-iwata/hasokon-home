@@ -1853,6 +1853,20 @@ export const tools: ToolDef[] = [
     stage: 'public',
     updatedAt: '2026-11-06',
   },
+  {
+    // 仕様: docs/features/inch-cm-henkan.md
+    slug: 'inch-cm',
+    // テレビ・モニターの画面なので Television。ほかで使っていない
+    icon: 'Television',
+    name: 'インチ・cm 変換（テレビ・モニターの縦横サイズ）',
+    description:
+      'インチとcm・mm・フィートを相互に変換。テレビ・モニターの「○型」と縦横比（16:9・21:9・16:10・3:2・4:3）から横幅・高さ・面積を出し、置き場所の幅から収まる最大の型、2画面の大きさ比べ、画素密度（ppi）まで1ページで。',
+    category: '計算・変換',
+    // 2027-03-15 までに public（新生活の買い替え時期の前。仕様書の状態行）
+    stage: 'wip',
+    updatedAt: '2027-01-02',
+    related: ['aspect-ratio', 'tsubo-heibei', 'ryori-keiryo'],
+  },
 ];
 
 export const categories: ToolCategory[] = [

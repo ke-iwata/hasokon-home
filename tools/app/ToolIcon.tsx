@@ -123,6 +123,7 @@ import {
   WalletIcon,
   TableIcon,
   CityIcon,
+  TelevisionIcon,
 } from '@phosphor-icons/react/dist/ssr';
 
 /**
@@ -238,6 +239,7 @@ const ICONS: Record<string, PhosphorIcon> = {
   QrCode: QrCodeIcon,
   Receipt: ReceiptIcon,
   Ruler: RulerIcon,
+  Television: TelevisionIcon,
   Scales: ScalesIcon,
   Shield: ShieldIcon,
   ShoppingCart: ShoppingCartIcon,
