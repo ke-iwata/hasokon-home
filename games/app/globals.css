@@ -16424,6 +16424,66 @@ button.hf-card {
 }
 
 
+/* ---- フリーセル：ノートパソコンの低い画面（docs/features/freecell-hikui-gamen.md） ----
+   1366×768 の画面は表示領域が高さ 657px 前後しかなく、動かせる一番下の札が最初の画面の外に出ていた。
+   幅 900px 以上・高さ 800px 以下だけ、導入文を盤の下へ回し（1.）、
+   手数・ボタンの行と案内の行を1行にまとめる（2.）。広い画面とスマホはいまの並びのまま。
+   `.fc-page` / `.fc-head` は普段は素通しの箱で、見た目を持たない */
+@media (min-width: 900px) and (max-height: 800px) {
+  /* 1. DOM の順はそのまま（導入文 → 盤）。見た目だけ盤を先にする */
+  .fc-page {
+    display: flex;
+    flex-direction: column;
+  }
+
+  .fc-page > .lead {
+    order: 1;
+    margin: 12px 0 0;
+  }
+
+  /* 2. 手数・時間｜案内｜ボタン を1行に。記録の帯は入りきらないので細い2行目に回す */
+  .fc-head {
+    display: grid;
+    grid-template-columns: auto minmax(0, 1fr) auto;
+    grid-template-areas:
+      'stat hint btns'
+      'rec rec rec';
+    align-items: center;
+    column-gap: 14px;
+    margin-bottom: 8px;
+  }
+
+  .fc-head > .status-bar {
+    display: contents;
+  }
+
+  .fc-head .fc-stat {
+    grid-area: stat;
+    font-size: 0.9rem;
+    color: var(--muted);
+    white-space: nowrap;
+  }
+
+  .fc-head .fc-btns {
+    grid-area: btns;
+  }
+
+  /* 案内の部分の高さは 3em で固定したまま（文言が替わっても盤が動かない）。
+     1行に入らないときは、この中で2行に折り返す */
+  .fc-head > .hint-row {
+    grid-area: hint;
+    margin: 0;
+  }
+
+  .fc-head > .rec-strip {
+    grid-area: rec;
+    margin: 4px 0 0;
+    padding: 2px 10px;
+    font-size: 0.8rem;
+    line-height: 1.5;
+  }
+}
+
 /* ---- ゲーム一覧（/games/）のジャンル見出し・目次・列 ----
    仕様: docs/features/games-ichiran-genre.md の B。
    **このブロックだけで閉じる**（スマホ2列が悪かったときに戻せるように）。
