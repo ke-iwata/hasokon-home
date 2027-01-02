@@ -16475,6 +16475,14 @@ button.hf-card {
     margin: 0;
   }
 
+  /* 案内が2行に折り返すと、2行目の [ヒント]・[残りを全部ホームへ] の下が 3em の枠で切れる。
+     1行（1.5em）の中に収まるよう上下を詰める。当たり判定は ::after（上下 -10px）のまま */
+  .fc-head > .hint-row .fc-inline-btn {
+    padding: 0 10px;
+    line-height: 1.2;
+    vertical-align: baseline;
+  }
+
   .fc-head > .rec-strip {
     grid-area: rec;
     margin: 4px 0 0;

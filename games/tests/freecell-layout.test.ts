@@ -90,6 +90,16 @@ describe('フリーセルの画面（低い画面の並び）', () => {
     expect(hint).not.toMatch(/height/);
   });
 
+  it('低い画面では案内の中のボタンを1行（1.5em）に収まるよう詰める（2行目で下が切れない）', () => {
+    const start = css.indexOf('@media (min-width: 900px) and (max-height: 800px)');
+    const block = css.slice(start, css.indexOf('\n}\n', start));
+    const btn = block.match(/\.fc-head > \.hint-row \.fc-inline-btn\s*\{([^}]*)\}/)?.[1] ?? '';
+    expect(btn).toMatch(/padding:\s*0 /);
+    const lh = Number(btn.match(/line-height:\s*([\d.]+)/)?.[1]);
+    // 文字の高さ × line-height + 上下の枠線 1px×2 が、行の高さ 1.5em を超えない
+    expect(lh).toBeLessThanOrEqual(1.3);
+  });
+
   it('帯の測り直しはリサイズのときだけ（scroll では測らない）', () => {
     expect(game).toContain("addEventListener('resize'");
     expect(game).not.toContain("addEventListener('scroll'");
